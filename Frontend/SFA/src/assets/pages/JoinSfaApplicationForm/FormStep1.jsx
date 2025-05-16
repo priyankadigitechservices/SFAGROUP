@@ -1,0 +1,228 @@
+import { useSelector } from "react-redux";
+import { useFormContext, Controller } from "react-hook-form";
+import {
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+
+const DESIGNATIONS = ["Technician", "Engineer", "Manager"];
+const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+
+export default function FormStep1() {
+  const {
+    register,
+    control,
+    formState: { errors },
+  } = useFormContext();
+
+  const { user } = useSelector((state) => state.user);
+
+  const dob = new Date(user.dob).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  return (
+    <>
+      <CardHeader>
+        <CardTitle className="text-2xl font-semibold">
+          Step 1: Personal Details
+        </CardTitle>
+        <CardDescription className="text-md">
+          Please provide your personal information
+        </CardDescription>
+        <br />
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Full Name (disabled) */}
+          <div className="space-y-2 hover:cursor-not-allowed">
+            <Label htmlFor="fullName">
+              Full Name <span className="text-red-500">*</span>
+            </Label>
+            <Input id="fullName" value={user.name} disabled />
+          </div>
+
+          {/* Father's Name */}
+          <div className="space-y-2">
+            <Label htmlFor="fatherName">
+              Father's Name <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="fatherName"
+              {...register("fatherName", {
+                required: "Father's name is required",
+              })}
+            />
+            {errors.fatherName && (
+              <p className="text-sm text-red-500">
+                {errors.fatherName.message}
+              </p>
+            )}
+          </div>
+
+          {/* PF Number */}
+          <div className="space-y-2">
+            <Label htmlFor="pfNumber">
+              PF Number <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="pfNumber"
+              {...register("pfNumber", { required: "PF number is required" })}
+            />
+            {errors.pfNumber && (
+              <p className="text-sm text-red-500">{errors.pfNumber.message}</p>
+            )}
+          </div>
+
+          {/* HRMS ID */}
+          <div className="space-y-2">
+            <Label htmlFor="hrmsId">
+              HRMS ID <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="hrmsId"
+              {...register("hrmsId", { required: "HRMS ID is required" })}
+            />
+            {errors.hrmsId && (
+              <p className="text-sm text-red-500">{errors.hrmsId.message}</p>
+            )}
+          </div>
+
+          {/* CMS ID */}
+          <div className="space-y-2">
+            <Label htmlFor="cmsId">
+              CMS ID <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="cmsId"
+              {...register("cmsId", { required: "CMS ID is required" })}
+            />
+            {errors.cmsId && (
+              <p className="text-sm text-red-500">{errors.cmsId.message}</p>
+            )}
+          </div>
+
+          {/* DOB */}
+          <div className="space-y-2">
+            <Label htmlFor="dateOfBirth">
+              Date of Birth (DDMMYY) <span className="text-red-500">*</span>
+            </Label>
+            <Input id="dateOfBirth" value={dob} disabled/>
+            {errors.dateOfBirth && (
+              <p className="text-sm text-red-500">
+                {errors.dateOfBirth.message}
+              </p>
+            )}
+          </div>
+
+          {/* Contact Number */}
+          <div className="space-y-2 hover:cursor-not-allowed">
+            <Label htmlFor="contactNumber">
+              Contact Number <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="contactNumber"
+              type="tel"
+              maxLength={10}
+              value={user.phone}
+              disabled
+              // {...register("contactNumber", {
+              //   required: "Contact number is required",
+              // })}
+            />
+            {errors.contactNumber && (
+              <p className="text-sm text-red-500">
+                {errors.contactNumber.message}
+              </p>
+            )}
+          </div>
+
+          {/* WhatsApp Number */}
+          <div className="space-y-2">
+            <Label htmlFor="whatsappNumber">WhatsApp Number</Label>
+            <Input
+              id="whatsappNumber"
+              type="tel"
+              {...register("whatsappNumber")}
+            />
+          </div>
+
+          {/* Email */}
+          <div className="space-y-2 hover:cursor-not-allowed">
+            <Label htmlFor="email">
+              Email <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="email"
+              type="email"
+              value={user.email}
+              disabled
+              // {...register("email", { required: "Email is required" })}
+            />
+            {errors.email && (
+              <p className="text-sm text-red-500">{errors.email.message}</p>
+            )}
+          </div>
+
+          {/* Designation */}
+          <div className="space-y-2 hover:cursor-not-allowed">
+            <Label htmlFor="designation">
+              Designation <span className="text-red-500">*</span>
+            </Label>
+            <Input type="text" value={user.designation} disabled />
+            {errors.designation && (
+              <p className="text-sm text-red-500">
+                {errors.designation.message}
+              </p>
+            )}
+          </div>
+
+          {/* Blood Group */}
+          <div className="space-y-2">
+            <Label htmlFor="bloodGroup">
+              Blood Group <span className="text-red-500">*</span>
+            </Label>
+            <Controller
+              name="bloodGroup"
+              control={control}
+              rules={{ required: "Blood group is required" }}
+              render={({ field }) => (
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <SelectTrigger id="bloodGroup">
+                    <SelectValue placeholder="-- Select Blood Group --" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {BLOOD_GROUPS.map((group) => (
+                      <SelectItem key={group} value={group}>
+                        {group}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            {errors.bloodGroup && (
+              <p className="text-sm text-red-500">
+                {errors.bloodGroup.message}
+              </p>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </>
+  );
+}

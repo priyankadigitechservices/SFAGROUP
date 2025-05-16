@@ -1,0 +1,183 @@
+import React, { useState } from "react";
+import FormStep1 from "./FormStep1";
+import { Card } from "@/components/ui/card";
+import { FormProvider, useForm } from "react-hook-form";
+import { useSelector } from "react-redux";
+import { CardFooter } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Check, ChevronRight, Loader2 } from "lucide-react";
+import FormStep2 from "./FormStep2";
+import FormStep3 from "./FormStep3";
+import FinalFormReview from "./FinalFormReview";
+
+
+import { useSfaFormUpload } from "@/assets/hook/sfaFormUpload";
+
+function MainFormLayout() {
+
+  const { user } = useSelector((state) => state.user);
+  const [currentStep, setCurrentStep] = useState(1);
+  const { uploadMutation } = useSfaFormUpload();
+
+
+  const renderStepIndicator = () => {
+    return (
+      <div className="flex items-center justify-center mb-6">
+        <div className="flex items-center">
+          <div
+            className={`flex items-center justify-center w-8 h-8 rounded-full ${
+              currentStep >= 1 ? "bg-blue-600 text-white" : "bg-gray-200"
+            }`}
+          >
+            {currentStep > 1 ? <Check className="h-5 w-5" /> : "1"}
+          </div>
+          <div
+            className={`w-12 h-1 ${
+              currentStep >= 2 ? "bg-blue-600" : "bg-gray-200"
+            }`}
+          ></div>
+          <div
+            className={`flex items-center justify-center w-8 h-8 rounded-full ${
+              currentStep >= 2 ? "bg-blue-600 text-white" : "bg-gray-200"
+            }`}
+          >
+            {currentStep > 2 ? <Check className="h-5 w-5" /> : "2"}
+          </div>
+          <div
+            className={`w-12 h-1 ${
+              currentStep >= 3 ? "bg-blue-600" : "bg-gray-200"
+            }`}
+          ></div>
+          <div
+            className={`flex items-center justify-center w-8 h-8 rounded-full ${
+              currentStep >= 3 ? "bg-blue-600 text-white" : "bg-gray-200"
+            }`}
+          >
+            3
+          </div>
+          <div
+            className={`w-12 h-1 ${
+              currentStep >= 4 ? "bg-blue-600" : "bg-gray-200"
+            }`}
+          ></div>
+          <div
+            className={`flex items-center justify-center w-fit p-1 px-2 h-8 rounded-full ${
+              currentStep >= 4 ? "bg-blue-600 text-white" : "bg-gray-200"
+            }`}
+          >
+            Final Review
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const methods = useForm({
+    defaultValues: {
+      fatherName: user?.name,
+      pfNumber: "",
+      hrmsId: "",
+      cmsId: "",
+      dateOfBirth: "",
+      whatsappNumber: "",
+      designation: "",
+      bloodGroup: "",
+      nominees: [
+        {
+          name: "",
+          relation: "",
+        },
+      ],
+    },
+  });
+
+  const onSubmit = async (data) => {
+    const formData = new FormData();
+
+    // Append file fields
+    formData.append("passportPhoto", data.passportPhoto);
+    formData.append("hrmsScreenshot", data.hrmsScreenshot);
+    formData.append("chalakDalScreenshot", data.chalakDalScreenshot);
+
+    // Append text fields
+    formData.append("fatherName", data.fatherName);
+    formData.append("pfNumber", data.pfNumber);
+    formData.append("hrmsId", data.hrmsId);
+    formData.append("cmsId", data.cmsId);
+    formData.append("dateOfBirth", data.dateOfBirth);
+    formData.append("bloodGroup", data.bloodGroup);
+    formData.append("whatsappNumber", data.whatsappNumber);
+
+    // Append nominee info (if array, serialize it)
+    formData.append("nominees", JSON.stringify(data.nominees));
+    console.log(data);
+    // const refreshToken= await refresh();
+    uploadMutation.mutate(formData);
+  };
+
+  const nextStep = async () => {
+    const isStepValid = await methods.trigger();
+    if (isStepValid && currentStep < 4) {
+      setCurrentStep((prev) => prev + 1);
+    }
+  };
+
+  const prevStep = () => {
+    if (currentStep > 1) {
+      setCurrentStep((prev) => prev - 1);
+    }
+  };
+
+  return (
+    <div className="flex flex-col items-center justify-center min-h-screen w-full bg-gray-100 p-4">
+      <Card className="w-full max-w-2xl p-6 shadow-lg bg-white rounded-lg">
+        {renderStepIndicator()}
+
+        <FormProvider {...methods} onSubmit={() => {}}>
+          <form onSubmit={methods.handleSubmit(onSubmit)}>
+            {currentStep === 1 && <FormStep1 />}
+            {currentStep === 2 && <FormStep2 />}
+            {currentStep === 3 && <FormStep3 />}
+            {currentStep === 4 && <FinalFormReview />}
+
+            {currentStep === 4 && (
+              <button
+                type="submit"
+                className=" flex mt-4 bg-blue-500 text-white w-full p-2 rounded-md items-center justify-center"
+                disabled={currentStep !== 4 || uploadMutation.isPending}
+              >
+                {uploadMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
+                    Submitting...
+                  </>
+                ) : (
+                  "Submit Application"
+                )}
+              </button>
+            )}
+          </form>
+        </FormProvider>
+
+        <CardFooter className="flex justify-between">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={prevStep}
+            disabled={currentStep === 1}
+          >
+            Previous
+          </Button>
+
+          {currentStep < 4 && (
+            <Button type="button" onClick={nextStep}>
+              Next <ChevronRight className="ml-1 h-4 w-4" />
+            </Button>
+          )}
+        </CardFooter>
+      </Card>
+    </div>
+  );
+}
+
+export default MainFormLayout;

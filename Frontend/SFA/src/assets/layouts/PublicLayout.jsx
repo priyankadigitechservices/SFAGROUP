@@ -1,0 +1,23 @@
+import React from "react";
+import Header from "../pages/header"; // fix path as needed
+import Footer from "../pages/footer";
+import { Outlet, useLocation } from "react-router-dom";
+
+export default function PublicLayout() {
+  const location = useLocation();
+
+  // Define routes where you want to hide header & footer
+  const hideLayoutFor = ["/member/dashboard"];
+
+  const shouldHideLayout = hideLayoutFor.includes(location.pathname);
+
+  return (
+    <>
+      {!shouldHideLayout && <Header />}
+      <main className={shouldHideLayout ? "p-0" : "p-0"}>
+        <Outlet />
+      </main>
+      {!shouldHideLayout && <Footer />}
+    </>
+  );
+}

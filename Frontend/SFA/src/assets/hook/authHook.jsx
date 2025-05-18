@@ -5,11 +5,11 @@ import { clearUser, setUser } from "../redux/slice/userSlice";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { getUser } from "@/services/api/api";
-import { useSelector } from "react-redux";
-export const useAuth = () => {
+// import { useSelector } from "react-redux";
+export const useAuth = () => { 
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { role } = useSelector((state) => state.user);
+  // const { role } = useSelector((state) => state.user);
 
   const logoutMutation = useMutation({
     mutationFn: logout,
@@ -60,7 +60,7 @@ export const useAuth = () => {
   const signupMutation = useMutation({
     mutationFn: signup,
     onSuccess: () => {
-      navigate("/registration/success");
+      navigate("registration/success");
       toast.success("registration successful");
     },
     onError: (error) => {

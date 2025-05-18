@@ -78,14 +78,16 @@ async function register(req, res, next) {
     return next(new BadRequestError("Missing Required Fields", 400));
   }
 
-  const existingUser = await User.findOne({ email, phone });
+  const existingUser = await User.findOne({
+    $or: [{ email }, { phone }],
+  });
 
   if (existingUser) {
     return next(
       new ConflictError("User Already Exists with this mail or phone", 409)
     );
   }
-
+  console.log("working fine");
   // encrypting password
   const pass = await bcrypt.hash(password, 10);
   const user = new User({
@@ -99,8 +101,9 @@ async function register(req, res, next) {
     lobby: lobby,
     designation: designation,
   });
-
+  console.log(user);
   await user.save();
+  console.log("working fine till end");
   return res.status(201).json({
     message: "User created Successfully",
     role: role || "Member",
@@ -108,7 +111,7 @@ async function register(req, res, next) {
 }
 
 async function refresh(req, res, next) {
-  console.log('heoolol refres controller')
+  console.log("heoolol refres controller");
   const refreshToken = req.cookies.refreshToken;
   console.log("refresh token : ", refreshToken);
   if (!refreshToken) {

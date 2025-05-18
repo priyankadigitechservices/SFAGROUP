@@ -49,12 +49,13 @@ const sfaForm = async (req, res, next) => {
 
   console.log(pfNumber, hrmsId, cmsId, fatherName, bloodGroup, nominees);
   // console.log(passportPhoto)
+
   if (passportPhoto) {
     console.log("object");
     uploadPromises.push(uploadToCloudinary(passportPhoto.buffer));
   }
   // Upload HRMS screenshot if it exists
-  console.log("object");
+
 
   if (hrmsScreenshot) {
     console.log("object");
@@ -109,4 +110,24 @@ const sfaForm = async (req, res, next) => {
   });
 };
 
-module.exports = { showProfile, sfaForm };
+const getMyApplications = async(req,res,next)=>{
+ try {
+    const userId = req.user.id; // From token (verifyAccessToken middleware)
+    const applications = await Form.find({ userId })
+      .select("formId formStatus createdAt updatedAt") // only required fields
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      applications,
+    });
+  } catch (error) {
+    console.error("Error fetching applications:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Server Error while fetching applications.",
+    });
+  }
+}
+
+module.exports = { showProfile, sfaForm, getMyApplications };

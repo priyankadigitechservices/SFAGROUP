@@ -22,12 +22,26 @@ import SettingPage from "./assets/pages/SettingPage";
 import { MyApplication } from "./assets/pages/MemberPages/MyApplication";
 
 // Admin dashboard pages
-import LobbyDashboard from "./assets/pages/AdminPages/LobbyDashboard";
+import LobbyDashboard from "./assets/pages/AdminPages/LobbyAdmin/LobbyDashboard";
 import DivisionDashboard from "./assets/pages/AdminPages/DivisionDashboard";
 import ZoneDashboard from "./assets/pages/AdminPages/ZoneDashboard";
 
 import SFASuccessPage from "./assets/pages/JoinSfaApplicationForm/SFASuccesPage";
 import ForgotPasswordForm from "./assets/pages/ForgotPassword";
+
+import AnnouncementsPage from "./assets/pages/AdminPages/LobbyAdmin/Announcement/page";
+import ApplicationsPage from "./assets/pages/AdminPages/LobbyAdmin/applications/page";
+import PendingApplicationsPage from "./assets/pages/AdminPages/LobbyAdmin/applications/pending/page";
+import ApprovedApplicationsPage from "./assets/pages/AdminPages/LobbyAdmin/applications/approved/page";
+import RejectedApplicationsPage from "./assets/pages/AdminPages/LobbyAdmin/applications/rejected/page";
+
+
+import MembersPage from "./assets/pages/AdminPages/LobbyAdmin/Members/page";
+import MemberRequestsPage from "./assets/pages/AdminPages/LobbyAdmin/Members/requests/page";
+import AddMemberPage from "./assets/pages/AdminPages/LobbyAdmin/Members/add/page";
+
+import VerificationsPage from "./assets/pages/AdminPages/LobbyAdmin/Verifications/page";
+import ReportsPage from "./assets/pages/AdminPages/LobbyAdmin/Reports/page";
 
 export default function App() {
   return (
@@ -40,7 +54,8 @@ export default function App() {
         <Route path="forgot-password" element={<ForgotPasswordForm />} />
 
         <Route path="unauthorized" element={<Unauthorized />} />
-        <Route path="/sfa/success/page" element={<SFASuccessPage />} />
+        <Route path="registration/success" element={<SFASuccessPage />} />
+        {/* fix this registration page as it is no showing up  */}
       </Route>
 
       {/* Member Dashboard */}
@@ -58,6 +73,40 @@ export default function App() {
       <Route element={<RequireRole allowedRoles={["Lobby Admin"]} />}>
         <Route path="/lobby-admin" element={<LobbyAdminLayout />}>
           <Route path="dashboard" element={<LobbyDashboard />} />
+          <Route path="announcements" element={<AnnouncementsPage />} />
+          <Route path="applications" element={<ApplicationsPage />} />
+          <Route
+            path="applications/pending"
+            element={<PendingApplicationsPage />}
+          />
+          <Route
+            path="applications/approved"
+            element={<ApprovedApplicationsPage />}
+          />
+          <Route
+            path="applications/rejected"
+            element={<RejectedApplicationsPage />}
+          />
+          <Route
+            path="members"
+            element={<MembersPage />}
+          />
+          <Route
+            path="members/requests"
+            element={<MemberRequestsPage/>}
+          />
+          <Route
+            path="members/add"
+            element={<AddMemberPage />}
+          />
+          <Route
+            path="verifications"
+            element={<VerificationsPage />}
+          />
+          <Route
+            path="reports"
+            element={<ReportsPage />}
+          />
         </Route>
       </Route>
 

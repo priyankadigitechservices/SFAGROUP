@@ -1,4 +1,4 @@
-// import * as React from "react";
+import { useLocation } from "react-router-dom"; // import * as React from "react";
 import {
   Bot,
   Settings,
@@ -7,6 +7,11 @@ import {
   FileText,
   Users,
   BarChart,
+  Building,
+  DollarSign,
+  BarChart3,
+  Bell,
+  Shield,
 } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -22,54 +27,208 @@ import {
 import { useSelector } from "react-redux";
 
 // Sample data for Member menu
-const memberNav = [
+
+
+
+
+export function AppSidebar() {
+  const location = useLocation();
+  const pathname = location.pathname;
+
+  const isAdmin = pathname.includes("/admin");
+  const isDivisionHead = pathname.includes("/division-head");
+  const isLobbyAdmin = pathname.includes("/lobby-admin");
+
+  let navItems = [];
+  if (isAdmin) {
+    navItems = [
+      {
+        title: "Dashboard",
+        href: "/admin",
+        icon: LayoutDashboard,
+      },
+      {
+        title: "Users",
+        href: "/admin/users",
+        icon: Users,
+        submenu: [
+          { title: "All Users", href: "/admin/users" },
+          { title: "Admins", href: "/admin/users/admins" },
+          { title: "Division Heads", href: "/admin/users/division-heads" },
+          { title: "Lobby Admins", href: "/admin/users/lobby-admins" },
+        ],
+      },
+      {
+        title: "Applications",
+        href: "/admin/applications",
+        icon: FileText,
+        submenu: [
+          { title: "All Applications", href: "/admin/applications" },
+          { title: "Pending", href: "/admin/applications/pending" },
+          { title: "Approved", href: "/admin/applications/approved" },
+          { title: "Rejected", href: "/admin/applications/rejected" },
+        ],
+      },
+      {
+        title: "Divisions",
+        href: "/admin/divisions",
+        icon: Building,
+      },
+      {
+        title: "Fund Management",
+        href: "/admin/funds",
+        icon: DollarSign,
+        submenu: [
+          { title: "Allocations", href: "/admin/funds/allocations" },
+          { title: "Transactions", href: "/admin/funds/transactions" },
+          { title: "Reports", href: "/admin/funds/reports" },
+        ],
+      },
+      {
+        title: "Reports",
+        href: "/admin/reports",
+        icon: BarChart3,
+      },
+      {
+        title: "System Settings",
+        href: "/admin/settings",
+        icon: Settings,
+      },
+    ];
+  } else if (isDivisionHead) {
+    navItems = [
+      {
+        title: "Dashboard",
+        href: "/division-head",
+        icon: LayoutDashboard,
+      },
+      {
+        title: "Applications",
+        href: "/division-head/applications",
+        icon: FileText,
+        submenu: [
+          { title: "All Applications", href: "/division-head/applications" },
+          { title: "Pending", href: "/division-head/applications/pending" },
+          { title: "Approved", href: "/division-head/applications/approved" },
+          { title: "Rejected", href: "/division-head/applications/rejected" },
+        ],
+      },
+      {
+        title: "Lobbies",
+        href: "/division-head/lobbies",
+        icon: Building,
+      },
+      {
+        title: "Staff",
+        href: "/division-head/staff",
+        icon: Users,
+      },
+      {
+        title: "Fund Management",
+        href: "/division-head/funds",
+        icon: DollarSign,
+        submenu: [
+          { title: "Allocations", href: "/division-head/funds/allocations" },
+          { title: "Transactions", href: "/division-head/funds/transactions" },
+          { title: "Reports", href: "/division-head/funds/reports" },
+        ],
+      },
+      {
+        title: "Reports",
+        href: "/division-head/reports",
+        icon: BarChart3,
+      },
+      {
+        title: "Announcements",
+        href: "/division-head/announcements",
+        icon: Bell,
+      },
+    ];
+  } else if (isLobbyAdmin) {
+    navItems = [
+      {
+        title: "Dashboard",
+        href: "/lobby-admin",
+        icon: LayoutDashboard,
+      },
+      {
+        title: "Applications",
+        href: "/lobby-admin/applications",
+        icon: FileText,
+        submenu: [
+          { title: "All Applications", href: "/lobby-admin/applications" },
+          {
+            title: "Pending Review",
+            href: "/lobby-admin/applications/pending",
+          },
+          { title: "Approved", href: "/lobby-admin/applications/approved" },
+          { title: "Rejected", href: "/lobby-admin/applications/rejected" },
+        ],
+      },
+      {
+        title: "Members",
+        href: "/lobby-admin/members",
+        icon: Users,
+        submenu: [
+          { title: "All Members", href: "/lobby-admin/members" },
+          {
+            title: "Verification Requests",
+            href: "/lobby-admin/members/requests",
+          },
+          { title: "Add Member", href: "/lobby-admin/members/add" },
+        ],
+      },
+      {
+        title: "Verifications",
+        href: "/lobby-admin/verifications",
+        icon: Shield,
+      },
+      {
+        title: "Announcements",
+        href: "/lobby-admin/announcements",
+        icon: Bell,
+      },
+      {
+        title: "Reports",
+        href: "/lobby-admin/reports",
+        icon: BarChart3,
+      },
+    ];
+  } else{
+    navItems = [
   {
     title: "Dashboard",
-    url: "/dashboard",
+    href: "/dashboard",
     icon: LayoutDashboard,
   },
   {
     title: "My Applications",
-    url: "/dashboard/my-applications",
+    href: "/dashboard/my-applications",
     icon: FileText,
   },
   {
     title: "History",
-    url: "/dashboard/history",
+    href: "/dashboard/history",
     icon: Bot,
   },
   {
     title: "Payments",
-    url: "/dashboard/payments",
+    href: "/dashboard/payments",
     icon: BadgeIndianRupee,
   },
   {
     title: "Settings",
-    url: "/dashboard/settings",
+    href: "/dashboard/settings",
     icon: Settings,
   },
 ];
+  }
 
-// Sample data for Admin menu
-const adminNav = [
-  {
-    title: "Manage Members",
-    url: "#",
-    icon: Users,
-  },
-  {
-    title: "Admin Reports",
-    url: "#",
-    icon: BarChart,
-  },
-];
-
-export function AppSidebar() {
   const { user } = useSelector((state) => state.user);
 
   // Combine member and admin nav items dynamically based on user role
-  const navItems =
-    user?.role === "Lobby Admin" ? [...memberNav, ...adminNav] : memberNav;
+  // const navItems =
+  //   user?.role === "Lobby Admin" ? [...memberNav, ...adminNav] : memberNav;
 
   return (
     <Sidebar collapsible="icon">
@@ -85,7 +244,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         {/* Pass the dynamic nav items to NavMain */}
-        <NavMain items={navItems} />
+        <NavMain navItems={navItems} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={user} />

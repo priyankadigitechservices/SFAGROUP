@@ -5,10 +5,11 @@ const sfaForm = require("../Controller/memberController").sfaForm;
 const { upload } = require("../Middleware/upload");
 
 const { verifyAccessToken } = require("../Middleware/authMiddleware");
-const { showProfile } = require("../Controller/memberController");
+const { showProfile,getMyApplications } = require("../Controller/memberController");
 const routes = Router();
 
 routes.get("/getProfile", verifyAccessToken, showProfile);
+routes.get('/applications',verifyAccessToken,getMyApplications)
 
 routes.post(
   "/sfa",

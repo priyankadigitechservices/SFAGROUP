@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+// import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 
 const axiosInstance = axios.create({
@@ -26,7 +26,7 @@ axiosInstance.interceptors.response.use(
       } catch (refreshError) {
         toast.error("Session expired. Please log in again.");
         // navigate("/");
-        window.location.href = "/"; // redirect to login page
+        window.location.href = "/"; // redirect to login page 
          // redirect to login if refresh token fails
         return Promise.reject(refreshError);
       }

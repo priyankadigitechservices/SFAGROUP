@@ -1,101 +1,70 @@
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { useEffect, useState } from "react";
+import { Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import axiosInstance from "@/services/api/api";
+import { Link } from "react-router-dom";
 
-const Applications = [
-  {
-    id: 1,
-    ApplicationID: "INV001",
-    ApplicationName: "Paid",
-    Stage: "$250.00",
-    Status: "Credit Card",
-  },
-  {
-    id: 2,
-    ApplicationID: "INV002",
-    ApplicationName: "Pending",
-    Stage: "$150.00",
-    Status: "PayPal",
-  },
-  {
-    id: 3,
-    ApplicationID: "INV003",
-    ApplicationName: "Unpaid",
-    Stage: "$350.00",
-    Status: "Bank Transfer",
-  },
-  {
-    id: 4,
-    ApplicationID: "INV004",
-    ApplicationName: "Paid",
-    Stage: "$450.00",
-    Status: "Credit Card",
-  },
-  {
-    id: 5,
-    ApplicationID: "INV005",
-    ApplicationName: "Paid",
-    Stage: "$550.00",
-    Status: "PayPal",
-  },
-  {
-    id: 6,
-    ApplicationID: "INV006",
-    ApplicationName: "Pending",
-    Stage: "$200.00",
-    Status: "Bank Transfer",
-  },
-  {
-    id: 7,
-    ApplicationID: "INV007",
-    ApplicationName: "Unpaid",
-    Stage: "$300.00",
-    Status: "Credit Card",
-  },
-];
+export default function MyApplication() {
+  const [forms, setForms] = useState([]);
 
-export function MyApplication() {
+  useEffect(() => {
+    const fetchForms = async () => {
+      try {
+        const response = await axiosInstance.get("/all-forms");
+        setForms(response.data.forms || []);
+      } catch (err) {
+        console.error("Error fetching forms", err);
+      }
+    };
+    fetchForms();
+  }, []);
+
   return (
     <>
-      <h1 className="text-2xl text-center font-bold text-gray-700 mb-4">
-        View Applied Application
-      </h1>
+      <h1 className="text-2xl text-center font-bold text-gray-700 mb-4">Submitted Forms</h1>
 
-      <Table className="">
-        <TableCaption>A list of your Applications.</TableCaption>
-        <TableHeader className="bg-gray-700 ">
+      <Table>
+        <TableCaption>All Submitted Applications</TableCaption>
+        <TableHeader className="bg-black">
           <TableRow>
-            <TableHead className="text-xl text-white">ApplicationID</TableHead>
-            <TableHead className="text-xl text-white">
-              Application Name
-            </TableHead>
-            <TableHead className="text-xl text-white">Stage</TableHead>
-            <TableHead className="text-xl text-white">Status</TableHead>
+            <TableHead className="text-white text-xl">Application Number</TableHead>
+            <TableHead className="text-white text-xl">Application Name</TableHead>
+            <TableHead className="text-white text-xl">Stage</TableHead>
+            <TableHead className="text-white text-xl">Status</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {Applications.map((application) => (
-            <TableRow key={application.id} className=" ">
-              <TableCell className="font-medium ">
-                {application.ApplicationID}
+          {forms.map((form) => (
+            <TableRow key={form.id}>
+              <TableCell>
+                <Link
+                   to={`/dashboard/form-details/${form.formId}`}
+                  // href={`/form/details/${form.id}`}
+                  target="_blank"
+                  className="text-blue-600 hover:underline"
+                  rel="noopener noreferrer"
+                >
+                  {form.formId}
+                </Link>
               </TableCell>
-              <TableCell>{application.ApplicationName}</TableCell>
-              <TableCell className="">{application.Stage}</TableCell>
-              <TableCell>{application.Status}</TableCell>
+              <TableCell>
+                <a
+                  href={`/form/details/${form.formId}`}
+                  target="_blank"
+                  className="text-blue-600 hover:underline"
+                  rel="noopener noreferrer"
+                >
+                  SFA Support
+                </a>
+              </TableCell>
+              <TableCell>Form Submitted</TableCell>
+              <TableCell>{form.formStatus}</TableCell>
             </TableRow>
           ))}
         </TableBody>
         <TableFooter>
           <TableRow>
-            <TableCell className="" colSpan={3}>Total Application</TableCell>
-            <TableCell className="font-bold">{Applications.length}</TableCell>
+            <TableCell colSpan={3}>Total Applications</TableCell>
+            <TableCell className="font-bold">{forms.length}</TableCell>
           </TableRow>
         </TableFooter>
       </Table>

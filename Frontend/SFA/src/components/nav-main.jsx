@@ -27,7 +27,7 @@ export function NavMain({ navItems }) {
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Railway SFA Panel</SidebarGroupLabel>
+      {/* <SidebarGroupLabel>Railway SFA Panel</SidebarGroupLabel> */}
       <SidebarMenu className="space-y-1">
         {navItems.map((item) => (
           <div key={item.title} className="space-y-1">

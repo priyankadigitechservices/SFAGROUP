@@ -148,7 +148,7 @@ export function AppSidebar() {
     navItems = [
       {
         title: "Dashboard",
-        href: "/lobby-admin",
+        href: "/lobby-admin/dashboard",
         icon: LayoutDashboard,
       },
       {
@@ -238,7 +238,7 @@ export function AppSidebar() {
             <div className="bg-blue-500 p-2 rounded-full">
               <LayoutDashboard className="h-5 w-5 text-white" />
             </div>
-            <span className="font-bold text-xl tracking-wide">Railway SFA</span>
+            <span className="font-bold text-xl tracking-wide">SFA Group</span>
           </div>
         </div>
       </SidebarHeader>

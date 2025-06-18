@@ -5,29 +5,16 @@ const db = require("./config/db");
 const authRoutes = require("./Routes/authRoutes");
 const memberRoutes = require("./Routes/memberRoutes");
 const app = express();
-const cors = require("cors");
+const cors = require("cors"); 
 const cookieParser = require("cookie-parser");
 const {CloudinaryConnect} = require("./config/cloudinary");
 const server = require("http").createServer(app);
 const { Server } = require("socket.io");
+const webhookRouter = require('./Routes/webhookRoutes')
 
-
-const io = new Server(server, {
-  cors: {
-    origin: true, // your frontend URL
-    credentials: true,
-  },
-});
-
-
-// socket io implementation
-
-io.on("connection", (socket) => {
-  console.log("New client connected:", socket.id);
-
-})
-
+ 
 app.use(cookieParser());
+app.use('/api',webhookRouter)
 app.use(express.json());
 app.use(
   cors({

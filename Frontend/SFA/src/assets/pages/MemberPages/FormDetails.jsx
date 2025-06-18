@@ -1,0 +1,105 @@
+import { useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import axiosInstance from "@/services/api/api";
+
+export default function FormDetails() {
+  const { id } = useParams(); // ✅ React Router hook
+  const [form, setForm] = useState(null);
+  console.log(id)
+  useEffect(() => {
+    if (id) {
+      axiosInstance.get(`/form-details/${id}`).then((res) => setForm(res.data));
+    }
+  }, [id]);
+
+  if (!form)
+    return <div className="text-center p-10 text-gray-500">Loading...</div>;
+
+  const { formId, formData, rejectionNote } = form;
+
+  return (
+    <div className="max-w-4xl mx-auto p-6 bg-white rounded-md shadow-md mt-8">
+      <h1 className="text-3xl font-bold text-gray-800 mb-6">
+        Application Details - <span className="text-blue-600">{formId}</span>
+      </h1>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Info label="Father Name" value={formData.fatherName} />
+        <Info label="PF Number" value={formData.pfNumber} />
+        <Info label="HRMS ID" value={formData.hrmsId} />
+        <Info label="CMS ID" value={formData.cmsId} />
+        <Info label="Blood Group" value={formData.bloodGroup} />
+        <Info label="Passport Photo" isLink value={formData.passportPhoto} />
+        <Info label="HRMS Screenshot" isLink value={formData.hrmsScreenshot} />
+        <Info
+          label="Chalak Dal Screenshot"
+          isLink
+          value={formData.chalakDalScreenshot}
+        />
+      </div>
+
+      <div className="mt-8">
+        <h2 className="text-2xl font-semibold text-gray-700 mb-2">
+          Nominee Details
+        </h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left border border-gray-300">
+            <thead className="bg-gray-100 text-gray-700">
+              <tr>
+                <th className="p-2 border">Name</th>
+                <th className="p-2 border">Relation</th>
+                <th className="p-2 border">Share (%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {formData.nominees.map((n, i) => (
+                <tr key={i} className="hover:bg-gray-50">
+                  <td className="p-2 border">{n.name}</td>
+                  <td className="p-2 border">{n.relation}</td>
+                  <td className="p-2 border">{n.sharePercentage}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="mt-8">
+        <h2 className="text-xl font-semibold text-gray-700 mb-1">Note:</h2>
+        <div
+          className={`p-4 border rounded ${
+            rejectionNote
+              ? "bg-red-50 border-red-400 text-red-700"
+              : "bg-gray-100 border-gray-300 text-gray-600"
+          }`}
+        >
+          {rejectionNote
+            ? rejectionNote
+            : "No note available. Your form is currently under review or accepted."}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Info({ label, value, isLink = false }) {
+  if (!value) return null;
+
+  return (
+    <div>
+      <p className="text-sm font-semibold text-gray-600">{label}</p>
+      {isLink ? (
+        <a
+          href={value}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 underline break-words"
+        >
+          View
+        </a>
+      ) : (
+        <p className="text-gray-800 break-words">{value}</p>
+      )}
+    </div>
+  );
+}

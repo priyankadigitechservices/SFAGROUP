@@ -2,7 +2,7 @@ import { Train, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Link } from "react-router-dom";
+import { Link} from "react-router-dom";
 import {
   Card,
   CardContent,
@@ -18,6 +18,7 @@ import { useForm } from "react-hook-form";
 import { useAuth } from "../hook/authHook";
 
 export default function LoginForm() {
+  console.log(import.meta.env.VITE_PRODUCTION_MODE);
   const { loginMutation } = useAuth();
 
   const onSubmit = (data) => {
@@ -34,12 +35,12 @@ export default function LoginForm() {
     <div
       className="card-container h-[calc(100vh-72px)] flex items-center justify-end pr-4 pl-4"
       style={{
-    backgroundImage:
-      "url('https://images.unsplash.com/photo-1690226610870-fef59feef9ea')",
-    backgroundSize: "cover",            // Ensures it covers the whole area (without stretching)
-    backgroundPosition: "center",       // Keeps the focus at the center
-    backgroundRepeat: "no-repeat",      // Prevents repeating if the image is small
-  }}
+        backgroundImage:
+          "url('https://images.unsplash.com/photo-1690226610870-fef59feef9ea')",
+        backgroundSize: "cover", // Ensures it covers the whole area (without stretching)
+        backgroundPosition: "center", // Keeps the focus at the center
+        backgroundRepeat: "no-repeat", // Prevents repeating if the image is small
+      }}
     >
       <Card className="w-full max-w-md  shadow-xl">
         <CardHeader className="space-y-4">
@@ -48,8 +49,11 @@ export default function LoginForm() {
               <Train className="h-6 w-6 text-white" />
             </div>
           </div>
-          <CardTitle className="text-3xl text-center">
-            Railway Special Financial Assistance Group
+          <CardTitle className="text-3xl text-center ">
+            <div>Special Financial Assistance Group</div>
+            <span className="font-thin text-base tracking-wider">
+              (For Railways Running Staff Only)
+            </span>
           </CardTitle>
           <CardDescription className="text-center">
             Enter your credentials to access your account
@@ -108,7 +112,7 @@ export default function LoginForm() {
                       "Min 8 characters with letters, numbers & special character",
                   },
                 })}
-                placeholder="Enter your password" 
+                placeholder="Enter your password"
               />
               {errors.password && (
                 <p className="text-red-500 text-sm">
@@ -129,16 +133,17 @@ export default function LoginForm() {
 
         <CardFooter className="flex flex-col space-y-4 border-t pt-4">
           <div className="text-center text-sm">
-            Don&apos;t have an account?{" "}
+            Not a Member yet?{" "}
             <Link
               to="/register"
               className="text-blue-600 hover:underline font-medium"
             >
-              Create an account
+              Join SFA Group
             </Link>
           </div>
           <div className="text-center text-xs text-gray-500">
-            By signing in, you agree to our Terms of Service and Privacy Policy.
+            By signing in, you agree to our  
+            <span className="italic"><Link to="terms&conditions">Terms of Service and Privacy Policy.</Link> </span> 
           </div>
         </CardFooter>
       </Card>

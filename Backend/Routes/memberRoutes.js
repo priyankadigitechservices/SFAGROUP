@@ -5,12 +5,19 @@ const sfaForm = require("../Controller/memberController").sfaForm;
 const { upload } = require("../Middleware/upload");
 
 const { verifyAccessToken } = require("../Middleware/authMiddleware");
-const { showProfile,getMyApplications } = require("../Controller/memberController");
+const {
+  showProfile,
+  getMyApplications,
+  stripeSession,
+  paymentHistory,
+  allForms,
+  formDetails,
+} = require("../Controller/memberController");
 const routes = Router();
 
 routes.get("/getProfile", verifyAccessToken, showProfile);
-routes.get('/applications',verifyAccessToken,getMyApplications)
-
+routes.get("/applications", verifyAccessToken, getMyApplications);
+routes.post("/create-checkout-session", verifyAccessToken, stripeSession);
 routes.post(
   "/sfa",
   verifyAccessToken,
@@ -21,5 +28,35 @@ routes.post(
   ]),
   sfaForm
 );
+routes.get("/payment", verifyAccessToken, paymentHistory);
+routes.get('/all-forms', verifyAccessToken, allForms);
+routes.get('/form-details/:formId', verifyAccessToken, formDetails);
 
 module.exports = routes;
+
+
+
+// GET all forms for a user
+// router.get("/", verifyToken, async (req, res) => {
+//   try {
+//     const forms = await Form.find({ userId: req.userId }).sort({ createdAt: -1 });
+//     res.json(forms);
+//   } catch (error) {
+//     console.error("Error fetching forms:", error);
+//     res.status(500).json({ message: "Failed to fetch forms" });
+//   }
+// });
+
+// GET specific form by ID
+// router.get("/:id", verifyToken, async (req, res) => {
+//   try {
+//     const form = await Form.findOne({ _id: req.params.id, userId: req.userId });
+//     if (!form) {
+//       return res.status(404).json({ message: "Form not found" });
+//     }
+//     res.json(form);
+//   } catch (error) {
+//     console.error("Error fetching form:", error);
+//     res.status(500).json({ message: "Failed to fetch form" });
+//   }
+// });

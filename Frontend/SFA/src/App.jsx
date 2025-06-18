@@ -19,7 +19,8 @@ import Dashboard from "./assets/pages/MemberPages/Dashboard";
 import HistoryPage from "./assets/pages/HistoryPage";
 import PaymentPage from "./assets/pages/PaymentPage";
 import SettingPage from "./assets/pages/SettingPage";
-import { MyApplication } from "./assets/pages/MemberPages/MyApplication";
+import MyApplication from "./assets/pages/MemberPages/MyApplication";
+import FormDetails from "./assets/pages/MemberPages/FormDetails";
 
 // Admin dashboard pages
 import LobbyDashboard from "./assets/pages/AdminPages/LobbyAdmin/LobbyDashboard";
@@ -35,13 +36,16 @@ import PendingApplicationsPage from "./assets/pages/AdminPages/LobbyAdmin/applic
 import ApprovedApplicationsPage from "./assets/pages/AdminPages/LobbyAdmin/applications/approved/page";
 import RejectedApplicationsPage from "./assets/pages/AdminPages/LobbyAdmin/applications/rejected/page";
 
-
 import MembersPage from "./assets/pages/AdminPages/LobbyAdmin/Members/page";
 import MemberRequestsPage from "./assets/pages/AdminPages/LobbyAdmin/Members/requests/page";
 import AddMemberPage from "./assets/pages/AdminPages/LobbyAdmin/Members/add/page";
 
 import VerificationsPage from "./assets/pages/AdminPages/LobbyAdmin/Verifications/page";
 import ReportsPage from "./assets/pages/AdminPages/LobbyAdmin/Reports/page";
+import StripePayment from "./assets/pages/Payment";
+import Success from "./assets/pages/Success";
+import Cancel from "./assets/pages/Cancel";
+import TermsAndConditions from "./assets/pages/TermsAndConditions";
 
 export default function App() {
   return (
@@ -52,9 +56,10 @@ export default function App() {
         <Route path="register" element={<Register />} />
         <Route path="about" element={<About />} />
         <Route path="forgot-password" element={<ForgotPasswordForm />} />
-
         <Route path="unauthorized" element={<Unauthorized />} />
         <Route path="registration/success" element={<SFASuccessPage />} />
+        <Route path="terms&conditions" element={<TermsAndConditions />} />
+
         {/* fix this registration page as it is no showing up  */}
       </Route>
 
@@ -64,8 +69,13 @@ export default function App() {
           <Route index element={<Dashboard />} />
           <Route path="history" element={<HistoryPage />} />
           <Route path="payments" element={<PaymentPage />} />
+          <Route path="stripe" element={<StripePayment />} />
           <Route path="settings" element={<SettingPage />} />
           <Route path="my-applications" element={<MyApplication />} />
+          <Route path="form-details/:id" element={<FormDetails />} />
+
+          <Route path="success" element={<Success />} />
+          <Route path="cancel" element={<Cancel />} />
         </Route>
       </Route>
 
@@ -87,26 +97,11 @@ export default function App() {
             path="applications/rejected"
             element={<RejectedApplicationsPage />}
           />
-          <Route
-            path="members"
-            element={<MembersPage />}
-          />
-          <Route
-            path="members/requests"
-            element={<MemberRequestsPage/>}
-          />
-          <Route
-            path="members/add"
-            element={<AddMemberPage />}
-          />
-          <Route
-            path="verifications"
-            element={<VerificationsPage />}
-          />
-          <Route
-            path="reports"
-            element={<ReportsPage />}
-          />
+          <Route path="members" element={<MembersPage />} />
+          <Route path="members/requests" element={<MemberRequestsPage />} />
+          <Route path="members/add" element={<AddMemberPage />} />
+          <Route path="verifications" element={<VerificationsPage />} />
+          <Route path="reports" element={<ReportsPage />} />
         </Route>
       </Route>
 

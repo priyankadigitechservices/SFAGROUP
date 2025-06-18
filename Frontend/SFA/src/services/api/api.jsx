@@ -1,13 +1,13 @@
 import axios from "axios";
 // import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-
+// import('dotenv')
 const axiosInstance = axios.create({
-  baseURL: "http://localhost:3000/api", // your backend URL
+  baseURL: import.meta.env.VITE_DEVELOPMENT_MODE, // your backend URL
   withCredentials: true, // send cookies with every request
-});
+}); 
 
-// axios Interceptor to handle 401 errors and refresh token
+// axios Interceptor to handle 401 errors and refresh tokenj
 
 axiosInstance.interceptors.response.use(
   (response) => response,
@@ -43,6 +43,7 @@ export const signup = async (data) => {
   return response.data;
 };
 export const login = async (data) => {
+  console.log(import.meta.env.VITE_PRODUCTION_MODE)
   const response = await axiosInstance.post("auth/login", {
     ...data,
   });
@@ -71,6 +72,11 @@ export const upload = async (formdata) => {
     },
   });
 
+  return response.data;
+};
+
+export const paymentData= async () => {
+  const response = await axiosInstance.get("/payment");
   return response.data;
 };
 

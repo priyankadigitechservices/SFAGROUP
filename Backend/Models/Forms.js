@@ -21,11 +21,15 @@ const sfaSchema = mongoose.Schema(
       type: mongoose.Schema.Types.Mixed, // Accepts any structure
       default: {},
     },
+    rejectionNote: {
+      type: String,
+      default: "",
+    },
   },
+
   {
     timestamps: true,
   }
 );
 
 module.exports.Form = mongoose.model("forms", sfaSchema);
-

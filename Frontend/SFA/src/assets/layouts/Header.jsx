@@ -31,7 +31,11 @@ export function Header({ userName }) {
       <div className="flex md:hidde">
         <SidebarTrigger className="-ml-1 bg-black text-amber-50" />
       </div>
-      <div className="font-semibold text-2xl ml-8">{user.role}</div>
+      <div >
+        <div className="font-semibold text-2xl ml-8">{user.role}</div>
+        <div className="text-base ml-8">{user.division} - Division</div>
+      </div>
+      
       <div className="flex items-center gap-4 md:ml-auto">
         <div className="relative">
           <Button variant="ghost" size="icon" className="relative" asChild>

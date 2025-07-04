@@ -11,7 +11,7 @@ const {CloudinaryConnect} = require("./config/cloudinary");
 const server = require("http").createServer(app);
 const { Server } = require("socket.io");
 const webhookRouter = require('./Routes/webhookRoutes')
-
+const lobbyRoutes = require("./Routes/lobbyRoutes");
  
 app.use(cookieParser());
 app.use('/api',webhookRouter)
@@ -23,14 +23,13 @@ app.use(
   })
 );
 
-
-
 app.get("/testing", (req, res) => {
   return res.send("Hi, Api is Active");
 });
 
 app.use("/api", authRoutes);
 app.use("/api", memberRoutes);
+app.use("/api/lobby-admin", lobbyRoutes);
 app.use(error);
 
 server.listen(process.env.PORT || 4000, () => {

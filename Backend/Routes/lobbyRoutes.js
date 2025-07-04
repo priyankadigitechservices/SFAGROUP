@@ -5,13 +5,13 @@ const sfaForm = require("../Controller/memberController").sfaForm;
 const { upload } = require("../Middleware/upload");
 
 const { verifyAccessToken } = require("../Middleware/authMiddleware");
-const { showProfile,getMyApplications,getOverview } = require("../Controller/lobbyAdminController");
+const { getMyApplications } = require("../Controller/lobbyAdminController");
 
-const routes = Router();
+const lobbyRoutes = Router();
 
-routes.get("/getProfile", verifyAccessToken, showProfile);
-routes.get('/applications',verifyAccessToken,getMyApplications)
+// lobbyRoutes.get("/getProfile", verifyAccessToken, showProfile);
+lobbyRoutes.get('/applications',verifyAccessToken,getMyApplications)
 
-routes.get('/lobby-admin/dashboard/overview',getOverview)
+// lobbyRoutes.get('/lobby-admin/dashboard/overview',getOverview)
 
-module.exports = routes;
+module.exports = lobbyRoutes;

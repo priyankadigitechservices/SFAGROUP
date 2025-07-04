@@ -6,6 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { getMyApplications } from "@/services/api/api";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -27,76 +28,50 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useEffect, useState } from "react";
 
 export default function ApplicationsPage() {
-  // Sample data - in a real app, this would come from your API or database
-  const applications = [
-    {
-      id: "APP-2023-001",
-      applicant: "Rajesh Kumar",
-      type: "Medical Assistance",
-      amount: "₹45,000",
-      status: "Approved",
-      date: "2023-05-10",
-      statusColor: "text-green-600",
-      statusBg: "bg-green-50",
-      statusIcon: CheckCircle,
-    },
-    {
-      id: "APP-2023-002",
-      applicant: "Priya Singh",
-      type: "Educational Grant",
-      amount: "₹25,000",
-      status: "Pending",
-      date: "2023-05-15",
-      statusColor: "text-amber-600",
-      statusBg: "bg-amber-50",
-      statusIcon: Clock,
-    },
-    {
-      id: "APP-2023-003",
-      applicant: "Amit Sharma",
-      type: "Housing Loan",
-      amount: "₹500,000",
-      status: "Approved",
-      date: "2023-05-12",
-      statusColor: "text-green-600",
-      statusBg: "bg-green-50",
-      statusIcon: CheckCircle,
-    },
-    {
-      id: "APP-2023-004",
-      applicant: "Sunita Patel",
-      type: "Emergency Fund",
-      amount: "₹15,000",
-      status: "Rejected",
-      date: "2023-05-08",
-      statusColor: "text-red-600",
-      statusBg: "bg-red-50",
-      statusIcon: AlertTriangle,
-    },
-    {
-      id: "APP-2023-005",
-      applicant: "Vikram Malhotra",
-      type: "Medical Assistance",
-      amount: "₹35,000",
-      status: "Pending",
-      date: "2023-05-16",
-      statusColor: "text-amber-600",
-      statusBg: "bg-amber-50",
-      statusIcon: Clock,
-    },
-  ];
+  const [allApplications, setAllApplications] = useState([]);
 
-  const pendingApplications = applications.filter(
-    (app) => app.status === "Pending"
-  );
-  const approvedApplications = applications.filter(
-    (app) => app.status === "Approved"
-  );
-  const rejectedApplications = applications.filter(
-    (app) => app.status === "Rejected"
-  );
+  useEffect(() => {
+    const fetchApplications = async () => {
+      const response = await getMyApplications();
+      console.log(response.data);
+      setAllApplications(response.data);
+    };
+    fetchApplications();
+  }, []);
+
+  const applications = allApplications.map((app) => {
+    let icon = AlertTriangle;
+    let color = "text-red-600";
+    let bg = "bg-red-50";
+
+    if (app.formStatus === "Approved") {
+      icon = CheckCircle;
+      color = "text-green-600";
+      bg = "bg-green-50";
+    } else if (app.formStatus === "Pending") {
+      icon = Clock;
+      color = "text-amber-600";
+      bg = "bg-amber-50";
+    }
+
+    return {
+      id: app.formId || app._id,
+      applicant: app.user?.name || "Unknown",
+      type: app.formName || "N/A",
+      status: app.formStatus || "N/A",
+      date: new Date(app.createdAt).toLocaleDateString(),
+      statusColor: color,
+      statusBg: bg,
+      statusIcon: icon,
+    };
+  });
+
+  const pendingApplications = applications.filter((app) => app.status === "Pending");
+  const approvedApplications = applications.filter((app) => app.status === "Approved");
+  const rejectedApplications = applications.filter((app) => app.status === "Rejected");
 
   return (
     <main className="flex-1 p-4 md:p-6">
@@ -108,11 +83,7 @@ export default function ApplicationsPage() {
               <div className="space-y-2">
                 <label className="text-sm font-medium">Search</label>
                 <div className="relative">
-                  <Input
-                    type="search"
-                    placeholder="Search applications..."
-                    className="w-full"
-                  />
+                  <Input type="search" placeholder="Search applications..." className="w-full" />
                 </div>
               </div>
               <div className="space-y-2">
@@ -124,9 +95,7 @@ export default function ApplicationsPage() {
                   <SelectContent>
                     <SelectItem value="all">All Types</SelectItem>
                     <SelectItem value="medical">Medical Assistance</SelectItem>
-                    <SelectItem value="educational">
-                      Educational Grant
-                    </SelectItem>
+                    <SelectItem value="educational">Educational Grant</SelectItem>
                     <SelectItem value="housing">Housing Loan</SelectItem>
                     <SelectItem value="emergency">Emergency Fund</SelectItem>
                   </SelectContent>
@@ -165,29 +134,20 @@ export default function ApplicationsPage() {
         <Tabs defaultValue="all" className="space-y-4">
           <TabsList>
             <TabsTrigger value="all">All Applications</TabsTrigger>
-            <TabsTrigger value="pending">
-              Pending ({pendingApplications.length})
-            </TabsTrigger>
-            <TabsTrigger value="approved">
-              Approved ({approvedApplications.length})
-            </TabsTrigger>
-            <TabsTrigger value="rejected">
-              Rejected ({rejectedApplications.length})
-            </TabsTrigger>
+            <TabsTrigger value="pending">Pending ({pendingApplications.length})</TabsTrigger>
+            <TabsTrigger value="approved">Approved ({approvedApplications.length})</TabsTrigger>
+            <TabsTrigger value="rejected">Rejected ({rejectedApplications.length})</TabsTrigger>
           </TabsList>
 
           <TabsContent value="all" className="space-y-4">
             <ApplicationList applications={applications} />
           </TabsContent>
-
           <TabsContent value="pending" className="space-y-4">
             <ApplicationList applications={pendingApplications} />
           </TabsContent>
-
           <TabsContent value="approved" className="space-y-4">
             <ApplicationList applications={approvedApplications} />
           </TabsContent>
-
           <TabsContent value="rejected" className="space-y-4">
             <ApplicationList applications={rejectedApplications} />
           </TabsContent>
@@ -225,7 +185,6 @@ function ApplicationList({ applications }) {
                 <th className="text-left font-medium p-2 pl-0">ID</th>
                 <th className="text-left font-medium p-2">Applicant</th>
                 <th className="text-left font-medium p-2">Type</th>
-                <th className="text-left font-medium p-2">Amount</th>
                 <th className="text-left font-medium p-2">Date</th>
                 <th className="text-left font-medium p-2">Status</th>
                 <th className="text-right font-medium p-2 pr-0">Action</th>
@@ -237,7 +196,6 @@ function ApplicationList({ applications }) {
                   <td className="p-2 pl-0">{application.id}</td>
                   <td className="p-2 font-medium">{application.applicant}</td>
                   <td className="p-2">{application.type}</td>
-                  <td className="p-2">{application.amount}</td>
                   <td className="p-2">{application.date}</td>
                   <td className="p-2">
                     <Badge
@@ -250,9 +208,7 @@ function ApplicationList({ applications }) {
                   </td>
                   <td className="p-2 pr-0 text-right">
                     <Button variant="outline" size="sm" asChild>
-                      <Link
-                        href={`/lobby-admin/applications/${application.id}`}
-                      >
+                      <Link to={`/lobby-admin/applications/${application.id}`}>
                         View Details
                       </Link>
                     </Button>

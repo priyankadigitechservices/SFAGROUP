@@ -6,7 +6,7 @@ const { Form } = require("../Models/Forms");
 const FormReferenceNumberGenerator = require("../utils/FormReferenceNumberGenerator");
 require("dotenv").config();
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
-const {generateInvoiceNumber} = require("../utils/generateInvoice");
+const { generateInvoiceNumber } = require("../utils/generateInvoice");
 
 const showProfile = async (req, res, next) => {
   console.log("show profile called");
@@ -41,6 +41,7 @@ const sfaForm = async (req, res, next) => {
     hrmsId,
     cmsId,
     dateOfBirth,
+    formName,
     fatherName,
     bloodGroup,
     nominees,
@@ -91,6 +92,8 @@ const sfaForm = async (req, res, next) => {
   const newSFA = new Form({
     userId: req.user.id,
     formId: FormReferenceNumberGenerator("SFA"), // Assuming you have user auth middleware
+    formStatus: "pending",
+    formName: formName || "No Name Provided",
     formData: {
       fatherName,
       pfNumber,
@@ -101,6 +104,7 @@ const sfaForm = async (req, res, next) => {
       hrmsScreenshot: imageUrls[1],
       chalakDalScreenshot: imageUrls[2],
       nominees: parsedNominees,
+      currentStage: "Lobby", // Initial stage
     },
   });
   console.log(newSFA);
@@ -134,7 +138,7 @@ const getMyApplications = async (req, res, next) => {
 };
 
 const stripeSession = async (req, res, next) => {
-  const { userId,sfaId, name, hq, cmsId, designation, amount } = req.body;
+  const { userId, sfaId, name, hq, cmsId, designation, amount } = req.body;
   console.log("Hello stripe session api");
   const session = await stripe.checkout.sessions.create({
     payment_method_types: ["card"],
@@ -152,7 +156,7 @@ const stripeSession = async (req, res, next) => {
       },
     ],
     mode: "payment",
-    success_url: "http://localhost:5173/dashboard/success",
+    success_url: "https://340a-139-5-240-75.ngrok-free.app/dashboard/success",
     cancel_url: "http://localhost:5173/dashboard/cancel",
     metadata: {
       userId: userId,
@@ -162,16 +166,17 @@ const stripeSession = async (req, res, next) => {
   res.json({ id: session.id });
 };
 
-
 // const Payment = require("../Models/paymentSchema");
-const paymentHistory  = async (req, res, next) => {
-      console.log(generateInvoiceNumber());
+const paymentHistory = async (req, res, next) => {
+  console.log(generateInvoiceNumber());
 
   console.log("Payment API called");
   try {
     const userId = req.user.id; // From token (verifyAccessToken middleware)
     const payments = await Payment.find({ userId })
-      .select("InvoiceNumber email amount currency status receiptUrl paymentMethodType date")
+      .select(
+        "InvoiceNumber email amount currency status receiptUrl paymentMethodType date"
+      )
       .sort({ date: -1 });
 
     return res.status(200).json({
@@ -185,7 +190,7 @@ const paymentHistory  = async (req, res, next) => {
       message: "Server Error while fetching payments.",
     });
   }
-}
+};
 
 const allForms = async (req, res, next) => {
   try {
@@ -207,12 +212,15 @@ const allForms = async (req, res, next) => {
   }
 };
 
-const formDetails =async (req, res) => {
+const formDetails = async (req, res) => {
   console.log("form details api called");
   try {
     console.log(req.params.formId);
-    console.log(req.user.id)
-    const form = await Form.findOne({ formId: req.params.formId, userId: req.user.id });
+    console.log(req.user.id);
+    const form = await Form.findOne({
+      formId: req.params.formId,
+      userId: req.user.id,
+    });
     if (!form) {
       return res.status(404).json({ message: "Form not found" });
     }
@@ -221,6 +229,14 @@ const formDetails =async (req, res) => {
     console.error("Error fetching form:", error);
     res.status(500).json({ message: "Failed to fetch form" });
   }
-}
+};
 
-module.exports = { showProfile, sfaForm, getMyApplications, stripeSession, paymentHistory, allForms, formDetails };
+module.exports = {
+  showProfile,
+  sfaForm,
+  getMyApplications,
+  stripeSession,
+  paymentHistory,
+  allForms,
+  formDetails,
+};

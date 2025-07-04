@@ -5,32 +5,37 @@ import { toast } from "react-toastify";
 const axiosInstance = axios.create({
   baseURL: import.meta.env.VITE_DEVELOPMENT_MODE, // your backend URL
   withCredentials: true, // send cookies with every request
-}); 
+});
 
 // axios Interceptor to handle 401 errors and refresh tokenj
+
+const axiosRefresh = axios.create({
+  baseURL: import.meta.env.VITE_DEVELOPMENT_MODE,
+  withCredentials: true,
+});
 
 axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
-    // const navigate = useNavigate();
     const originalRequest = error.config;
 
-    // Only retry once to avoid infinite loop
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !originalRequest.url.includes("/auth/refresh")
+    ) {
       originalRequest._retry = true;
-      try {
-        await axiosInstance.post("/auth/refresh"); // this will set new access token via cookie
 
-        // Retry the original request
+      try {
+        await axiosRefresh.post("/auth/refresh");
         return axiosInstance(originalRequest);
       } catch (refreshError) {
-        toast.error("Session expired. Please log in again.");
-        // navigate("/");
-        window.location.href = "/"; // redirect to login page 
-         // redirect to login if refresh token fails
+        toast.error("Session expired. Please login again.");
+        window.location.href = "/";
         return Promise.reject(refreshError);
       }
     }
+
     return Promise.reject(error);
   }
 );
@@ -43,7 +48,7 @@ export const signup = async (data) => {
   return response.data;
 };
 export const login = async (data) => {
-  console.log(import.meta.env.VITE_PRODUCTION_MODE)
+  console.log(import.meta.env.VITE_PRODUCTION_MODE);
   const response = await axiosInstance.post("auth/login", {
     ...data,
   });
@@ -57,7 +62,7 @@ export const refresh = async () => {
 
 export const getUser = async () => {
   const response = await axiosInstance.get("/getProfile");
-  return response.data; 
+  return response.data;
 };
 
 export const logout = async () => {
@@ -75,10 +80,13 @@ export const upload = async (formdata) => {
   return response.data;
 };
 
-export const paymentData= async () => {
+export const paymentData = async () => {
   const response = await axiosInstance.get("/payment");
   return response.data;
 };
-
+export const getMyApplications = async () => {
+  const response = await axiosInstance.get("/lobby-admin/applications");
+  console.log(response.data, "this is response from getMyApplications");
+  return response.data;
+};
 export default axiosInstance;
-

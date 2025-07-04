@@ -9,15 +9,15 @@ const { verifyAccessToken } = require("../Middleware/authMiddleware");
 const { showProfile } = require("../Controller/memberController");
 const { getAllUsers } = require("../Controller/adminController");
 const { verifyAdmin } = require("../Middleware/verifyAdmin");
-const routes = Router();
+const authRoutes = Router();
 
-routes.post("/auth/login", login);
-// routes.post('/auth/super-admin/login',superAdminLogin)
-routes.get("/getProfile", verifyAccessToken, showProfile);
-routes.post("/auth/register", register);
-routes.post("/auth/refresh", refresh);
-routes.post("/auth/logout", logout);
+authRoutes.post("/auth/login", login);
+// authRoutes.post('/auth/super-admin/login',superAdminLogin)
+authRoutes.get("/getProfile", verifyAccessToken, showProfile);
+authRoutes.post("/auth/register", register);
+authRoutes.post("/auth/refresh", refresh);
+authRoutes.post("/auth/logout", logout); // I must add verifyAccessToken middleware here if needed
 
-routes.get("/admin/getAllUsers", verifyAccessToken, verifyAdmin, getAllUsers);
+authRoutes.get("/admin/getAllUsers", verifyAccessToken, verifyAdmin, getAllUsers);
 
-module.exports = routes;
+module.exports = authRoutes;

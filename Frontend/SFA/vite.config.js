@@ -12,6 +12,9 @@ export default defineConfig({
     },
   },
   server: {
-    allowedHosts: ["48ae-139-5-240-46.ngrok-free.app", "localhost"],
-  }, 
+    allowedHosts: ["b039-139-5-240-55.ngrok-free.app", "localhost"],
+    proxy: {
+      "/api": "http://localhost:3000",
+    },
+  },
 });

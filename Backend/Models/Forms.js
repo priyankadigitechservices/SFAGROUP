@@ -6,30 +6,52 @@ const sfaSchema = mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "user",
       required: true,
-      unique: true,
     },
-    formId: {
+    formName: {
       type: String,
-      default: null,
+      required: true,
     },
     formStatus: {
       type: String,
-      enum: ["active", "not active"],
-      default: "not active",
+      enum: ["pending", "approved", "rejected"],
+      default: "pending",
     },
-    formData: {
-      type: mongoose.Schema.Types.Mixed, // Accepts any structure
-      default: {},
+
+    // 👇 NEW FIELD: Tracks which level the form is currently at
+    currentStage: {
+      type: String,
+      enum: ["Lobby", "Division", "Zone", "Completed", "Rejected"],
+      default: "Lobby",
     },
+
+    // 👇 NEW: Track each level’s status and timestamp
+    approvalFlow: {
+      lobbyAdmin: {
+        status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+        reviewer: { type: mongoose.Schema.Types.ObjectId, ref: "user", default: null },
+        reviewedAt: { type: Date, default: null },
+        note: { type: String, default: "" },
+      },
+      divisionAdmin: {
+        status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+        reviewer: { type: mongoose.Schema.Types.ObjectId, ref: "user", default: null },
+        reviewedAt: { type: Date, default: null },
+        note: { type: String, default: "" },
+      },
+      zoneAdmin: {
+        status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+        reviewer: { type: mongoose.Schema.Types.ObjectId, ref: "user", default: null },
+        reviewedAt: { type: Date, default: null },
+        note: { type: String, default: "" },
+      }
+    },
+
     rejectionNote: {
       type: String,
       default: "",
     },
   },
-
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
 module.exports.Form = mongoose.model("forms", sfaSchema);

@@ -13,12 +13,12 @@ const {
   allForms,
   formDetails,
 } = require("../Controller/memberController");
-const routes = Router();
+const memberRoutes = Router();
 
-routes.get("/getProfile", verifyAccessToken, showProfile);
-routes.get("/applications", verifyAccessToken, getMyApplications);
-routes.post("/create-checkout-session", verifyAccessToken, stripeSession);
-routes.post(
+memberRoutes.get("/getProfile", verifyAccessToken, showProfile);
+memberRoutes.get("/applications", verifyAccessToken, getMyApplications);
+memberRoutes.post("/create-checkout-session", verifyAccessToken, stripeSession);
+memberRoutes.post(
   "/sfa",
   verifyAccessToken,
   upload.fields([
@@ -28,11 +28,11 @@ routes.post(
   ]),
   sfaForm
 );
-routes.get("/payment", verifyAccessToken, paymentHistory);
-routes.get('/all-forms', verifyAccessToken, allForms);
-routes.get('/form-details/:formId', verifyAccessToken, formDetails);
+memberRoutes.get("/payment", verifyAccessToken, paymentHistory);
+memberRoutes.get('/all-forms', verifyAccessToken, allForms);
+memberRoutes.get('/form-details/:formId', verifyAccessToken, formDetails);
 
-module.exports = routes;
+module.exports = memberRoutes;
 
 
 

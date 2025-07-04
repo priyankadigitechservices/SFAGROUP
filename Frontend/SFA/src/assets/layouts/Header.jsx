@@ -27,7 +27,7 @@ export function Header({ userName }) {
     .toUpperCase();
 
   return (
-    <header className="sticky top-0 z-30 flex h-18 items-center justify-between border-b bg-white px-4 md:px-6">
+    <header className="sticky top-0 z-30 flex h-18 items-center justify-between border-b bg-white px-4 md:px-6 py-10">
       <div className="flex md:hidde">
         <SidebarTrigger className="-ml-1 bg-black text-amber-50" />
       </div>

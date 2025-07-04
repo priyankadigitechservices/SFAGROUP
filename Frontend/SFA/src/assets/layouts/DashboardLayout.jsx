@@ -50,7 +50,10 @@ export default function DashboardLayout() {
     <SidebarProvider>
       <AppSidebar />
       {sfaFormRequired ? (
-        <MainFormLayout />
+        <div className="w-full">
+          <Header userName={user.name} />
+          <MainFormLayout />
+        </div>
       ) : (
         <SidebarInset className="w-full ">
           <Header userName={user.name} />

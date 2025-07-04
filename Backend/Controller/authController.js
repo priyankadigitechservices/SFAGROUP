@@ -50,7 +50,7 @@ async function login(req, res, next) {
       httpOnly: true,
       secure: false,
       sameSite: "Lax",
-      maxAge: 5 * 60 * 1000, // 1 min
+      maxAge: 1 * 60 * 1000, // 1 min
     });
   return res.status(200).json({
     message: "login successfull",

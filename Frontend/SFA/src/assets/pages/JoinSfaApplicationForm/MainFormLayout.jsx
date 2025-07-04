@@ -10,62 +10,62 @@ import FormStep2 from "./FormStep2";
 import FormStep3 from "./FormStep3";
 import FinalFormReview from "./FinalFormReview";
 
-
 import { useSfaFormUpload } from "@/assets/hook/sfaFormUpload";
 
 function MainFormLayout() {
-
   const { user } = useSelector((state) => state.user);
   const [currentStep, setCurrentStep] = useState(1);
   const { uploadMutation } = useSfaFormUpload();
 
-
   const renderStepIndicator = () => {
     return (
-      <div className="flex items-center justify-center mb-6">
-        <div className="flex items-center">
-          <div
-            className={`flex items-center justify-center w-8 h-8 rounded-full ${
-              currentStep >= 1 ? "bg-blue-600 text-white" : "bg-gray-200"
-            }`}
-          >
-            {currentStep > 1 ? <Check className="h-5 w-5" /> : "1"}
-          </div>
-          <div
-            className={`w-12 h-1 ${
-              currentStep >= 2 ? "bg-blue-600" : "bg-gray-200"
-            }`}
-          ></div>
-          <div
-            className={`flex items-center justify-center w-8 h-8 rounded-full ${
-              currentStep >= 2 ? "bg-blue-600 text-white" : "bg-gray-200"
-            }`}
-          >
-            {currentStep > 2 ? <Check className="h-5 w-5" /> : "2"}
-          </div>
-          <div
-            className={`w-12 h-1 ${
-              currentStep >= 3 ? "bg-blue-600" : "bg-gray-200"
-            }`}
-          ></div>
-          <div
-            className={`flex items-center justify-center w-8 h-8 rounded-full ${
-              currentStep >= 3 ? "bg-blue-600 text-white" : "bg-gray-200"
-            }`}
-          >
-            3
-          </div>
-          <div
-            className={`w-12 h-1 ${
-              currentStep >= 4 ? "bg-blue-600" : "bg-gray-200"
-            }`}
-          ></div>
-          <div
-            className={`flex items-center justify-center w-fit p-1 px-2 h-8 rounded-full ${
-              currentStep >= 4 ? "bg-blue-600 text-white" : "bg-gray-200"
-            }`}
-          >
-            Final Review
+      <div className="">
+        <div className="font-bold text-center p-2 tracking-wider text-xl text-pink-600">SFA ID GENERATION FORM (mandatory)</div>
+        <div className="flex items-center justify-center mb-6">
+          <div className="flex items-center">
+            <div
+              className={`flex items-center justify-center w-8 h-8 rounded-full ${
+                currentStep >= 1 ? "bg-blue-600 text-white" : "bg-gray-200"
+              }`}
+            >
+              {currentStep > 1 ? <Check className="h-5 w-5" /> : "1"}
+            </div>
+            <div
+              className={`w-12 h-1 ${
+                currentStep >= 2 ? "bg-blue-600" : "bg-gray-200"
+              }`}
+            ></div>
+            <div
+              className={`flex items-center justify-center w-8 h-8 rounded-full ${
+                currentStep >= 2 ? "bg-blue-600 text-white" : "bg-gray-200"
+              }`}
+            >
+              {currentStep > 2 ? <Check className="h-5 w-5" /> : "2"}
+            </div>
+            <div
+              className={`w-12 h-1 ${
+                currentStep >= 3 ? "bg-blue-600" : "bg-gray-200"
+              }`}
+            ></div>
+            <div
+              className={`flex items-center justify-center w-8 h-8 rounded-full ${
+                currentStep >= 3 ? "bg-blue-600 text-white" : "bg-gray-200"
+              }`}
+            >
+              3
+            </div>
+            <div
+              className={`w-12 h-1 ${
+                currentStep >= 4 ? "bg-blue-600" : "bg-gray-200"
+              }`}
+            ></div>
+            <div
+              className={`flex items-center justify-center w-fit p-1 px-2 h-8 rounded-full ${
+                currentStep >= 4 ? "bg-blue-600 text-white" : "bg-gray-200"
+              }`}
+            >
+              Final Review
+            </div>
           </div>
         </div>
       </div>
@@ -98,7 +98,7 @@ function MainFormLayout() {
     formData.append("passportPhoto", data.passportPhoto);
     formData.append("hrmsScreenshot", data.hrmsScreenshot);
     formData.append("chalakDalScreenshot", data.chalakDalScreenshot);
-
+    formData.append("formName", "SFA ID GNEREATION FORM");
     // Append text fields
     formData.append("fatherName", data.fatherName);
     formData.append("pfNumber", data.pfNumber);

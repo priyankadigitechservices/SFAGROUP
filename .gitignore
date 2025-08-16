@@ -1,2 +1,4 @@
 /Frontend/SFA/node_modules
 /Backend/node_modules
+/Backend/.env
+/Frontend/SFA/.env

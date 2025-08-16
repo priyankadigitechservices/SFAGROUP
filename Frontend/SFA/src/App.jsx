@@ -57,7 +57,7 @@ export default function App() {
         <Route path="about" element={<About />} />
         <Route path="forgot-password" element={<ForgotPasswordForm />} />
         <Route path="unauthorized" element={<Unauthorized />} />
-        <Route path="registration/success" element={<SFASuccessPage />} />
+        {/* <Route path="registration/success" element={<SFASuccessPage />} /> */}
         <Route path="terms&conditions" element={<TermsAndConditions />} />
 
         {/* fix this registration page as it is no showing up  */}
@@ -73,6 +73,8 @@ export default function App() {
           <Route path="settings" element={<SettingPage />} />
           <Route path="my-applications" element={<MyApplication />} />
           <Route path="form-details/:id" element={<FormDetails />} />
+          <Route path="sfa/success/page" element={<SFASuccessPage />} />
+
 
           <Route path="success" element={<Success />} />
           <Route path="cancel" element={<Cancel />} />
@@ -85,6 +87,7 @@ export default function App() {
           <Route path="dashboard" element={<LobbyDashboard />} />
           <Route path="announcements" element={<AnnouncementsPage />} />
           <Route path="applications" element={<ApplicationsPage />} />
+          <Route path="applications/:id" element={<FormDetails />} />
           <Route
             path="applications/pending"
             element={<PendingApplicationsPage />}

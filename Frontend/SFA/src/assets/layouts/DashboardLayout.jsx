@@ -21,6 +21,7 @@ import MainFormLayout from "../pages/JoinSfaApplicationForm/MainFormLayout";
 import { Header } from "@/assets/layouts/Header";
 import { useLocation } from "react-router-dom";
 import { Outlet } from "react-router-dom";
+import { useUser } from "@/assets/hook/getUser";
 
 const breadcrumbMap = {
   "/dashboard": ["Railway SFA", "Dashboard"],
@@ -32,6 +33,7 @@ const breadcrumbMap = {
 
 export default function DashboardLayout() {
   const { user } = useSelector((state) => state.user);
+  const { userProfileMutation } = useUser();
 
   const sfaFormRequired =
     !user || !user.sfaDetails || user.sfaDetails.sfaStatus === "not active";
@@ -39,6 +41,8 @@ export default function DashboardLayout() {
   const location = useLocation();
 
   useEffect(() => {
+    userProfileMutation.mutate();
+
     if (sfaFormRequired) {
       toast.success("SFA Application Form is required to access the dashboard");
     }

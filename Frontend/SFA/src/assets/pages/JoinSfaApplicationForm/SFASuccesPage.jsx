@@ -14,18 +14,17 @@ import { useUser } from "@/assets/hook/getUser";
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
 export default function SFASuccessPage() {
-  const { userProfileMutation } = useUser();
+  // const { userProfileMutation } = useUser();
   const { user } = useSelector((state) => state.user);
-  const location = useLocation();
-  useEffect(() => {
-    console.log("sfa success page");
-    userProfileMutation.mutate();
-  }, []);
+  // const location = useLocation();
+  // useEffect(() => {
+  //   console.log("sfa success page");
+  //   userProfileMutation.mutate();
+  // }, []);
   
-  if (!location.state?.submitted) {
-    return <Navigate to="/dashboard" replace />; // redirect to home/login if not submitted
-  }
-
+  // if (!location.state?.submitted) {
+  //   return <Navigate to="/dashboard" replace />; // redirect to home/login if not submitted
+  // } 
   return (
     <div className="max-w-2xl mx-auto py-8">
       <Card className="w-full shadow-lg">
@@ -62,7 +61,7 @@ export default function SFASuccessPage() {
         </CardContent>
         <CardFooter className="flex flex-col space-y-3">
           <Button className="w-full bg-blue-600 hover:bg-blue-700" asChild>
-            <Link to="#">Go to Dashboard</Link>
+            <Link to="/dashboard">Go to Dashboard</Link>
           </Button>
           <Button variant="outline" className="w-full" asChild>
             <Link to="#">View My Applications</Link>

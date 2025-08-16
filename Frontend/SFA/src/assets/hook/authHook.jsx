@@ -60,7 +60,7 @@ export const useAuth = () => {
   const signupMutation = useMutation({
     mutationFn: signup,
     onSuccess: () => {
-      navigate("registration/success");
+      navigate("/registration-success");
       toast.success("registration successful");
     },
     onError: (error) => {

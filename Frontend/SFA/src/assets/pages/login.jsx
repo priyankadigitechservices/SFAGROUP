@@ -105,12 +105,12 @@ export default function LoginForm() {
                 type="password"
                 {...register("password", {
                   required: "Password is required",
-                  pattern: {
-                    value:
-                      /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$/,
-                    message:
-                      "Min 8 characters with letters, numbers & special character",
-                  },
+                  // pattern: {
+                  //   value:
+                  //     /^(?=.*[a-z])(?=.*\d)(?=.*[@$!%*#?&])[a-z\d@$!%*#?&]{8,}$/,
+                  //   message:
+                  //     "Min 8 characters with letters, numbers & special character",
+                  // },
                 })}
                 placeholder="Enter your password"
               />

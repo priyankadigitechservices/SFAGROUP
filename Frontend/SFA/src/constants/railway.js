@@ -1,6 +1,6 @@
 export const railways = {
   "Northern Railway (NR)": {
-    Delhi: ["NDLS", "DLI", "SSB", "ANVT", "DEC"],
+    Delhi: ["NDLS", "DLI", "SSB", "ANVT", "DEE","ANVT","GZB","JIND","MTC","NZM","PNP","ROK","GHH","KRJN","PWL"],
     Firozpur: ["FZR", "LDH", "JUC", "UMB", "PTK"],
     "Lucknow NR": ["LKO", "MBN", "BSB", "SLN", "RBL"],
     Moradabad: ["MB", "BE", "KGM", "RMR", "SRE"],

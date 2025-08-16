@@ -8,9 +8,9 @@ export const useSfaFormUpload = () => {
   const uploadMutation = useMutation({
     mutationFn: upload,
     onSuccess: (data) => {
-      console.log("success", data);
+      console.log("success upload mutation", data);
       toast.success("Application submitted successfully!");
-      navigate("/sfa/success/page", { state: { submitted: true } });
+      navigate("sfa/success/page");
     },
     onError: (error) => {
       console.log(error);

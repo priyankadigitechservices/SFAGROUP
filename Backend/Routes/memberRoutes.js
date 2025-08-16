@@ -1,7 +1,5 @@
 const Router = require("express");
 
-const sfaForm = require("../Controller/memberController").sfaForm;
-
 const { upload } = require("../Middleware/upload");
 
 const { verifyAccessToken } = require("../Middleware/authMiddleware");
@@ -12,6 +10,9 @@ const {
   paymentHistory,
   allForms,
   formDetails,
+  updateRejectionNote,
+  sfaFormSubmission,
+  fetchAlreadyExistingForm,
 } = require("../Controller/memberController");
 const memberRoutes = Router();
 
@@ -26,11 +27,15 @@ memberRoutes.post(
     { name: "hrmsScreenshot", maxCount: 1 },
     { name: "chalakDalScreenshot", maxCount: 1 },
   ]),
-  sfaForm
+  sfaFormSubmission
 );
 memberRoutes.get("/payment", verifyAccessToken, paymentHistory);
 memberRoutes.get('/all-forms', verifyAccessToken, allForms);
 memberRoutes.get('/form-details/:formId', verifyAccessToken, formDetails);
+// memberRoutes.get('/form-details/:formId', verifyAccessToken, fetchAlreadyExistingForm)
+
+memberRoutes.put('/form-details/:formId/note', verifyAccessToken,updateRejectionNote);
+
 
 module.exports = memberRoutes;
 

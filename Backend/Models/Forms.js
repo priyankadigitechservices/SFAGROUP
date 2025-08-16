@@ -1,5 +1,15 @@
 const mongoose = require("mongoose");
 
+const nomineeSchema = new mongoose.Schema(
+  {
+    name: { type: String, default: "Not defined" },
+    relation: { type: String, default: "Not defined" },
+    dob: { type: Date, default: Date.now() },
+    share: { type: Number, default: 0 },
+  },
+  { _id: false }
+);
+
 const sfaSchema = mongoose.Schema(
   {
     userId: {
@@ -7,48 +17,87 @@ const sfaSchema = mongoose.Schema(
       ref: "user",
       required: true,
     },
+    email: {
+      type: String,
+      required: false, // only needed temporarily for migration
+      default: null,
+    },
     formName: {
       type: String,
       required: true,
+      default: "SFA Details Form",
+    },
+    formId: {
+      type: String,
+      required: true,
+      default: "No ID",
     },
     formStatus: {
       type: String,
       enum: ["pending", "approved", "rejected"],
       default: "pending",
     },
-
-    // 👇 NEW FIELD: Tracks which level the form is currently at
     currentStage: {
       type: String,
       enum: ["Lobby", "Division", "Zone", "Completed", "Rejected"],
       default: "Lobby",
     },
-
-    // 👇 NEW: Track each level’s status and timestamp
     approvalFlow: {
       lobbyAdmin: {
-        status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
-        reviewer: { type: mongoose.Schema.Types.ObjectId, ref: "user", default: null },
+        status: {
+          type: String,
+          enum: ["pending", "approved", "rejected"],
+          default: "pending",
+        },
+        reviewer: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "user",
+          default: null,
+        },
         reviewedAt: { type: Date, default: null },
         note: { type: String, default: "" },
       },
       divisionAdmin: {
-        status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
-        reviewer: { type: mongoose.Schema.Types.ObjectId, ref: "user", default: null },
+        status: {
+          type: String,
+          enum: ["pending", "approved", "rejected"],
+          default: "pending",
+        },
+        reviewer: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "user",
+          default: null,
+        },
         reviewedAt: { type: Date, default: null },
         note: { type: String, default: "" },
       },
       zoneAdmin: {
-        status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
-        reviewer: { type: mongoose.Schema.Types.ObjectId, ref: "user", default: null },
+        status: {
+          type: String,
+          enum: ["pending", "approved", "rejected"],
+          default: "pending",
+        },
+        reviewer: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "user",
+          default: null,
+        },
         reviewedAt: { type: Date, default: null },
         note: { type: String, default: "" },
-      }
+      },
     },
-
-    rejectionNote: {
-      type: String,
-      default: "",
+    rejectionNote: { type: String, default: "" },
+    formData: {
+      fatherName: { type: String, default: "Not defined" },
+      pfNumber: { type: String, default: "Not defined" },
+      hrmsId: { type: String, default: "Not defined" },
+      cmsId: { type: String, default: "Not defined" },
+      bloodGroup: { type: String, default: "Not defined" },
+      passportPhoto: { type: String, default: "no-pic-available" },
+      hrmsScreenshot: { type: String, default: "no-hrms-screenshot" },
+      chalakDalScreenshot: { type: String, default: "no-chalakdal-screenshot" },
+      dateOfBirth: { type: String, default: "Not defined" },
+      nominees: [nomineeSchema],
     },
   },
   { timestamps: true }

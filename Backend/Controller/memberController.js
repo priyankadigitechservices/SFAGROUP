@@ -21,8 +21,8 @@ const showProfile = async (req, res, next) => {
     }
 
     if (userData) {
-      console.log("user id", userData._id);
-      let data = await Form.findOne({ userId: userData._id }).lean();
+      console.log("user id:", userData._id);
+      let data = await Form.findOne({ userId: userData._id })
       console.log(data);
       userData.sfaDetails = data;
     }
@@ -34,16 +34,16 @@ const showProfile = async (req, res, next) => {
   }
 };
 
-const sfaForm = async (req, res, next) => {
+const sfaFormSubmission = async (req, res, next) => {
   const uploadPromises = [];
   const {
-    pfNumber,
-    hrmsId,
-    cmsId,
-    dateOfBirth,
-    formName,
-    fatherName,
-    bloodGroup,
+    pfNumber = "Not defined",
+    hrmsId = "Not defined",
+    cmsId = "Not defined",
+    dateOfBirth = "Not defined",
+    formName = "No Name Provided",
+    fatherName = "Not defined",
+    bloodGroup = "Not defined",
     nominees,
   } = req.body;
 
@@ -52,48 +52,41 @@ const sfaForm = async (req, res, next) => {
   const hrmsScreenshot = req.files.hrmsScreenshot?.[0];
   const chalakDalScreenshot = req.files.chalakDalScreenshot?.[0];
 
-  console.log(pfNumber, hrmsId, cmsId, fatherName, bloodGroup, nominees);
-  // console.log(passportPhoto)
-
+  // Uploading to Cloudinary if file exists
   if (passportPhoto) {
-    console.log("object");
     uploadPromises.push(uploadToCloudinary(passportPhoto.buffer));
+  } else {
+    uploadPromises.push(Promise.resolve({ secure_url: "no-pic-available" }));
   }
-  // Upload HRMS screenshot if it exists
 
   if (hrmsScreenshot) {
-    console.log("object");
-
     uploadPromises.push(uploadToCloudinary(hrmsScreenshot.buffer));
+  } else {
+    uploadPromises.push(Promise.resolve({ secure_url: "no-hrms-screenshot" }));
   }
 
-  // Upload Chalak Dal screenshot if it exists
   if (chalakDalScreenshot) {
     uploadPromises.push(uploadToCloudinary(chalakDalScreenshot.buffer));
+  } else {
+    uploadPromises.push(
+      Promise.resolve({ secure_url: "no-chalakdal-screenshot" })
+    );
   }
 
-  // Wait for all file uploads to complete
-  console.log(uploadPromises);
+  // Wait for all uploads (or default values) to resolve
   const uploadedImages = await Promise.all(uploadPromises);
+  const imageUrls = uploadedImages.map((file) => file.secure_url);
 
-  // Extract the secure URLs from Cloudinary's response
-  const imageUrls = uploadedImages.map(
-    (uploadResult) => uploadResult.secure_url
-  );
-
-  console.log("Uploaded Image URLs:", imageUrls);
-
-  // Parse nominees (since it may come as a JSON string from form-data)
+  // Parse nominees from JSON string if needed
   const parsedNominees =
-    typeof nominees === "string" ? JSON.parse(nominees) : nominees;
-  console.log(typeof nominees, parsedNominees);
+    typeof nominees === "string" ? JSON.parse(nominees) : nominees || [];
+
   // Save to MongoDB
-  console.log(req.user.id);
   const newSFA = new Form({
     userId: req.user.id,
-    formId: FormReferenceNumberGenerator("SFA"), // Assuming you have user auth middleware
+    formId: FormReferenceNumberGenerator("SFA"),
     formStatus: "pending",
-    formName: formName || "No Name Provided",
+    formName,
     formData: {
       fatherName,
       pfNumber,
@@ -104,10 +97,10 @@ const sfaForm = async (req, res, next) => {
       hrmsScreenshot: imageUrls[1],
       chalakDalScreenshot: imageUrls[2],
       nominees: parsedNominees,
-      currentStage: "Lobby", // Initial stage
+      currentStage: "Lobby",
     },
   });
-  console.log(newSFA);
+
   await newSFA.save();
 
   res.status(201).json({
@@ -119,6 +112,7 @@ const sfaForm = async (req, res, next) => {
 
 const getMyApplications = async (req, res, next) => {
   try {
+    console.log(req.user);
     const userId = req.user.id; // From token (verifyAccessToken middleware)
     const applications = await Form.find({ userId })
       .select("formId formStatus createdAt updatedAt") // only required fields
@@ -222,7 +216,9 @@ const formDetails = async (req, res) => {
       userId: req.user.id,
     });
     if (!form) {
-      return res.status(404).json({ message: "Form not found" });
+      return res
+        .status(404)
+        .json({ message: "Form not found", success: false });
     }
     res.json(form);
   } catch (error) {
@@ -230,13 +226,56 @@ const formDetails = async (req, res) => {
     res.status(500).json({ message: "Failed to fetch form" });
   }
 };
+const updateRejectionNote = async (req, res) => {
+  console.log("update rejection note api called");
+  try {
+    const { formId } = req.params;
+    const { rejectionNote } = req.body;
 
+    // Find the form by formId and update the rejection note
+    const updatedForm = await Form.findOneAndUpdate(
+      { formId, userId: req.user.id },
+      { rejectionNote },
+      { new: true }
+    );
+
+    if (!updatedForm) {
+      return res.status(404).json({ message: "Form not found" });
+    }
+
+    res.json({
+      message: "Rejection note updated successfully",
+      form: updatedForm,
+    });
+  } catch (error) {
+    console.error("Error updating rejection note:", error);
+    res.status(500).json({ message: "Failed to update rejection note" });
+  }
+};
+
+const fetchAlreadyExistingForm = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const existingForm = await Form.findOne({ userId });
+
+    if (!existingForm) {
+      return res.status(404).json({ message: "No form found for this user" });
+    }
+
+    res.json(existingForm);
+  } catch (error) {
+    console.error("Error fetching existing form:", error);
+    res.status(500).json({ message: "Failed to fetch existing form" });
+  }
+};
 module.exports = {
   showProfile,
-  sfaForm,
+  sfaFormSubmission,
   getMyApplications,
   stripeSession,
   paymentHistory,
   allForms,
   formDetails,
+  updateRejectionNote,
+  fetchAlreadyExistingForm,
 };

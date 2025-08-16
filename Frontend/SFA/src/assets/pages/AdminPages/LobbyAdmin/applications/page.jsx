@@ -36,7 +36,7 @@ export default function ApplicationsPage() {
   useEffect(() => {
     const fetchApplications = async () => {
       const response = await getMyApplications();
-      console.log(response.data);
+      console.log(response.data,"kljbljkb");
       setAllApplications(response.data);
     };
     fetchApplications();

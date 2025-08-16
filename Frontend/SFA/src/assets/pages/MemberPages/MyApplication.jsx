@@ -19,6 +19,7 @@ export default function MyApplication() {
     const fetchForms = async () => {
       try {
         const response = await axiosInstance.get("/all-forms");
+        console.log(response.data, )
         setForms(response.data.forms || []);
       } catch (err) {
         console.error("Error fetching forms", err);

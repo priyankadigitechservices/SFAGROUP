@@ -46,6 +46,7 @@ import StripePayment from "./assets/pages/Payment";
 import Success from "./assets/pages/Success";
 import Cancel from "./assets/pages/Cancel";
 import TermsAndConditions from "./assets/pages/TermsAndConditions";
+import { ProfileContent } from "./assets/pages/ProfilePage";
 
 export default function App() {
   return (
@@ -74,6 +75,7 @@ export default function App() {
           <Route path="my-applications" element={<MyApplication />} />
           <Route path="form-details/:id" element={<FormDetails />} />
           <Route path="sfa/success/page" element={<SFASuccessPage />} />
+          <Route path="myprofile" element={<ProfileContent />} />
 
 
           <Route path="success" element={<Success />} />
@@ -86,6 +88,8 @@ export default function App() {
         <Route path="/lobby-admin" element={<LobbyAdminLayout />}>
           <Route path="dashboard" element={<LobbyDashboard />} />
           <Route path="announcements" element={<AnnouncementsPage />} />
+          <Route path="myprofile" element={<ProfileContent />} />
+
           <Route path="applications" element={<ApplicationsPage />} />
           <Route path="applications/:id" element={<FormDetails />} />
           <Route
@@ -105,6 +109,7 @@ export default function App() {
           <Route path="members/add" element={<AddMemberPage />} />
           <Route path="verifications" element={<VerificationsPage />} />
           <Route path="reports" element={<ReportsPage />} />
+
         </Route>
       </Route>
 

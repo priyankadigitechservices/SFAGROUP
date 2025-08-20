@@ -5,7 +5,7 @@ const nomineeSchema = new mongoose.Schema(
     name: { type: String, default: "Not defined" },
     relation: { type: String, default: "Not defined" },
     dob: { type: Date, default: Date.now() },
-    share: { type: Number, default: 0 },
+    percentage: { type: Number, default: 0 },
   },
   { _id: false }
 );

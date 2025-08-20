@@ -32,11 +32,13 @@ import { useEffect, useState } from "react";
 
 export default function ApplicationsPage() {
   const [allApplications, setAllApplications] = useState([]);
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("all");
 
   useEffect(() => {
     const fetchApplications = async () => {
       const response = await getMyApplications();
-      console.log(response.data,"kljbljkb");
       setAllApplications(response.data);
     };
     fetchApplications();
@@ -47,11 +49,11 @@ export default function ApplicationsPage() {
     let color = "text-red-600";
     let bg = "bg-red-50";
 
-    if (app.formStatus === "Approved") {
+    if (app.formStatus?.toLowerCase() === "approved") {
       icon = CheckCircle;
       color = "text-green-600";
       bg = "bg-green-50";
-    } else if (app.formStatus === "Pending") {
+    } else if (app.formStatus?.toLowerCase() === "pending") {
       icon = Clock;
       color = "text-amber-600";
       bg = "bg-amber-50";
@@ -61,17 +63,51 @@ export default function ApplicationsPage() {
       id: app.formId || app._id,
       applicant: app.user?.name || "Unknown",
       type: app.formName || "N/A",
-      status: app.formStatus || "N/A",
-      date: new Date(app.createdAt).toLocaleDateString(),
+      status: app.formStatus?.toLowerCase() || "N/A",
+      date: new Date(app.createdAt),
       statusColor: color,
       statusBg: bg,
       statusIcon: icon,
     };
   });
 
-  const pendingApplications = applications.filter((app) => app.status === "Pending");
-  const approvedApplications = applications.filter((app) => app.status === "Approved");
-  const rejectedApplications = applications.filter((app) => app.status === "Rejected");
+  // 🔍 Apply filters
+  const filteredApplications = applications.filter((app) => {
+    // Search filter
+    const matchesSearch =
+      search === "" ||
+      app.applicant.toLowerCase().includes(search.toLowerCase()) ||
+      app.type.toLowerCase().includes(search.toLowerCase()) ||
+      app.id.toLowerCase().includes(search.toLowerCase());
+
+    // Type filter
+    const matchesType = typeFilter === "all" || app.type.toLowerCase().includes(typeFilter);
+
+    // Date filter
+    const today = new Date();
+    let matchesDate = true;
+    if (dateFilter === "today") {
+      matchesDate = app.date.toDateString() === today.toDateString();
+    } else if (dateFilter === "week") {
+      const weekAgo = new Date();
+      weekAgo.setDate(today.getDate() - 7);
+      matchesDate = app.date >= weekAgo;
+    } else if (dateFilter === "month") {
+      const monthAgo = new Date();
+      monthAgo.setMonth(today.getMonth() - 1);
+      matchesDate = app.date >= monthAgo;
+    } else if (dateFilter === "year") {
+      const yearAgo = new Date();
+      yearAgo.setFullYear(today.getFullYear() - 1);
+      matchesDate = app.date >= yearAgo;
+    }
+
+    return matchesSearch && matchesType && matchesDate;
+  });
+
+  const pendingApplications = filteredApplications.filter((app) => app.status === "pending");
+  const approvedApplications = filteredApplications.filter((app) => app.status === "approved");
+  const rejectedApplications = filteredApplications.filter((app) => app.status === "rejected");
 
   return (
     <main className="flex-1 p-4 md:p-6">
@@ -82,13 +118,17 @@ export default function ApplicationsPage() {
             <div className="grid gap-4 md:grid-cols-4">
               <div className="space-y-2">
                 <label className="text-sm font-medium">Search</label>
-                <div className="relative">
-                  <Input type="search" placeholder="Search applications..." className="w-full" />
-                </div>
+                <Input
+                  type="search"
+                  placeholder="Search applications..."
+                  className="w-full"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Application Type</label>
-                <Select>
+                <Select onValueChange={(val) => setTypeFilter(val)} defaultValue="all">
                   <SelectTrigger>
                     <SelectValue placeholder="All Types" />
                   </SelectTrigger>
@@ -103,7 +143,7 @@ export default function ApplicationsPage() {
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Date Range</label>
-                <Select>
+                <Select onValueChange={(val) => setDateFilter(val)} defaultValue="all">
                   <SelectTrigger>
                     <SelectValue placeholder="All Time" />
                   </SelectTrigger>
@@ -119,7 +159,7 @@ export default function ApplicationsPage() {
               <div className="flex items-end space-x-2">
                 <Button variant="outline" className="flex-1">
                   <Filter className="mr-2 h-4 w-4" />
-                  Filter
+                  Apply
                 </Button>
                 <Button variant="outline" className="flex-1">
                   <Download className="mr-2 h-4 w-4" />
@@ -140,7 +180,7 @@ export default function ApplicationsPage() {
           </TabsList>
 
           <TabsContent value="all" className="space-y-4">
-            <ApplicationList applications={applications} />
+            <ApplicationList applications={filteredApplications} />
           </TabsContent>
           <TabsContent value="pending" className="space-y-4">
             <ApplicationList applications={pendingApplications} />
@@ -196,7 +236,7 @@ function ApplicationList({ applications }) {
                   <td className="p-2 pl-0">{application.id}</td>
                   <td className="p-2 font-medium">{application.applicant}</td>
                   <td className="p-2">{application.type}</td>
-                  <td className="p-2">{application.date}</td>
+                  <td className="p-2">{application.date.toLocaleDateString()}</td>
                   <td className="p-2">
                     <Badge
                       variant="outline"

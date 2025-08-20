@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 export default function FormDetails() {
   const { id } = useParams();
   const role = useSelector(userRole);
-  console.log(role)
+  console.log(role);
   const [form, setForm] = useState(null);
 
   const {
@@ -35,7 +35,7 @@ export default function FormDetails() {
 
   const onSubmit = async (data) => {
     try {
-      console.log(data)
+      console.log(data);
       await axiosInstance.put(`/form-details/${id}/note`, {
         rejectionNote: data.rejectionNote,
       });
@@ -49,7 +49,7 @@ export default function FormDetails() {
     return <div className="text-center p-10 text-gray-500">Loading...</div>;
 
   const { formId, formData, rejectionNote } = form;
-   console.log(form)
+  console.log(form);
   return (
     <div className="max-w-4xl mx-auto p-6 bg-white rounded-md shadow-md mt-8">
       <h1 className="text-3xl font-bold text-gray-800 mb-6">
@@ -62,11 +62,19 @@ export default function FormDetails() {
         <Info label="HRMS ID" value={formData.hrmsId} />
         <Info label="CMS ID" value={formData.cmsId} />
         <Info label="Blood Group" value={formData.bloodGroup} />
-        <Info label="Passport Photo" isLink value={formData.passportPhoto} />
-        <Info label="HRMS Screenshot" isLink value={formData.hrmsScreenshot} />
+        <Info
+          label="Passport Photo"
+          isLink={formData.passportPhoto != "no-pic-available"}
+          value={formData.passportPhoto}
+        />
+        <Info
+          label="HRMS Screenshot"
+          isLink={formData.hrmsScreenshot != "no-hrms-screenshot"}
+          value={formData.hrmsScreenshot}
+        />
         <Info
           label="Chalak Dal Screenshot"
-          isLink
+          isLink={formData.chalakDalScreenshot != "no-chalakdal-screenshot"}
           value={formData.chalakDalScreenshot}
         />
       </div>
@@ -89,7 +97,7 @@ export default function FormDetails() {
                 <tr key={i} className="hover:bg-gray-50">
                   <td className="p-2 border">{n.name}</td>
                   <td className="p-2 border">{n.relation}</td>
-                  <td className="p-2 border">{n.sharePercentage}</td>
+                  <td className="p-2 border">{n.percentage}</td>
                 </tr>
               ))}
             </tbody>
@@ -142,7 +150,6 @@ export default function FormDetails() {
 
 function Info({ label, value, isLink = false }) {
   if (!value) return null;
-
   return (
     <div>
       <p className="text-sm font-semibold text-gray-600">{label}</p>

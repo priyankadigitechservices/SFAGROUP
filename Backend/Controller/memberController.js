@@ -7,7 +7,7 @@ const FormReferenceNumberGenerator = require("../utils/FormReferenceNumberGenera
 require("dotenv").config();
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 const { generateInvoiceNumber } = require("../utils/generateInvoice");
-
+const mongoose = require("mongoose");
 const showProfile = async (req, res, next) => {
   console.log("show profile called");
   const user = req.user;
@@ -210,11 +210,12 @@ const formDetails = async (req, res) => {
   console.log("form details api called");
   try {
     console.log(req.params.formId);
-    console.log(req.user.id);
+    // console.log(req.user.id);
     const form = await Form.findOne({
       formId: req.params.formId,
-      userId: req.user.id,
+      // userId: (req.user.id),
     });
+    console.log(form)
     if (!form) {
       return res
         .status(404)
@@ -234,7 +235,7 @@ const updateRejectionNote = async (req, res) => {
 
     // Find the form by formId and update the rejection note
     const updatedForm = await Form.findOneAndUpdate(
-      { formId, userId: req.user.id },
+      { formId },
       { rejectionNote },
       { new: true }
     );
@@ -253,21 +254,7 @@ const updateRejectionNote = async (req, res) => {
   }
 };
 
-const fetchAlreadyExistingForm = async (req, res) => {
-  try {
-    const { userId } = req.params;
-    const existingForm = await Form.findOne({ userId });
 
-    if (!existingForm) {
-      return res.status(404).json({ message: "No form found for this user" });
-    }
-
-    res.json(existingForm);
-  } catch (error) {
-    console.error("Error fetching existing form:", error);
-    res.status(500).json({ message: "Failed to fetch existing form" });
-  }
-};
 module.exports = {
   showProfile,
   sfaFormSubmission,
@@ -277,5 +264,4 @@ module.exports = {
   allForms,
   formDetails,
   updateRejectionNote,
-  fetchAlreadyExistingForm,
 };

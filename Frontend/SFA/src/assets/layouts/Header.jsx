@@ -15,6 +15,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 
 import { useSelector } from "react-redux";
 import { useAuth } from "../hook/authHook";
+import { Outlet } from "react-router-dom";
 
 export function Header({ userName }) {
   const { user } = useSelector((state) => state.user);
@@ -70,14 +71,14 @@ export function Header({ userName }) {
             <div className="flex items-center justify-start gap-2 p-2">
               <div className="flex flex-col space-y-0.5">
                 <p className="text-sm font-medium">{userName}</p>
-                <p className="text-xs text-gray-500">member@example.com</p>
+                <p className="text-xs text-gray-500">{user && user.email}</p>
               </div>
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <Link href="/dashboard/settings">
                 <User className="mr-2 h-4 w-4" />
-                <span>My Profile</span>
+                <Link to="myprofile">My Profile</Link>
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>

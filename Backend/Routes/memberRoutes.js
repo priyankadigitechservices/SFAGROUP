@@ -12,7 +12,6 @@ const {
   formDetails,
   updateRejectionNote,
   sfaFormSubmission,
-  fetchAlreadyExistingForm,
 } = require("../Controller/memberController");
 const memberRoutes = Router();
 
@@ -32,8 +31,6 @@ memberRoutes.post(
 memberRoutes.get("/payment", verifyAccessToken, paymentHistory);
 memberRoutes.get('/all-forms', verifyAccessToken, allForms);
 memberRoutes.get('/form-details/:formId', verifyAccessToken, formDetails);
-// memberRoutes.get('/form-details/:formId', verifyAccessToken, fetchAlreadyExistingForm)
-
 memberRoutes.put('/form-details/:formId/note', verifyAccessToken,updateRejectionNote);
 
 

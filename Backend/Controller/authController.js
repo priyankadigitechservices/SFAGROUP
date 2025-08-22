@@ -37,8 +37,9 @@ async function login(req, res, next) {
   const refreshToken = await generateRefreshToken(existingUser);
   existingUser.refreshToken = refreshToken;
   await existingUser.save();
+  console.log("refresh token : ", refreshToken);
   const accessToken = await generateAccessToken(existingUser);
-
+  console.log("access token : ", accessToken);
   res
     .cookie("refreshToken", refreshToken, {
       httpOnly: true,
@@ -50,9 +51,9 @@ async function login(req, res, next) {
       httpOnly: true,
       secure: true,
       sameSite: "None",
-      maxAge: 1 * 60 * 1000, // 1 min
+      maxAge: 2 * 60 * 1000, // 1 min
     });
-
+  console.log("cookies set");
   return res.status(200).json({
     message: "login successfull",
     role: existingUser.role,

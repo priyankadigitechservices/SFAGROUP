@@ -1,4 +1,4 @@
-import { useState } from "react"
+
 import {
   User,
   Mail,
@@ -23,61 +23,11 @@ import { Separator } from "@/components/ui/separator"
 import { format } from "date-fns"
 import { useSelector } from "react-redux"
 
-// Mock data - replace with actual API call
-const mockUserData = {
-  // User Information
-  id: "user_123",
-  avatar: null, // Will use placeholder
-  name: "John Doe",
-  email: "john.doe@railway.gov.in",
-  dateOfBirth: "1985-06-15",
-  phone: "+91 9876543210",
-  role: "Member",
-  division: "Western Railway",
-  railwayZone: "Mumbai Division",
-  lobby: "Mumbai Central Lobby",
-  designation: "Station Master",
-  createdAt: "2023-01-15T10:30:00Z",
-  updatedAt: "2024-01-10T14:20:00Z",
-
-  // SFA Account Details
-  sfaDetails: {
-    fatherName: "Robert Doe",
-    pfNumber: "WR123456789",
-    hrmsId: "HRMS001234",
-    cmsId: "CMS567890",
-    bloodGroup: "O+",
-    passportPhoto: null, // Will use placeholder
-    hrmsScreenshot: null, // Will use placeholder
-    chalakDalScreenshot: null, // Will use placeholder
-    nominees: [
-      {
-        id: "nom_1",
-        name: "Jane Doe",
-        relation: "Spouse",
-        dateOfBirth: "1988-03-20",
-        sharePercentage: 60,
-      },
-      {
-        id: "nom_2",
-        name: "Michael Doe",
-        relation: "Son",
-        dateOfBirth: "2010-08-12",
-        sharePercentage: 40,
-      },
-    ],
-  },
-}
 
 export function ProfileContent() {
     const { user } = useSelector((state) => state.user);
-  const [userData] = useState(mockUserData)
 
-  const userInitials = userData.name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
+
 
   const formatDate = (dateString) => {
     return format(new Date(dateString), "MMM dd, yyyy")
@@ -95,7 +45,7 @@ export function ProfileContent() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
             <Avatar className="h-24 w-24">
               <AvatarImage src={user.Avatar || ""} alt={user && user.name} />
-              <AvatarFallback className="text-2xl font-bold bg-blue-100 text-blue-700">{userInitials}</AvatarFallback>
+              <AvatarFallback className="text-2xl font-bold bg-blue-100 text-blue-700">{user && user.name}</AvatarFallback>
             </Avatar>
 
             <div className="flex-1 space-y-2">
@@ -344,7 +294,7 @@ export function ProfileContent() {
           <CardContent>
             <div className="space-y-4">
               {user.sfaDetails.formData.nominees.map((nominee, index) => (
-                <div key={nominee.id} className="border rounded-lg p-4 bg-gray-50">
+                <div key={index} className="border rounded-lg p-4 bg-gray-50">
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">

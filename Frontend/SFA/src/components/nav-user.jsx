@@ -100,7 +100,10 @@ export function NavUser({ user }) {
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => logoutMutation.mutate()}>
+            <DropdownMenuItem
+              disabled={logoutMutation.isLoading}
+              onClick={() => logoutMutation.mutate()}
+            >
               <LogOut />
               <span className="ml-2">Log out</span>
             </DropdownMenuItem>

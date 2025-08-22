@@ -42,16 +42,17 @@ async function login(req, res, next) {
   res
     .cookie("refreshToken", refreshToken, {
       httpOnly: true,
-      secure: false,
-      sameSite: "Lax",
+      secure: true,
+      sameSite: "None", // allow cross-site cookies
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     })
     .cookie("accessToken", accessToken, {
       httpOnly: true,
-      secure: false,
-      sameSite: "Lax",
+      secure: true,
+      sameSite: "None",
       maxAge: 1 * 60 * 1000, // 1 min
     });
+
   return res.status(200).json({
     message: "login successfull",
     role: existingUser.role,

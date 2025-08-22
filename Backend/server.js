@@ -5,20 +5,20 @@ const db = require("./config/db");
 const authRoutes = require("./Routes/authRoutes");
 const memberRoutes = require("./Routes/memberRoutes");
 const app = express();
-const cors = require("cors"); 
+const cors = require("cors");
 const cookieParser = require("cookie-parser");
-const {CloudinaryConnect} = require("./config/cloudinary");
+const { CloudinaryConnect } = require("./config/cloudinary");
 const server = require("http").createServer(app);
 const { Server } = require("socket.io");
-const webhookRouter = require('./Routes/webhookRoutes')
+const webhookRouter = require("./Routes/webhookRoutes");
 const lobbyRoutes = require("./Routes/lobbyRoutes");
- 
+
 app.use(cookieParser());
-app.use('/api',webhookRouter)
+app.use("/api", webhookRouter);
 app.use(express.json());
 app.use(
   cors({
-    origin: true, // Update to match your frontend port
+    origin: ["http://localhost:5173", "https://sfa-zntd.vercel.app/"],
     credentials: true,
   })
 );

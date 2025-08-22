@@ -50,8 +50,8 @@ export default function MyApplication() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {forms.map((form) => (
-            <TableRow key={form.id}>
+          {forms.map((form,index) => (
+            <TableRow key={index}>
               <TableCell>
                 <Link
                   to={`/dashboard/form-details/${form.formId}`}

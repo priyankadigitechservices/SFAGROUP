@@ -18,7 +18,7 @@ app.use("/api", webhookRouter);
 app.use(express.json());
 app.use(
   cors({
-    origin: ["http://localhost:5173", "https://sfa-zntd.vercel.app/"],
+    origin: ["http://localhost:5173", "https://sfa-zntd.vercel.app"],
     credentials: true,
   })
 );

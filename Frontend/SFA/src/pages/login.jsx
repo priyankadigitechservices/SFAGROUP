@@ -2,7 +2,7 @@ import { Train, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Link} from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Card,
   CardContent,
@@ -14,11 +14,9 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 import { useForm } from "react-hook-form";
-
 import { useAuth } from "../hook/authHook";
 
 export default function LoginForm() {
-  console.log(import.meta.env.VITE_PRODUCTION_MODE);
   const { loginMutation } = useAuth();
 
   const onSubmit = (data) => {
@@ -33,29 +31,29 @@ export default function LoginForm() {
 
   return (
     <div
-      className="card-container h-[calc(100vh-72px)] flex items-center justify-end pr-4 pl-4"
+      className="h-[calc(100vh-72px)] flex items-center justify-center px-4"
       style={{
         backgroundImage:
           "url('https://images.unsplash.com/photo-1690226610870-fef59feef9ea')",
-        backgroundSize: "cover", // Ensures it covers the whole area (without stretching)
-        backgroundPosition: "center", // Keeps the focus at the center
-        backgroundRepeat: "no-repeat", // Prevents repeating if the image is small
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
       }}
     >
-      <Card className="w-full max-w-md  shadow-xl">
+      <Card className="w-full max-w-md shadow-2xl bg-white/90 backdrop-blur-md">
         <CardHeader className="space-y-4">
           <div className="flex items-center justify-center">
             <div className="bg-blue-600 p-2 rounded-full">
               <Train className="h-6 w-6 text-white" />
             </div>
           </div>
-          <CardTitle className="text-3xl text-center ">
-            <div>Special Financial Assistance Group</div>
-            <span className="font-thin text-base tracking-wider">
+          <CardTitle className="text-2xl font-semibold text-center">
+            Special Financial Assistance Group
+            <span className="block font-light text-sm tracking-wide mt-1">
               (For Railways Running Staff Only)
             </span>
           </CardTitle>
-          <CardDescription className="text-center">
+          <CardDescription className="text-center text-sm">
             Enter your credentials to access your account
           </CardDescription>
         </CardHeader>
@@ -66,31 +64,33 @@ export default function LoginForm() {
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Error</AlertTitle>
               <AlertDescription>
-                {loginMutation.error.response?.data?.message}
+                {loginMutation.error.response?.data?.message ||
+                  "Login failed. Please try again."}
               </AlertDescription>
             </Alert>
           )}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-2 p-2">
-              <Label htmlFor="username">Username or Email</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="email">Username or Email</Label>
               <Input
                 type="email"
+                id="email"
                 {...register("email", {
                   required: "Email is required",
                   pattern: {
-                    value: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
+                    value:
+                      /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
                     message: "Invalid email address",
                   },
                 })}
                 placeholder="Enter your email"
-                className="text-"
               />
               {errors.email && (
-                <p className="text-red-500 text-sm">{errors.email.message}</p>
+                <p className="text-red-500 text-xs">{errors.email.message}</p>
               )}
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Password</Label>
                 <Link
@@ -105,17 +105,11 @@ export default function LoginForm() {
                 type="password"
                 {...register("password", {
                   required: "Password is required",
-                  // pattern: {
-                  //   value:
-                  //     /^(?=.*[a-z])(?=.*\d)(?=.*[@$!%*#?&])[a-z\d@$!%*#?&]{8,}$/,
-                  //   message:
-                  //     "Min 8 characters with letters, numbers & special character",
-                  // },
                 })}
                 placeholder="Enter your password"
               />
               {errors.password && (
-                <p className="text-red-500 text-sm">
+                <p className="text-red-500 text-xs">
                   {errors.password.message}
                 </p>
               )}
@@ -131,8 +125,8 @@ export default function LoginForm() {
           </form>
         </CardContent>
 
-        <CardFooter className="flex flex-col space-y-4 border-t pt-4">
-          <div className="text-center text-sm">
+        <CardFooter className="flex flex-col space-y-3 border-t pt-4 text-sm text-center">
+          <div>
             Not a Member yet?{" "}
             <Link
               to="/register"
@@ -141,9 +135,14 @@ export default function LoginForm() {
               Join SFA Group
             </Link>
           </div>
-          <div className="text-center text-xs text-gray-500">
-            By signing in, you agree to our  
-            <span className="italic"><Link to="terms&conditions">Terms of Service and Privacy Policy.</Link> </span> 
+          <div className="text-xs text-gray-500">
+            By signing in, you agree to our{" "}
+            <Link
+              to="/terms&conditions"
+              className="italic text-blue-600 hover:underline"
+            >
+              Terms of Service and Privacy Policy.
+            </Link>
           </div>
         </CardFooter>
       </Card>

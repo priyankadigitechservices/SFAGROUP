@@ -18,7 +18,7 @@ import React, { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import MainFormLayout from "../pages/JoinSfaApplicationForm/MainFormLayout";
-import { Header } from "@/assets/layouts/Header";
+import { Header } from "@/layouts/Header";
 import { useLocation } from "react-router-dom";
 import { Outlet } from "react-router-dom";
 

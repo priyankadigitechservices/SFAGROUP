@@ -1,52 +1,52 @@
 import { Routes, Route } from "react-router-dom";
-import RequireRole from "./assets/pages/RequireRole";
+import RequireRole from "./pages/RequireRole";
 
 // Layouts
-import PublicLayout from "./assets/layouts/PublicLayout";
-import DashboardLayout from "./assets/layouts/DashboardLayout";
-import LobbyAdminLayout from "./assets/layouts/LobbyAdminLayout";
-import DivisionAdminLayout from "./assets/layouts/DivisionAdminLayout";
-import ZoneAdminLayout from "./assets/layouts/ZoneAdminLayout";
+import PublicLayout from "./layouts/PublicLayout";
+import DashboardLayout from "./layouts/DashboardLayout";
+import LobbyAdminLayout from "./layouts/LobbyAdminLayout";
+import DivisionAdminLayout from "./layouts/DivisionAdminLayout";
+import ZoneAdminLayout from "./layouts/ZoneAdminLayout";
 
 // Pages
-import Login from "./assets/pages/Login";
-import Register from "./assets/pages/Register";
-import About from "./assets/pages/About";
-import Unauthorized from "./assets/pages/Unauthorized";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import About from "./pages/About";
+import Unauthorized from "./pages/Unauthorized";
 
 // Member dashboard pages
-import Dashboard from "./assets/pages/MemberPages/Dashboard";
-import HistoryPage from "./assets/pages/HistoryPage";
-import PaymentPage from "./assets/pages/PaymentPage";
-import SettingPage from "./assets/pages/SettingPage";
-import MyApplication from "./assets/pages/MemberPages/MyApplication";
-import FormDetails from "./assets/pages/MemberPages/FormDetails";
+import Dashboard from "./pages/MemberPages/Dashboard";
+import HistoryPage from "./pages/HistoryPage";
+import PaymentPage from "./pages/PaymentPage";
+import SettingPage from "./pages/SettingPage";
+import MyApplication from "./pages/MemberPages/MyApplication";
+import FormDetails from "./pages/MemberPages/FormDetails";
 
 // Admin dashboard pages
-import LobbyDashboard from "./assets/pages/AdminPages/LobbyAdmin/LobbyDashboard";
-import DivisionDashboard from "./assets/pages/AdminPages/DivisionDashboard";
-import ZoneDashboard from "./assets/pages/AdminPages/ZoneDashboard";
+import LobbyDashboard from "./pages/AdminPages/LobbyAdmin/LobbyDashboard";
+import DivisionDashboard from "./pages/AdminPages/DivisionDashboard";
+import ZoneDashboard from "./pages/AdminPages/ZoneDashboard";
 
-import SFASuccessPage from "./assets/pages/JoinSfaApplicationForm/SFASuccesPage";
-import ForgotPasswordForm from "./assets/pages/ForgotPassword";
+import SFASuccessPage from "./pages/JoinSfaApplicationForm/SFASuccesPage";
+import ForgotPasswordForm from "./pages/ForgotPassword";
 
-import AnnouncementsPage from "./assets/pages/AdminPages/LobbyAdmin/Announcement/page";
-import ApplicationsPage from "./assets/pages/AdminPages/LobbyAdmin/applications/page";
-import PendingApplicationsPage from "./assets/pages/AdminPages/LobbyAdmin/applications/pending/page";
-import ApprovedApplicationsPage from "./assets/pages/AdminPages/LobbyAdmin/applications/approved/page";
-import RejectedApplicationsPage from "./assets/pages/AdminPages/LobbyAdmin/applications/rejected/page";
+import AnnouncementsPage from "./pages/AdminPages/LobbyAdmin/Announcement/page";
+import ApplicationsPage from "./pages/AdminPages/LobbyAdmin/applications/page";
+import PendingApplicationsPage from "./pages/AdminPages/LobbyAdmin/applications/pending/page";
+import ApprovedApplicationsPage from "./pages/AdminPages/LobbyAdmin/applications/approved/page";
+import RejectedApplicationsPage from "./pages/AdminPages/LobbyAdmin/applications/rejected/page";
 
-import MembersPage from "./assets/pages/AdminPages/LobbyAdmin/Members/page";
-import MemberRequestsPage from "./assets/pages/AdminPages/LobbyAdmin/Members/requests/page";
-import AddMemberPage from "./assets/pages/AdminPages/LobbyAdmin/Members/add/page";
+import MembersPage from "./pages/AdminPages/LobbyAdmin/Members/page";
+import MemberRequestsPage from "./pages/AdminPages/LobbyAdmin/Members/requests/page";
+import AddMemberPage from "./pages/AdminPages/LobbyAdmin/Members/add/page";
 
-import VerificationsPage from "./assets/pages/AdminPages/LobbyAdmin/Verifications/page";
-import ReportsPage from "./assets/pages/AdminPages/LobbyAdmin/Reports/page";
-import StripePayment from "./assets/pages/Payment";
-import Success from "./assets/pages/Success";
-import Cancel from "./assets/pages/Cancel";
-import TermsAndConditions from "./assets/pages/TermsAndConditions";
-import { ProfileContent } from "./assets/pages/ProfilePage";
+import VerificationsPage from "./pages/AdminPages/LobbyAdmin/Verifications/page";
+import ReportsPage from "./pages/AdminPages/LobbyAdmin/Reports/page";
+import StripePayment from "./pages/Payment";
+import Success from "./pages/Success";
+import Cancel from "./pages/Cancel";
+import TermsAndConditions from "./pages/TermsAndConditions";
+import { ProfileContent } from "./pages/ProfilePage";
 
 export default function App() {
   return (

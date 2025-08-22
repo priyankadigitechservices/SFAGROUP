@@ -10,7 +10,7 @@ import FormStep2 from "./FormStep2";
 import FormStep3 from "./FormStep3";
 import FinalFormReview from "./FinalFormReview";
 
-import { useSfaFormUpload } from "@/assets/hook/sfaFormUpload";
+import { useSfaFormUpload } from "@/hook/sfaFormUpload";
 
 function MainFormLayout() {
   const { user } = useSelector((state) => state.user);

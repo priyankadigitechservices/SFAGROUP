@@ -1,7 +1,7 @@
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import axiosInstance from "@/services/api/api";
-import { userRole } from "@/assets/redux/slice/userSlice";
+import { userRole } from "@/redux/slice/userSlice";
 import { useSelector } from "react-redux";
 import { useForm } from "react-hook-form";
 

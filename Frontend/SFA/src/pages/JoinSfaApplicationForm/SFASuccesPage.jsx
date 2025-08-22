@@ -10,7 +10,7 @@ import { CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "react-router-dom";
 import { Navigate } from "react-router-dom";
-import { useUser } from "@/assets/hook/getUser";
+import { useUser } from "@/hook/getUser";
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
 export default function SFASuccessPage() {

@@ -27,7 +27,6 @@ export const useAuth = () => {
     mutationFn: async (formdata) => {
       const LOGIN_DATA = await login(formdata);
       console.log("object", LOGIN_DATA);
-
       const userData = await getUser();
       return userData;
     },

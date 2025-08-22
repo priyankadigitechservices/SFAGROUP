@@ -23,7 +23,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { useAuth } from "@/assets/hook/authHook";
+import { useAuth } from "@/hook/authHook";
 
 export function NavUser({ user }) {
   const { logoutMutation } = useAuth();

@@ -9,15 +9,15 @@ import DivisionAdminLayout from "./layouts/DivisionAdminLayout";
 import ZoneAdminLayout from "./layouts/ZoneAdminLayout";
 
 // Pages
-import Login from "./pages/Login";
-import Register from "./pages/Register";
+import Login from "./pages/login";
+import Register from "./pages/register";
 import About from "./pages/About";
 import Unauthorized from "./pages/Unauthorized";
 
 // Member dashboard pages
 import Dashboard from "./pages/MemberPages/Dashboard";
 import HistoryPage from "./pages/HistoryPage";
-import PaymentPage from "./pages/PaymentPage";
+import PaymentPage from "./pages/paymentPage";
 import SettingPage from "./pages/SettingPage";
 import MyApplication from "./pages/MemberPages/MyApplication";
 import FormDetails from "./pages/MemberPages/FormDetails";

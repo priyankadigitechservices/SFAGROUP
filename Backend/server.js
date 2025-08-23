@@ -20,7 +20,7 @@ app.use(
   cors({
     origin: ["http://localhost:5173", "https://sfa-zntd.vercel.app"],
     credentials: true,
-  })
+  }) 
 );
 
 app.get("/testing", (req, res) => {

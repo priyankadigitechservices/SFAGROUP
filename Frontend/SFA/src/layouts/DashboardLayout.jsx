@@ -52,39 +52,32 @@ export default function DashboardLayout() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      {sfaFormRequired ? (
-        <div className="w-full">
-          <Header userName={user.name} />
-          <MainFormLayout />
+      <SidebarInset className="w-full ">
+        <Header userName={user?.name} />
+
+        <div className="flex items-center gap-2 p-4">
+          <Breadcrumb>
+            <BreadcrumbList>
+              {breadcrumbs.map((item, index, arr) => (
+                <React.Fragment key={index}>
+                  <BreadcrumbItem>
+                    {index < arr.length - 1 ? (
+                      <BreadcrumbLink href="#">{item}</BreadcrumbLink>
+                    ) : (
+                      <BreadcrumbPage>{item}</BreadcrumbPage>
+                    )}
+                  </BreadcrumbItem>
+                  {index < arr.length - 1 && <BreadcrumbSeparator />}
+                </React.Fragment>
+              ))}
+            </BreadcrumbList>
+          </Breadcrumb>
         </div>
-      ) : (
-        <SidebarInset className="w-full ">
-          <Header userName={user.name} />
 
-          <div className="flex items-center gap-2 p-4">
-            <Breadcrumb>
-              <BreadcrumbList>
-                {breadcrumbs.map((item, index, arr) => (
-                  <React.Fragment key={index}>
-                    <BreadcrumbItem>
-                      {index < arr.length - 1 ? (
-                        <BreadcrumbLink href="#">{item}</BreadcrumbLink>
-                      ) : (
-                        <BreadcrumbPage>{item}</BreadcrumbPage>
-                      )}
-                    </BreadcrumbItem>
-                    {index < arr.length - 1 && <BreadcrumbSeparator />}
-                  </React.Fragment>
-                ))}
-              </BreadcrumbList>
-            </Breadcrumb>
-          </div>
-
-          <div className="flex flex-1 flex-col gap-6 p-6 pt-0">
-            <Outlet />
-          </div>
-        </SidebarInset>
-      )}
+        <div className="flex flex-1 flex-col gap-6 p-6 pt-0">
+          <Outlet />
+        </div>
+      </SidebarInset>
     </SidebarProvider>
   );
 }

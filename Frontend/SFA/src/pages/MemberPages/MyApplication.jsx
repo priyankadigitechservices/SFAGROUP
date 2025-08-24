@@ -19,7 +19,7 @@ export default function MyApplication() {
     const fetchForms = async () => {
       try {
         const response = await axiosInstance.get("/all-forms");
-        console.log(response.data, )
+        console.log(response.data);
         setForms(response.data.forms || []);
       } catch (err) {
         console.error("Error fetching forms", err);
@@ -27,7 +27,7 @@ export default function MyApplication() {
     };
     fetchForms();
   }, []);
-
+  console.log(forms);
   return (
     <>
       <h1 className="text-2xl text-center font-bold text-gray-700 mb-4">
@@ -50,7 +50,7 @@ export default function MyApplication() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {forms.map((form,index) => (
+          {forms.map((form, index) => (
             <TableRow key={index}>
               <TableCell>
                 <Link
@@ -67,14 +67,28 @@ export default function MyApplication() {
               <TableCell>
                 {new Date(form.createdAt).toLocaleDateString()}
               </TableCell>
-              <TableCell>{form.formName ? form.formName : "-"}</TableCell>
-              <TableCell>{form.formStatus}</TableCell>
+              <TableCell>
+                {form.currentStage ? form.currentStage : "-"}
+              </TableCell>
+              <TableCell
+                className={
+                  form.formStatus === "rejected"
+                    ? "text-red-600"
+                    : form.formStatus === "pending"
+                    ? "text-yellow-300"
+                    : form.formStatus === "approved"
+                    ? "text-green-300"
+                    : ""
+                }
+              >
+                {form.formStatus}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
         <TableFooter>
           <TableRow>
-            <TableCell colSpan={3}>Total Applications</TableCell>
+            <TableCell colSpan={4}>Total Applications</TableCell>
             <TableCell className="font-bold">{forms.length}</TableCell>
           </TableRow>
         </TableFooter>

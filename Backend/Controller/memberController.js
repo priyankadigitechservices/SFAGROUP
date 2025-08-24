@@ -190,7 +190,7 @@ const allForms = async (req, res, next) => {
   try {
     const userId = req.user.id; // From token (verifyAccessToken middleware)
     const forms = await Form.find({ userId })
-      .select("formId formStatus createdAt updatedAt") // only required fields
+      .select("formId formName formStatus currentStage  createdAt updatedAt") // only required fields
       .sort({ createdAt: -1 });
 
     return res.status(200).json({
@@ -238,7 +238,7 @@ const updateRejectionNote = async (req, res) => {
       { formId },
       { rejectionNote },
       { new: true }
-    );
+    ); 
 
     if (!updatedForm) {
       return res.status(404).json({ message: "Form not found" });

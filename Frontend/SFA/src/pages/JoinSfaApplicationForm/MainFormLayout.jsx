@@ -9,18 +9,21 @@ import { Check, ChevronRight, Loader2 } from "lucide-react";
 import FormStep2 from "./FormStep2";
 import FormStep3 from "./FormStep3";
 import FinalFormReview from "./FinalFormReview";
-
 import { useSfaFormUpload } from "@/hook/sfaFormUpload";
+import { useUser } from "@/hook/getUser";
 
 function MainFormLayout() {
   const { user } = useSelector((state) => state.user);
   const [currentStep, setCurrentStep] = useState(1);
   const { uploadMutation } = useSfaFormUpload();
+  const { userProfileMutation } = useUser();
 
   const renderStepIndicator = () => {
     return (
       <div className="">
-        <div className="font-bold text-center p-2 tracking-wider text-xl text-pink-600">SFA ID GENERATION FORM (mandatory)</div>
+        <div className="font-bold text-center p-2 tracking-wider text-xl text-pink-600">
+          SFA ID GENERATION FORM (mandatory)
+        </div>
         <div className="flex items-center justify-center mb-6">
           <div className="flex items-center">
             <div
@@ -113,6 +116,7 @@ function MainFormLayout() {
     console.log(data);
     // const refreshToken= await refresh();
     uploadMutation.mutate(formData);
+    userProfileMutation.mutate(); // Refresh user data after form submission
   };
 
   const nextStep = async () => {

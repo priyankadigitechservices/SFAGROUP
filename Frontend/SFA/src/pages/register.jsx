@@ -32,7 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { getYearOptions } from "@/utils/dateUtils";
 import { railways, designations } from "@/constants/railway";
 import { MONTHS } from "@/utils/dateUtils";
@@ -45,8 +45,6 @@ export default function Register() {
 
   const [month, setMonth] = useState(0);
   const [year, setYear] = useState(new Date().getFullYear() - 18);
-  const [selectedZone, setSelectedZone] = useState("");
-  const [selectedDivision, setSelectedDivision] = useState("");
 
   const {
     register,
@@ -54,17 +52,52 @@ export default function Register() {
     watch,
     control,
     reset,
+    setValue,
     formState: { errors },
-  } = useForm();
+  } = useForm({
+    defaultValues: {
+      Name: "",
+      email: "",
+      dob: null,
+      phone: "",
+      password: "",
+      confirmPassword: "",
+      zone: "",
+      division: "",
+      lobby: "",
+      designation: "", // ✅ Must be empty string
+    },
+  });
+  const selectedZone = watch("zone");
+  const selectedDivision = watch("division");
 
   const onSubmit = (data) => {
     console.log(data);
     signupMutation.mutate(data);
-    reset();
-    setSelectedZone("");
-    setSelectedDivision("");
+    reset({
+      Name: "",
+      email: "",
+      dob: null,
+      phone: "",
+      password: "",
+      confirmPassword: "",
+      zone: "",
+      division: "",
+      lobby: "",
+      designation: "", // ✅ explicitly reset to controlled empty value
+    });
   };
 
+  useEffect(() => {
+    // When zone changes, clear division and lobby
+    setValue("division", "");
+    setValue("lobby", "");
+  }, [selectedZone, setValue]);
+
+  useEffect(() => {
+    // When division changes, clear lobby
+    setValue("lobby", "");
+  }, [selectedDivision, setValue]);
   return (
     <Card className="w-full max-w-3xl mx-auto my-10 shadow-lg rounded-xl">
       <CardHeader className="text-center">
@@ -297,14 +330,7 @@ export default function Register() {
             render={({ field }) => (
               <div className="flex flex-col gap-2">
                 <Label>Railway Zone</Label>
-                <Select
-                  onValueChange={(value) => {
-                    field.onChange(value);
-                    setSelectedZone(value);
-                    setSelectedDivision(""); // Reset division/lobby
-                  }}
-                  value={field.value}
-                >
+                <Select onValueChange={field.onChange} value={field.value}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select Zone" />
                   </SelectTrigger>
@@ -332,10 +358,7 @@ export default function Register() {
               <div className="flex flex-col gap-2">
                 <Label>Division</Label>
                 <Select
-                  onValueChange={(value) => {
-                    field.onChange(value);
-                    setSelectedDivision(value);
-                  }}
+                  onValueChange={field.onChange}
                   value={field.value}
                   disabled={!selectedZone}
                 >
@@ -407,7 +430,7 @@ export default function Register() {
                   onValueChange={(value) => {
                     field.onChange(value);
                   }}
-                  value={field.value}
+                  value={field.value || ""}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select Designation" />
@@ -420,7 +443,7 @@ export default function Register() {
                     ))}
                   </SelectContent>
                 </Select>
-                {errors.zone && (
+                {errors.designation && (
                   <p className="text-red-500 text-sm">
                     {errors.designation.message}
                   </p>

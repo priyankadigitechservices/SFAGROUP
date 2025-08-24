@@ -39,7 +39,7 @@ const sfaSchema = mongoose.Schema(
     },
     currentStage: {
       type: String,
-      enum: ["Lobby", "Division", "Zone", "Completed", "Rejected"],
+      enum: ["Lobby", "Division", "Zone", "Completed"],
       default: "Lobby",
     },
     approvalFlow: {

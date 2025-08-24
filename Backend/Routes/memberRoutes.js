@@ -22,7 +22,7 @@ memberRoutes.post(
   "/sfa",
   verifyAccessToken,
   upload.fields([
-    { name: "passportPhoto", maxCount: 1 },
+    { name: "passportPhoto", maxCount: 1 }, 
     { name: "hrmsScreenshot", maxCount: 1 },
     { name: "chalakDalScreenshot", maxCount: 1 },
   ]),
@@ -31,7 +31,7 @@ memberRoutes.post(
 memberRoutes.get("/payment", verifyAccessToken, paymentHistory);
 memberRoutes.get('/all-forms', verifyAccessToken, allForms);
 memberRoutes.get('/form-details/:formId', verifyAccessToken, formDetails);
-memberRoutes.put('/form-details/:formId/note', verifyAccessToken,updateRejectionNote);
+// memberRoutes.put('/form-details/:formId/note', verifyAccessToken,updateRejectionNote);
 
 
 module.exports = memberRoutes;

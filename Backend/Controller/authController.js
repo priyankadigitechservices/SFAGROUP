@@ -108,7 +108,7 @@ async function register(req, res, next) {
   console.log("working fine till end");
   return res.status(201).json({
     message: "User created Successfully",
-    role: role || "Member",
+    // role: role || "Member",
   });
 }
 

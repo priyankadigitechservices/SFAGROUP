@@ -24,23 +24,26 @@ export function Header({ userName }) {
   const userInitials = userName // use this initals logic to get the initials of the user
     .split(" ")
     .map((n) => n[0])
-    .join("") 
+    .join("")
     .toUpperCase();
 
   return (
     <header className="sticky top-0 z-30 flex h-18 items-center justify-between border-b bg-white px-4 md:px-6 py-10">
-      <div className="flex md:hidde">
+      <div className="flex md:hidden">
         <SidebarTrigger className="-ml-1 bg-black text-amber-50" />
       </div>
-      <div >
+      <div>
         <div className="font-semibold text-2xl ml-8">{user.role}</div>
         <div className="text-base ml-8">{user.division} - Division</div>
       </div>
-      
+
       <div className="flex items-center gap-4 md:ml-auto">
         <div className="relative">
-          <Button variant="ghost" size="icon" className="relative" asChild>
-            <Link href="/dashboard/notifications">
+          <Button
+            variant="ghost"
+            className="flex items-center gap-2 hover:bg-transparent hover:text-inherit focus:outline-none"
+          >
+            <Link to="#">
               <Bell size={32} />
               {notificationCount > 0 && (
                 <Badge
@@ -56,8 +59,11 @@ export function Header({ userName }) {
         </div>
 
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="flex items-center gap-2">
+          <DropdownMenuTrigger className="" asChild>
+            <Button
+              variant="ghost"
+              className="flex items-center gap-2  hover:outline-0"
+            >
               <Avatar className="h-10 w-10">
                 <AvatarFallback>{userInitials}</AvatarFallback>
               </Avatar>
@@ -76,19 +82,23 @@ export function Header({ userName }) {
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link href="/dashboard/settings">
+              <Link
+                to="myprofile"
+                className="flex items-center"
+              >
                 <User className="mr-2 h-4 w-4" />
-                <Link to="myprofile">My Profile</Link>
+                My Profile
               </Link>
             </DropdownMenuItem>
+
             <DropdownMenuItem asChild>
-              <Link href="/dashboard/settings/account">
+              <Link href="#">
                 <span>Account Settings</span>
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild onClick={() => logoutMutation.mutate()}>
-              <Link className="text-red-600" href="/">
+              <Link className="text-red-600" to="/">
                 <span>Logout</span>
               </Link>
             </DropdownMenuItem>

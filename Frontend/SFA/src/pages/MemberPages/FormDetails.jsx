@@ -15,9 +15,11 @@ export default function FormDetails() {
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { isSubmitting, errors },
   } = useForm({
     defaultValues: {
+      status: "pending",
       rejectionNote: "",
     },
   });
@@ -36,8 +38,9 @@ export default function FormDetails() {
   const onSubmit = async (data) => {
     try {
       console.log(data);
-      await axiosInstance.put(`/form-details/${id}/note`, {
+      await axiosInstance.put(`/lobby-admin/form-details/${id}/note`, {
         rejectionNote: data.rejectionNote,
+        status: data.status,
       });
       alert("Note updated successfully!");
     } catch (err) {
@@ -106,22 +109,49 @@ export default function FormDetails() {
       </div>
 
       {/* Note Section */}
+      {/* Note Section */}
       <div className="mt-8">
-        <h2 className="text-xl font-semibold text-gray-700 mb-1">Note:</h2>
+      <div></div>
+        <h2 className="text-xl font-semibold text-gray-700 mb-1">
+          Admin Decision:
+        </h2>
 
         {["Lobby Admin", "zone-admin", "super-admin"].includes(role) ? (
           <form onSubmit={handleSubmit(onSubmit)}>
-            <textarea
-              {...register("rejectionNote")}
-              rows={4}
-              className="w-full p-3 border border-gray-300 rounded mb-2 resize-none"
-              placeholder="Enter rejection note or status note"
-            />
+            {/* Dropdown for Approval/Rejection */}
+            <select
+              {...register("status", { required: true })}
+              className="w-fit block p-3 border border-gray-300 rounded mb-2"
+            //   onChange={(e) => {
+            //     // Reset rejection note if approved
+            //     if (e.target.value === "approved")
+            //       setValue("rejectionNote", "");
+            //   }}
+            >
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+
+            {/* Show rejection note only if status === rejected */}
+            {console.log(watch("status"))}
+            {watch("status") === "rejected" && (
+              <textarea
+                {...register("rejectionNote", {
+                  required: "Rejection note is required when rejecting.",
+                })}
+                rows={4}
+                className="w-full p-3 border border-gray-300 rounded mb-2 resize-none"
+                placeholder="Enter rejection note"
+              />
+            )}
+
             {errors.rejectionNote && (
               <p className="text-red-600 text-sm mb-2">
                 {errors.rejectionNote.message}
               </p>
             )}
+
             <button
               type="submit"
               disabled={isSubmitting}

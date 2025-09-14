@@ -3,14 +3,14 @@ import axios from "axios";
 import { toast } from "react-toastify";
 // import('dotenv')
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_PRODUCTION_MODE, // your backend URL
+  baseURL: import.meta.env.VITE_DEVELOPMENT_MODE, // your backend URL
   withCredentials: true, // send cookies with every request
 });
 
 // axios Interceptor to handle 401 errors and refresh tokenj
 
 const axiosRefresh = axios.create({
-  baseURL: import.meta.env.VITE_PRODUCTION_MODE,
+  baseURL: import.meta.env.VITE_DEVELOPMENT_MODE,
   withCredentials: true,
 });
 
@@ -48,7 +48,7 @@ export const signup = async (data) => {
   return response.data;
 };
 export const login = async (data) => {
-  console.log(import.meta.env.VITE_PRODUCTION_MODE);
+  console.log(import.meta.env.VITE_DEVELOPMENT_MODE);
   const response = await axiosInstance.post("auth/login", {
     ...data,
   });
@@ -88,5 +88,22 @@ export const getMyApplications = async () => {
   const response = await axiosInstance.get("/lobby-admin/applications");
   console.log(response.data, "this is response from getMyApplications");
   return response.data;
+};
+export const getAllMembers = async () => {
+  const response = await axiosInstance.get("/lobby-admin/all-members");
+  console.log(response.data, "this is response from getAllMembers");
+  return response.data;
+};
+
+export const getApplicationStatusCounts = async () => {
+  console.log("api calling")
+  const response = await axiosInstance.get(
+    "/lobby-admin/application-status-counts"
+  );
+  console.log(
+    response.data,
+    "this is response from getApplicationStatusCounts"
+  );
+  return response.data.data;
 };
 export default axiosInstance;

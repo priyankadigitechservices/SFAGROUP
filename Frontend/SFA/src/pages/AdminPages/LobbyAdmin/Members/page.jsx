@@ -18,9 +18,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-
+import { useLobbyAdminHook } from "@/hook/lobbyAdminHook";
+import { useEffect } from "react";
 export default function MembersPage() {
+  const { getAllMembersMutation } = useLobbyAdminHook("getAllMembers");
   // Sample data - in a real app, this would come from your API or database
+  useEffect(() => {
+    getAllMembersMutation.mutate();
+  }, []);
   const members = [
     {
       id: "MEM-2023-001",

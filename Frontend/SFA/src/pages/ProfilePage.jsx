@@ -217,6 +217,10 @@ export function ProfileContent() {
                   <p className="font-medium font-mono text-sm bg-gray-50 p-2 rounded">{user.sfaDetails.formData.pfNumber}</p>
                 </div>
                 <div>
+                  <label className="text-sm font-medium text-gray-500">SFA ID</label>
+                  <p className="font-medium font-mono text-sm bg-gray-50 p-2 rounded">{user.sfaId==null ? "Not Generated" : user.sfaId }</p>
+                </div>
+                <div>
                   <label className="text-sm font-medium text-gray-500">HRMS ID</label>
                   <p className="font-medium font-mono text-sm bg-gray-50 p-2 rounded">{user.sfaDetails.formData.hrmsId}</p>
                 </div>

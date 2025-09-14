@@ -116,7 +116,7 @@ function MainFormLayout() {
     console.log(data);
     // const refreshToken= await refresh();
     uploadMutation.mutate(formData);
-    userProfileMutation.mutate(); // Refresh user data after form submission
+    // userProfileMutation.mutate(); // Refresh user data after form submission I have removed this line
   };
 
   const nextStep = async () => {

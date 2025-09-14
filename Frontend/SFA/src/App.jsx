@@ -127,7 +127,7 @@ export default function App() {
       </Route>
 
       {/* Division Admin Dashboard */}
-      <Route element={<RequireRole allowedRoles={["division-admin"]} />}>
+      <Route element={<RequireRole allowedRoles={["Division Admin"]} />}>
         <Route path="/division-admin" element={<DivisionAdminLayout />}>
           <Route path="dashboard" element={<DivisionDashboard />} />
         </Route>

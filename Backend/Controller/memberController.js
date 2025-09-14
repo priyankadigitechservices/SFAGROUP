@@ -1,17 +1,16 @@
 const { User } = require("../Models/userSchema");
 const { SFADetails } = require("../Models/sfaSchema");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
-const Payment = require("../Models/paymentSchema");
+const {Payment} = require("../Models/paymentSchema");
 const { Form } = require("../Models/Forms");
 const FormReferenceNumberGenerator = require("../utils/FormReferenceNumberGenerator");
 require("dotenv").config();
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 const { generateInvoiceNumber } = require("../utils/generateInvoice");
-const mongoose = require("mongoose");
+
 const showProfile = async (req, res, next) => {
   console.log("show profile called");
   const user = req.user;
-  console.log(user);
   if (user.role === "Member" || "Lobby Admin") {
     let userData = await User.findById(user.id).lean(); // .lean() used to return a plain JS object
 
@@ -21,9 +20,7 @@ const showProfile = async (req, res, next) => {
     }
 
     if (userData) {
-      console.log("user id:", userData._id);
-      let data = await Form.findOne({ userId: userData._id })
-      console.log(data);
+      let data = await Form.findOne({ userId: userData._id });
       userData.sfaDetails = data;
     }
 
@@ -162,26 +159,34 @@ const stripeSession = async (req, res, next) => {
 
 // const Payment = require("../Models/paymentSchema");
 const paymentHistory = async (req, res, next) => {
-  console.log(generateInvoiceNumber());
+  console.log("📡 Payment API called");
 
-  console.log("Payment API called");
   try {
-    const userId = req.user.id; // From token (verifyAccessToken middleware)
-    const payments = await Payment.find({ userId })
-      .select(
-        "InvoiceNumber email amount currency status receiptUrl paymentMethodType date"
-      )
-      .sort({ date: -1 });
+    const userId = req.user.id; // From auth middleware
 
+    const payments = await Payment.find({ user: userId })
+      .populate({
+        path: "beneficiaries",
+        select: "name", // Only fetch the beneficiary's name
+      })
+      .populate({
+        path: "collectedBy",
+        select: "name", // Only fetch the collector's name
+      })
+      .select(
+        "amount modeOfPay dateOfPay collectionMonth collectionYear remark collectionType beneficiaries collectedBy"
+      )
+      .sort({ dateOfPay: -1 }); // Newest first
+      console.log(payments)
     return res.status(200).json({
       success: true,
       payments,
     });
   } catch (error) {
-    console.error("Error fetching payments:", error.message);
+    console.error("❌ Error fetching payments:", error.message);
     return res.status(500).json({
       success: false,
-      message: "Server Error while fetching payments.",
+      message: "Server error while fetching payments.",
     });
   }
 };
@@ -215,7 +220,7 @@ const formDetails = async (req, res) => {
       formId: req.params.formId,
       // userId: (req.user.id),
     });
-    console.log(form)
+    console.log(form);
     if (!form) {
       return res
         .status(404)
@@ -238,7 +243,7 @@ const updateRejectionNote = async (req, res) => {
       { formId },
       { rejectionNote },
       { new: true }
-    ); 
+    );
 
     if (!updatedForm) {
       return res.status(404).json({ message: "Form not found" });
@@ -253,7 +258,6 @@ const updateRejectionNote = async (req, res) => {
     res.status(500).json({ message: "Failed to update rejection note" });
   }
 };
-
 
 module.exports = {
   showProfile,

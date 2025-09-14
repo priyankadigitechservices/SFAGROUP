@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Table,
   TableBody,
@@ -10,8 +12,6 @@ import {
 } from "@/components/ui/table";
 import axiosInstance from "@/services/api/api";
 import { useEffect, useState } from "react";
-import { Download } from "lucide-react";
-
 
 export default function PaymentPage() {
   const [payments, setPayments] = useState([]);
@@ -28,7 +28,6 @@ export default function PaymentPage() {
 
     fetchPaymentData();
   }, []);
- 
 
   return (
     <>
@@ -37,53 +36,55 @@ export default function PaymentPage() {
       </h1>
 
       <Table>
-        <TableCaption>Payment History</TableCaption>
+        <TableCaption>List of your payment records</TableCaption>
         <TableHeader className="bg-black">
           <TableRow>
-            <TableHead className="text-xl text-white">Invoice Number</TableHead>
-            <TableHead className="text-xl text-white">Email</TableHead>
-            <TableHead className="text-xl text-white">Amount</TableHead>
-            <TableHead className="text-xl text-white">Status</TableHead>
-            <TableHead className="text-xl text-white">Date</TableHead>
-            <TableHead className="text-xl text-white">Method</TableHead>
-            <TableHead className="text-xl text-white">Receipt</TableHead>
+            <TableHead className="text-white">#</TableHead>
+            <TableHead className="text-white">Date</TableHead>
+            <TableHead className="text-white">Year</TableHead>
+            <TableHead className="text-white">Month</TableHead>
+            <TableHead className="text-white">Type</TableHead>
+            <TableHead className="text-white">Beneficiary</TableHead>
+            <TableHead className="text-white">Amount</TableHead>
+            <TableHead className="text-white">Collected By</TableHead>
+            <TableHead className="text-white">Mode</TableHead>
+            <TableHead className="text-white">Remark</TableHead>
           </TableRow>
         </TableHeader>
+
         <TableBody>
-          { payments.map((payment, idx) => (
+          {payments.map((payment, idx) => (
             <TableRow key={idx}>
-              <TableCell>{payment.InvoiceNumber}</TableCell>
-              <TableCell>{payment.email}</TableCell>
+              <TableCell>{idx + 1}</TableCell>
               <TableCell>
-                {payment.currency?.toUpperCase()} {payment.amount / 100}
+                {new Date(payment.dateOfPay).toLocaleDateString("en-IN", {
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                })}
               </TableCell>
-              <TableCell>{payment.status}</TableCell>
-              <TableCell>{new Date(payment.date).toLocaleString()}</TableCell>
-              <TableCell>{payment.paymentMethodType}</TableCell>
-              <TableCell>
-                {payment.receiptUrl ? (
-                  <a
-                    href={payment.receiptUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Download className="h-5 w-5 text-blue-600 hover:text-blue-800 cursor-pointer" />
-                  </a>
-                ) : (
-                  "-"
-                )}
-              </TableCell>
+              <TableCell>{payment.collectionYear}</TableCell>
+              <TableCell>{payment.collectionMonth}</TableCell>
+              <TableCell>{payment.collectionType}</TableCell>
+              <TableCell>{payment.beneficiaries?.name || "-"}</TableCell>
+              <TableCell>₹ {payment.amount}</TableCell>
+              <TableCell>{payment.collectedBy?.name || "-"}</TableCell>
+              <TableCell>{payment.modeOfPay}</TableCell>
+              <TableCell>{payment.remark || "-"}</TableCell>
             </TableRow>
           ))}
         </TableBody>
+
         <TableFooter>
           <TableRow>
-            <TableCell colSpan={6}>Total Payments</TableCell>
+            <TableCell colSpan={6} className="text-right font-semibold">
+              Total Payments
+            </TableCell>
             <TableCell className="font-bold">{payments.length}</TableCell>
+            <TableCell colSpan={3}></TableCell>
           </TableRow>
         </TableFooter>
       </Table>
-     
     </>
   );
 }

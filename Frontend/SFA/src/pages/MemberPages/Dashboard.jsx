@@ -1,20 +1,21 @@
 import React, { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { ChartComponent } from "../chart";
+
 import { getDetailedJoinDuration } from "@/utils/dateUtils";
 import SFAInfo from "../SFAInfo";
+import { PaymentsChart } from "../chart";
 // import {userProfileMutation} from "@/hook/getUser";
 function Dashboard() {
   const { user, role } = useSelector((state) => state.user);
   const navigate = useNavigate();
- 
+
   useEffect(() => {
     const sfaFormRequired =
       !user || !user.sfaDetails || user.sfaDetails.sfaStatus === "not active";
 
     if (sfaFormRequired) {
-      navigate("/dashboard/sfa/form"); // 
+      navigate("/dashboard/sfa/form"); //
     }
   }, [user, navigate]);
 
@@ -48,7 +49,7 @@ function Dashboard() {
 
           <p className="text-md text-gray-600">
             <span className="font-semibold">SFA ID:</span>{" "}
-            {user?.sfaDetails?.sfaId || "N/A"}
+            {user?.sfaId || "N/A"}
           </p>
 
           <p className="text-md text-gray-600">
@@ -70,7 +71,7 @@ function Dashboard() {
 
         {/* Chart Card */}
         <div className="rounded-2xl bg-muted/50 p-2 shadow-sm flex items-center justify-center">
-          <ChartComponent />
+          <PaymentsChart />
         </div>
       </div>
 

@@ -9,7 +9,7 @@ const userSchema = mongoose.Schema(
     email: {
       type: String,
       required: true,
-      unique: true, // Optional: ensures no duplicate users
+      unique: true,
     },
     dob: {
       type: Date,
@@ -18,7 +18,7 @@ const userSchema = mongoose.Schema(
     phone: {
       type: String,
       required: true,
-      unique: true, // Optional: ensures no duplicate users
+      unique: true,
     },
     password: {
       type: String,
@@ -37,8 +37,7 @@ const userSchema = mongoose.Schema(
         "Collection Member",
         "Member",
       ],
-      required: false,
-      default: "Member", // Optional: default role for new users
+      default: "Member",
     },
     division: {
       type: String,
@@ -56,13 +55,18 @@ const userSchema = mongoose.Schema(
       type: String,
       required: true,
     },
+    sfaId: {
+      type: String,
+      unique: true,
+      default: null,
+    },
     refreshToken: {
       type: String,
       default: "no token",
     },
   },
   {
-    timestamps: true, // ✅ enables createdAt and updatedAt
+    timestamps: true,
   }
 );
 

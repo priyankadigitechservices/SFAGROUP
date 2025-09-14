@@ -94,4 +94,77 @@ const updateRejectionNote = async (req, res) => {
   }
 };
 
-module.exports = { getMyApplications, updateRejectionNote };
+const getAllMembers = async (req, res) => {
+  try {
+    console.log(req.user);
+    const lobby = req.user.lobby;
+    const members = await User.find(
+      { lobby },
+      { password: 0, refreshToken: 0, __v: 0, _id: 0 }
+    ); // Exclude sensitive fields
+    res.status(200).json({
+      success: true,
+      members,
+    });
+  } catch (error) {
+    console.error("Error fetching members:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Server Error while fetching members.",
+    });
+  }
+};
+
+const getApplicationStatusCounts = async (req, res) => {
+  console.log("appliation status counts api called")
+  try {
+    const lobby = req.user.lobby;
+
+    const statusCounts = await Form.aggregate([
+      {
+        $lookup: {
+          from: "users",
+          localField: "userId",
+          foreignField: "_id",
+          as: "user",
+        },
+      },
+      { $unwind: "$user" },
+      { $match: { "user.lobby": lobby } },
+      {
+        $group: {
+          _id: "$formStatus",
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    const counts = {
+      approved: 0,
+      pending: 0,
+      rejected: 0,
+    };
+
+    statusCounts.forEach((status) => {
+      counts[status._id] = status.count;
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: counts,
+    });
+  } catch (error) {
+    console.error("Error fetching application status counts:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while fetching application status counts",
+    });
+  }
+};
+
+module.exports = {
+  getMyApplications,
+  updateRejectionNote,
+  getAllMembers,
+  getApplicationStatusCounts,
+};

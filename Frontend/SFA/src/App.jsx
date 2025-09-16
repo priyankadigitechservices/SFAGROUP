@@ -50,6 +50,8 @@ import { ProfileContent } from "./pages/ProfilePage";
 import RegistrationSuccess from "./pages/RegistrationSuccess";
 import MainFormLayout from "./pages/JoinSfaApplicationForm/MainFormLayout";
 import SFAProtectedRoute from "./pages/SFAProtectedRoutes";
+import LobbiesPage from "./pages/AdminPages/DivisionAdmin/Lobbies/page";
+import LobbyMembersPage from "./pages/AdminPages/DivisionAdmin/Members/page";
 
 export default function App() {
   return (
@@ -130,6 +132,8 @@ export default function App() {
       <Route element={<RequireRole allowedRoles={["Division Admin"]} />}>
         <Route path="/division-admin" element={<DivisionAdminLayout />}>
           <Route path="dashboard" element={<DivisionDashboard />} />
+          <Route path="lobbies" element={<LobbiesPage />} />
+          <Route path="lobby/:lobbyName/members" element={<LobbyMembersPage />} />
         </Route>
       </Route>
 

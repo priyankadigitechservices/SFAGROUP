@@ -7,7 +7,7 @@ const { upload } = require("../Middleware/upload");
 const { verifyAccessToken } = require("../Middleware/authMiddleware");
 const {
   getMyApplications,
-  updateRejectionNote,
+  updateLobbyApprovalStatus,
   getAllMembers,
   getApplicationStatusCounts,
 } = require("../Controller/lobbyAdminController");
@@ -19,7 +19,7 @@ lobbyRoutes.get("/applications", verifyAccessToken, getMyApplications);
 lobbyRoutes.put(
   "/form-details/:formId/note",
   verifyAccessToken,
-  updateRejectionNote
+  updateLobbyApprovalStatus
 );
 lobbyRoutes.get("/all-members", verifyAccessToken, getAllMembers);
 lobbyRoutes.get(

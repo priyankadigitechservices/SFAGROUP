@@ -3,94 +3,116 @@ const { Form } = require("../Models/Forms");
 
 const getMyApplications = async (req, res, next) => {
   console.log("Fetching applications for user:", req.user);
-  // const totalMembersCount = await User.count();
-  // if (!totalMembersCount) {
-  //   totalMembersCount = 0;
-  // }
-  const allApplications = await Form.aggregate([
-    {
-      $lookup: {
-        from: "users", // collection to join
-        localField: "userId", // field from forms
-        foreignField: "_id", // field from users
-        as: "user",
-      },
-    },
-    { $unwind: "$user" }, // convert joined array to object
-    { $match: { "user.lobby": `${req.user.lobby}` } }, // filter
-    {
-      $project: {
-        formName: 1,
-        formStatus: 1,
-        formId: 1,
-        createdAt: 1,
-        "user.name": 1,
-        "user.division": 1,
-      },
-    },
-  ]);
 
-  console.log(allApplications, "this is all applications");
-  res.status(200).json({
-    success: true,
-    message: "Applications fetched successfully",
-    data: allApplications,
-  });
+  try {
+    const allApplications = await Form.aggregate([
+      {
+        $lookup: {
+          from: "users",
+          localField: "userId",
+          foreignField: "_id",
+          as: "user",
+        },
+      },
+      { $unwind: "$user" },
+      {
+        $match: {
+          "user.lobby": req.user.lobby,
+        },
+      },
+      {
+        $project: {
+          formName: 1,
+          formId: 1,
+          createdAt: 1,
+          "user.name": 1,
+          "user.division": 1,
+          lobbyAdminStatus: "$approvalFlow.lobbyAdmin.status", // ✅ Key change
+          lobbyAdminReviewedAt: "$approvalFlow.lobbyAdmin.reviewedAt",
+          lobbyAdminNote: "$approvalFlow.lobbyAdmin.note"
+        },
+      },
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      applications: allApplications,
+    });
+  } catch (error) {
+    console.error("Error fetching applications:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch applications",
+    });
+  }
 };
 
-const updateRejectionNote = async (req, res) => {
-  console.log("update rejection note api called");
+  // console.log(allApplications, "this is all applications");
+  // res.status(200).json({
+  //   success: true,
+  //   message: "Applications fetched successfully",
+  //   data: allApplications,
+  // });
+
+
+const updateLobbyApprovalStatus = async (req, res) => {
+  console.log("🔄 updateLobbyApprovalStatus API called");
+
   try {
     const { formId } = req.params;
-    const { rejectionNote, status } = req.body;
-    console.log(req.body);
-    const role = req.user.role; // e.g., "lobbyAdmin", "divisionAdmin", "zoneAdmin"
-    const reviewerId = req.user.id; // ID of the admin making the change
-    // Find the form first
+    const { status, rejectionNote } = req.body;
+    const role = req.user.role;
+    const reviewerId = req.user.id;
+
+    if (!["Lobby Admin"].includes(role)) {
+      return res.status(403).json({ message: "Access denied. Invalid role." });
+    }
+
     const form = await Form.findOne({ formId });
-    console.log(formId, role, status, rejectionNote, reviewerId);
     if (!form) {
       return res.status(404).json({ message: "Form not found" });
     }
 
-    // Validate role
-    if (!["Lobby Admin"].includes(role)) {
-      return res.status(400).json({ message: "Invalid role" });
-    }
-
-    // Update rejection note globally
+    // --- Handle Rejection ---
     if (status === "rejected") {
-      form.rejectionNote = rejectionNote;
+      form.rejectionNote = rejectionNote || "No note provided";
+      form.formStatus = "rejected"; // Final status
+      form.currentStage = "Lobby";
     } else {
-      form.rejectionNote = ""; // reset if approved/pending
+      // Approved or Pending: still store note as remark for next reviewer
+      form.rejectionNote = ""; // clear global rejection note
     }
 
-    // Update the approvalFlow for the specific role
+    // --- Always update note in approvalFlow ---
     form.approvalFlow["lobbyAdmin"] = {
       status,
-      reviewer: reviewerId || null,
+      reviewer: reviewerId,
       reviewedAt: new Date(),
-      note: rejectionNote || "",
+      note: rejectionNote || "", // could be a remark for Division Admin
     };
 
-    // Optionally track currentStage
+    // --- Handle stage flow ---
     if (status === "approved") {
-      form.currentStage = "Division"; // Move to next stage
-    } else if (status === "rejected") {
-      form.currentStage = "Lobby";
-      // Update global status
-      form.formStatus = status;
-    } else form.currentStage = "Lobby";
-    console.log(form);
+      form.currentStage = "Division"; // Forward to next level
+      form.formStatus = "pending"; // Form is not fully approved yet
+    } else if (status === "pending") {
+      form.currentStage = "Lobby"; // Stay in same stage
+      form.formStatus = "pending"; // Still in process
+    }
+
     await form.save();
 
-    res.json({
-      message: "Form updated successfully",
+    return res.status(200).json({
+      success: true,
+      message: "Lobby Admin approval updated successfully",
       form,
     });
   } catch (error) {
-    console.error("Error updating rejection note:", error);
-    res.status(500).json({ message: "Failed to update rejection note" });
+    console.error("❌ Error in updateLobbyApprovalStatus:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while updating approval",
+    });
   }
 };
 
@@ -116,7 +138,7 @@ const getAllMembers = async (req, res) => {
 };
 
 const getApplicationStatusCounts = async (req, res) => {
-  console.log("appliation status counts api called")
+  console.log("appliation status counts api called");
   try {
     const lobby = req.user.lobby;
 
@@ -164,7 +186,7 @@ const getApplicationStatusCounts = async (req, res) => {
 
 module.exports = {
   getMyApplications,
-  updateRejectionNote,
+  updateLobbyApprovalStatus,
   getAllMembers,
   getApplicationStatusCounts,
 };

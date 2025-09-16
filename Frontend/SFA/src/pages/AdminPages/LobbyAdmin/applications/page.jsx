@@ -38,52 +38,67 @@ export default function ApplicationsPage() {
 
   useEffect(() => {
     const fetchApplications = async () => {
-      const response = await getMyApplications();
-      setAllApplications(response.data);
+      try {
+        const response = await getMyApplications();
+        // Assuming your API returns { success: true, applications: [...] }
+        const apps = response.applications || [];
+        setAllApplications(apps);
+      } catch (err) {
+        console.error("Error fetching applications:", err);
+      }
     };
     fetchApplications();
   }, []);
 
+  // Map the API response into usable objects for UI
   const applications = allApplications.map((app) => {
     let icon = AlertTriangle;
     let color = "text-red-600";
     let bg = "bg-red-50";
 
-    if (app.formStatus?.toLowerCase() === "approved") {
+    // Use lobbyAdminStatus instead of formStatus
+    const statusRaw = app.lobbyAdminStatus || ""; 
+    const status = statusRaw.toLowerCase();
+
+    if (status === "approved") {
       icon = CheckCircle;
       color = "text-green-600";
       bg = "bg-green-50";
-    } else if (app.formStatus?.toLowerCase() === "pending") {
+    } else if (status === "pending") {
       icon = Clock;
       color = "text-amber-600";
       bg = "bg-amber-50";
+    } else if (status === "rejected") {
+      icon = AlertTriangle;
+      color = "text-red-600";
+      bg = "bg-red-50";
     }
 
     return {
       id: app.formId || app._id,
       applicant: app.user?.name || "Unknown",
       type: app.formName || "N/A",
-      status: app.formStatus?.toLowerCase() || "N/A",
+      status,  // “approved” / “pending” / “rejected”
       date: new Date(app.createdAt),
       statusColor: color,
       statusBg: bg,
       statusIcon: icon,
+      // you might want to also carry note etc if needed:
+      note: app.lobbyAdminNote || ""
     };
   });
 
-  // 🔍 Apply filters
+  // Filtering logic
   const filteredApplications = applications.filter((app) => {
-    // Search filter
     const matchesSearch =
       search === "" ||
       app.applicant.toLowerCase().includes(search.toLowerCase()) ||
       app.type.toLowerCase().includes(search.toLowerCase()) ||
       app.id.toLowerCase().includes(search.toLowerCase());
 
-    // Type filter
-    const matchesType = typeFilter === "all" || app.type.toLowerCase().includes(typeFilter);
+    const matchesType =
+      typeFilter === "all" || app.type.toLowerCase().includes(typeFilter);
 
-    // Date filter
     const today = new Date();
     let matchesDate = true;
     if (dateFilter === "today") {
@@ -105,9 +120,15 @@ export default function ApplicationsPage() {
     return matchesSearch && matchesType && matchesDate;
   });
 
-  const pendingApplications = filteredApplications.filter((app) => app.status === "pending");
-  const approvedApplications = filteredApplications.filter((app) => app.status === "approved");
-  const rejectedApplications = filteredApplications.filter((app) => app.status === "rejected");
+  const pendingApplications = filteredApplications.filter(
+    (app) => app.status === "pending"
+  );
+  const approvedApplications = filteredApplications.filter(
+    (app) => app.status === "approved"
+  );
+  const rejectedApplications = filteredApplications.filter(
+    (app) => app.status === "rejected"
+  );
 
   return (
     <main className="flex-1 p-4 md:p-6">
@@ -128,7 +149,10 @@ export default function ApplicationsPage() {
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Application Type</label>
-                <Select onValueChange={(val) => setTypeFilter(val)} defaultValue="all">
+                <Select
+                  onValueChange={(val) => setTypeFilter(val)}
+                  defaultValue="all"
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="All Types" />
                   </SelectTrigger>
@@ -143,7 +167,10 @@ export default function ApplicationsPage() {
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Date Range</label>
-                <Select onValueChange={(val) => setDateFilter(val)} defaultValue="all">
+                <Select
+                  onValueChange={(val) => setDateFilter(val)}
+                  defaultValue="all"
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="All Time" />
                   </SelectTrigger>
@@ -174,9 +201,15 @@ export default function ApplicationsPage() {
         <Tabs defaultValue="all" className="space-y-4">
           <TabsList>
             <TabsTrigger value="all">All Applications</TabsTrigger>
-            <TabsTrigger value="pending">Pending ({pendingApplications.length})</TabsTrigger>
-            <TabsTrigger value="approved">Approved ({approvedApplications.length})</TabsTrigger>
-            <TabsTrigger value="rejected">Rejected ({rejectedApplications.length})</TabsTrigger>
+            <TabsTrigger value="pending">
+              Pending ({pendingApplications.length})
+            </TabsTrigger>
+            <TabsTrigger value="approved">
+              Approved ({approvedApplications.length})
+            </TabsTrigger>
+            <TabsTrigger value="rejected">
+              Rejected ({rejectedApplications.length})
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="all" className="space-y-4">
@@ -198,7 +231,7 @@ export default function ApplicationsPage() {
 }
 
 function ApplicationList({ applications }) {
-  if (applications.length === 0) {
+  if (!applications || applications.length === 0) {
     return (
       <Card>
         <CardContent className="flex flex-col items-center justify-center py-10">
@@ -214,7 +247,7 @@ function ApplicationList({ applications }) {
       <CardHeader>
         <CardTitle>Applications</CardTitle>
         <CardDescription>
-          A list of all applications and their current status
+          A list of all applications and their current Lobby Admin status
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -227,16 +260,22 @@ function ApplicationList({ applications }) {
                 <th className="text-left font-medium p-2">Type</th>
                 <th className="text-left font-medium p-2">Date</th>
                 <th className="text-left font-medium p-2">Status</th>
+                <th className="text-left font-medium p-2">Note</th>
                 <th className="text-right font-medium p-2 pr-0">Action</th>
               </tr>
             </thead>
             <tbody>
               {applications.map((application) => (
-                <tr key={application.id} className="border-b last:border-0">
+                <tr
+                  key={application.id}
+                  className="border-b last:border-0"
+                >
                   <td className="p-2 pl-0">{application.id}</td>
                   <td className="p-2 font-medium">{application.applicant}</td>
                   <td className="p-2">{application.type}</td>
-                  <td className="p-2">{application.date.toLocaleDateString()}</td>
+                  <td className="p-2">
+                    {application.date.toLocaleDateString()}
+                  </td>
                   <td className="p-2">
                     <Badge
                       variant="outline"
@@ -246,6 +285,7 @@ function ApplicationList({ applications }) {
                       <span>{application.status}</span>
                     </Badge>
                   </td>
+                  <td className="p-2">{application.note || "-"}</td>
                   <td className="p-2 pr-0 text-right">
                     <Button variant="outline" size="sm" asChild>
                       <Link to={`/lobby-admin/applications/${application.id}`}>

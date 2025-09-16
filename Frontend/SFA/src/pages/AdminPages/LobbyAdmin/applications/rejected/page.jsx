@@ -187,7 +187,7 @@ export default function RejectedApplicationsPage() {
                         <td className="p-2 pr-0 text-right">
                           <Button variant="outline" size="sm" asChild>
                             <Link
-                              href={`/lobby-admin/applications/${application.id}`}
+                              to={`/lobby-admin/applications/${application.id}`}
                             >
                               View Details
                             </Link>

@@ -36,7 +36,7 @@ export function AppSidebar() {
   const pathname = location.pathname;
 
   const isAdmin = pathname.includes("/admin");
-  const isDivisionHead = pathname.includes("/division-head");
+  const isDivisionHead = pathname.includes("/division-admin");
   const isLobbyAdmin = pathname.includes("/lobby-admin");
 
   let navItems = [];
@@ -99,48 +99,48 @@ export function AppSidebar() {
     navItems = [
       {
         title: "Dashboard",
-        href: "/division-head",
+        href: "/division-admin/dashboard",
         icon: LayoutDashboard,
       },
       {
         title: "Applications",
-        href: "/division-head/applications",
+        href: "division-admin/applications",
         icon: FileText,
         submenu: [
-          { title: "All Applications", href: "/division-head/applications" },
-          { title: "Pending", href: "/division-head/applications/pending" },
-          { title: "Approved", href: "/division-head/applications/approved" },
-          { title: "Rejected", href: "/division-head/applications/rejected" },
+          { title: "All Applications", href: "/division-admin/applications" },
+          { title: "Pending", href: "/division-admin/applications/pending" },
+          { title: "Approved", href: "/division-admin/applications/approved" },
+          { title: "Rejected", href: "/division-admin/applications/rejected" },
         ],
       },
       {
         title: "Lobbies",
-        href: "/division-head/lobbies",
+        href: "/division-admin/lobbies",
         icon: Building,
       },
       {
         title: "Staff",
-        href: "/division-head/staff",
+        href: "/division-admin/staff",
         icon: Users,
       },
       {
         title: "Fund Management",
-        href: "/division-head/funds",
+        href: "/division-admin/funds",
         icon: DollarSign,
         submenu: [
-          { title: "Allocations", href: "/division-head/funds/allocations" },
-          { title: "Transactions", href: "/division-head/funds/transactions" },
-          { title: "Reports", href: "/division-head/funds/reports" },
+          { title: "Allocations", href: "/division-admin/funds/allocations" },
+          { title: "Transactions", href: "/division-admin/funds/transactions" },
+          { title: "Reports", href: "/division-admin/funds/reports" },
         ],
       },
       {
         title: "Reports",
-        href: "/division-head/reports",
+        href: "/division-admin/reports",
         icon: BarChart3,
       },
       {
         title: "Announcements",
-        href: "/division-head/announcements",
+        href: "/division-admin/announcements",
         icon: Bell,
       },
     ];

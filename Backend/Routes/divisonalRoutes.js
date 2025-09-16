@@ -7,4 +7,3 @@ routes.post('/auth/super-admin/login',superAdminLogin)
 routes.post('/auth/register',register)
 routes.post('/auth/refresh',refresh)
 
-

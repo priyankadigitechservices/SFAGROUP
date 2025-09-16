@@ -34,7 +34,7 @@ export default function FormDetails() {
       });
     }
   }, [id, setValue]);
-
+ 
   const onSubmit = async (data) => {
     try {
       console.log(data);

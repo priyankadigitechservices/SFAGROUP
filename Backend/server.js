@@ -12,6 +12,7 @@ const server = require("http").createServer(app);
 const { Server } = require("socket.io");
 const webhookRouter = require("./Routes/webhookRoutes");
 const lobbyRoutes = require("./Routes/lobbyRoutes");
+const divisionAdminRouter = require("./Routes/divisionAdminRoutes");
 
 app.use(cookieParser());
 app.use("/api", webhookRouter);
@@ -30,6 +31,7 @@ app.get("/testing", (req, res) => {
 app.use("/api", authRoutes);
 app.use("/api", memberRoutes);
 app.use("/api/lobby-admin", lobbyRoutes);
+app.use("/api/division-admin", divisionAdminRouter);
 app.use(error);
 
 server.listen(process.env.PORT || 4000, () => {

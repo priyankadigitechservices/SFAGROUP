@@ -3,14 +3,14 @@ import axios from "axios";
 import { toast } from "react-toastify";
 // import('dotenv')
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_DEVELOPMENT_MODE, // your backend URL
+  baseURL: import.meta.env.VITE_PRODUCTION_MODE, // your backend URL
   withCredentials: true, // send cookies with every request
 });
 
 // axios Interceptor to handle 401 errors and refresh tokenj
 
 const axiosRefresh = axios.create({
-  baseURL: import.meta.env.VITE_DEVELOPMENT_MODE,
+  baseURL: import.meta.env.VITE_PRODUCTION_MODE,
   withCredentials: true,
 });
 
@@ -48,7 +48,7 @@ export const signup = async (data) => {
   return response.data;
 };
 export const login = async (data) => {
-  console.log(import.meta.env.VITE_DEVELOPMENT_MODE);
+  console.log(import.meta.env.VITE_PRODUCTION_MODE);
   const response = await axiosInstance.post("auth/login", {
     ...data,
   });
@@ -105,5 +105,14 @@ export const getApplicationStatusCounts = async () => {
     "this is response from getApplicationStatusCounts"
   );
   return response.data.data;
+};
+
+
+
+// __________________ Division Admin APIs _______________________
+export const getDivisionDashboardStats = async () => {
+  const response = await axiosInstance.get("/division-admin/dashboard-stats");
+  console.log(response.data, "this is response from getDivisionDashboardStats");
+  return response.data;
 };
 export default axiosInstance;

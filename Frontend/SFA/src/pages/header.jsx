@@ -2,9 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 export default function Header() {
-  // const user = {
-  //   email: "sk@gmail.com",
-  // };
+ 
 
   return (
     <header className="bg-white  py-2 px-6 flex items-center justify-between">

@@ -1,13 +1,13 @@
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import axiosInstance from "@/services/api/api";
-import { userRole } from "@/redux/slice/userSlice";
+import { selectAuth } from "@/redux/slice/authSlice";
 import { useSelector } from "react-redux";
 import { useForm } from "react-hook-form";
 
 export default function FormDetails() {
   const { id } = useParams();
-  const role = useSelector(userRole);
+  const role = useSelector(selectAuth).currentRole;
   console.log(role);
   const [form, setForm] = useState(null);
 

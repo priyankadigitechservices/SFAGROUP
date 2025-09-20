@@ -20,6 +20,7 @@ export default function LoginForm() {
   const { loginMutation } = useAuth();
 
   const onSubmit = (data) => {
+    console.log(data)
     loginMutation.mutate(data);
   };
 
@@ -69,7 +70,30 @@ export default function LoginForm() {
               </AlertDescription>
             </Alert>
           )}
+
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                      {/* Role Selection */}
+            <div className="space-y-1.5">
+              <Label htmlFor="role">Select Role</Label>
+              <select
+                id="role"
+                {...register("selectedRole", { required: "Role is required" })}
+                className="w-full rounded-md border border-gray-300 px-3 py-2"
+                defaultValue="Member"
+              >
+                <option value="" disabled>
+                  -- Select your role --
+                </option>
+                <option value="Member">Member</option>
+                <option value="Lobby Admin">Lobby Admin</option>
+                <option value="Division Admin">Division Admin</option>
+                <option value="Zone Admin">Zone Admin</option>
+              </select>
+              {errors.selectedRole && (
+                <p className="text-red-500 text-xs">{errors.selectedRole.message}</p>
+              )}
+            </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="email">Username or Email</Label>
               <Input
@@ -114,6 +138,8 @@ export default function LoginForm() {
                 </p>
               )}
             </div>
+
+
 
             <Button
               type="submit"

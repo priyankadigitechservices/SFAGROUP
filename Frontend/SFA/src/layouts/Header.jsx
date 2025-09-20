@@ -18,7 +18,8 @@ import { useAuth } from "../hook/authHook";
 import { Outlet } from "react-router-dom";
 
 export function Header({ userName }) {
-  const { user } = useSelector((state) => state.user);
+  const user  = useSelector((state) => state.user.data);
+  const currentRole = useSelector((state) => state.auth.currentRole);
   const { logoutMutation } = useAuth();
   const [notificationCount] = useState(3);
   const userInitials = userName // use this initals logic to get the initials of the user
@@ -33,8 +34,8 @@ export function Header({ userName }) {
         <SidebarTrigger className="-ml-1 bg-black text-amber-50" />
       </div>
       <div>
-        <div className="font-semibold text-2xl ml-8">{user.role}</div>
-        <div className="text-base ml-8">{user.division} - Division</div>
+        <div className="font-semibold text-2xl ml-8">{currentRole}</div>
+        <div className="text-base ml-8">{user?.division} - Division</div>
       </div>
 
       <div className="flex items-center gap-4 md:ml-auto">
@@ -82,10 +83,7 @@ export function Header({ userName }) {
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link
-                to="myprofile"
-                className="flex items-center"
-              >
+              <Link to="myprofile" className="flex items-center">
                 <User className="mr-2 h-4 w-4" />
                 My Profile
               </Link>

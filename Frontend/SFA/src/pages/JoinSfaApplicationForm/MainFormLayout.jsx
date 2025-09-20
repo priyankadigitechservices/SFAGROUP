@@ -10,13 +10,11 @@ import FormStep2 from "./FormStep2";
 import FormStep3 from "./FormStep3";
 import FinalFormReview from "./FinalFormReview";
 import { useSfaFormUpload } from "@/hook/sfaFormUpload";
-import { useUser } from "@/hook/getUser";
 
 function MainFormLayout() {
-  const { user } = useSelector((state) => state.user);
+  const  user  = useSelector((state) => state.user.data);
   const [currentStep, setCurrentStep] = useState(1);
   const { uploadMutation } = useSfaFormUpload();
-  const { userProfileMutation } = useUser();
 
   const renderStepIndicator = () => {
     return (

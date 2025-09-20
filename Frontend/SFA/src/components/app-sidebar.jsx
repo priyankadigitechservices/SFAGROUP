@@ -28,13 +28,9 @@ import { useSelector } from "react-redux";
 
 // Sample data for Member menu
 
-
-
-
 export function AppSidebar() {
   const location = useLocation();
   const pathname = location.pathname;
-
   const isAdmin = pathname.includes("/admin");
   const isDivisionHead = pathname.includes("/division-admin");
   const isLobbyAdmin = pathname.includes("/lobby-admin");
@@ -119,8 +115,8 @@ export function AppSidebar() {
         icon: Building,
       },
       {
-        title: "Staff",
-        href: "/division-admin/staff",
+        title: "Manage Lobby Admin Staff",
+        href: "/division-admin/manage/lobby-admin-staff",
         icon: Users,
       },
       {
@@ -224,11 +220,11 @@ export function AppSidebar() {
 ];
   }
 
-  const { user } = useSelector((state) => state.user);
 
   // Combine member and admin nav items dynamically based on user role
   // const navItems =
   //   user?.role === "Lobby Admin" ? [...memberNav, ...adminNav] : memberNav;
+  const user = useSelector((state) => state.user.data);
 
   return (
     <Sidebar collapsible="icon">

@@ -1,4 +1,3 @@
-
 import {
   User,
   Mail,
@@ -11,30 +10,109 @@ import {
   Clock,
   Users,
   FileText,
-  Camera,
-  Download,
   Edit,
-} from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Separator } from "@/components/ui/separator"
-import { format } from "date-fns"
-import { useSelector } from "react-redux"
-
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Separator } from "@/components/ui/separator";
+import { format } from "date-fns";
+import { useSelector, useDispatch } from "react-redux";
+import { useQuery } from "@tanstack/react-query";
+import axiosInstance from "@/services/api/api";
+import React from "react";
+import { setApplications } from "@/redux/slice/applicationSlice";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function ProfileContent() {
-    const { user } = useSelector((state) => state.user);
+  const dispatch = useDispatch();
+  const user = useSelector((state) => state.user.data);
 
+  const {
+    data: sfaDetails,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["sfaMemberDetails", user?._id],
+    queryFn: async () => {
+      const response = await axiosInstance.get("/sfa-member-details");
+      return response.data?.SFADetails || null;
+    },
+    enabled: !!user,
+  });
 
+  React.useEffect(() => {
+    if (sfaDetails) {
+      dispatch(setApplications(sfaDetails));
+    }
+  }, [sfaDetails, dispatch]);
 
   const formatDate = (dateString) => {
-    return format(new Date(dateString), "MMM dd, yyyy")
+    if (!dateString) return "N/A";
+    return format(new Date(dateString), "MMM dd, yyyy");
+  };
+
+  // Loader (Skeleton)
+  if (isError) {
+  return (
+    <p className="text-red-600">
+      {error?.response?.status === 401
+        ? "Unauthorized. Please login again."
+        : "SFA Details doesn't exist or error fetching data. Please try again later."}
+    </p>
+  );
+}
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex gap-6 items-center">
+              <Skeleton className="h-24 w-24 rounded-full" />
+              <div className="flex-1 space-y-3">
+                <Skeleton className="h-6 w-1/3" />
+                <Skeleton className="h-4 w-1/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </div>
+              <Skeleton className="h-10 w-24" />
+            </div>
+          </CardContent>
+        </Card>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Card key={i}>
+              <CardHeader>
+                <Skeleton className="h-5 w-32" />
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
   }
 
-  const formatDateTime = (dateString) => {
-    return format(new Date(dateString), "MMM dd, yyyy 'at' hh:mm a")
+  // Error / No data handling
+  if (isError) {
+    return (
+      <div className="text-center py-10 text-red-600 font-medium">
+        ❌ Error fetching the SFA Details. Please try again later.
+      </div>
+    );
+  }
+
+  if (!sfaDetails) {
+    return (
+      <div className="text-center py-10 text-gray-600 font-medium">
+        ℹ️ SFA Details don’t exist. Please submit the SFA form.
+      </div>
+    );
   }
 
   return (
@@ -44,24 +122,26 @@ export function ProfileContent() {
         <CardContent className="p-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
             <Avatar className="h-24 w-24">
-              <AvatarImage src={user.Avatar || ""} alt={user && user.name} />
-              <AvatarFallback className="text-2xl font-bold bg-blue-100 text-blue-700">{user && user.name}</AvatarFallback>
+              <AvatarImage src={user?.avatar || ""} alt={user?.name} />
+              <AvatarFallback className="text-2xl font-bold bg-blue-100 text-blue-700">
+                {user?.name?.[0]}
+              </AvatarFallback>
             </Avatar>
 
             <div className="flex-1 space-y-2">
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <h2 className="text-2xl font-bold">{user && user.name}</h2>
+                <h2 className="text-2xl font-bold">{user?.name}</h2>
                 <Badge variant="secondary" className="w-fit">
-                  {user && user.role}
+                  {user?.role}
                 </Badge>
               </div>
               <p className="text-gray-600 flex items-center gap-2">
                 <Mail className="h-4 w-4" />
-                {user && user.email}
+                {user?.email}
               </p>
               <p className="text-gray-600 flex items-center gap-2">
                 <Phone className="h-4 w-4" />
-                {user && user.phone}
+                {user?.phone}
               </p>
             </div>
 
@@ -73,9 +153,8 @@ export function ProfileContent() {
         </CardContent>
       </Card>
 
-      {/* User Information Cards */}
+      {/* User Info Cards */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {/* Personal Information */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -83,32 +162,14 @@ export function ProfileContent() {
               Personal Information
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-3">
-              <div>
-                <label className="text-sm font-medium text-gray-500">Full Name</label>
-                <p className="font-medium">{user.name}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">Date of Birth</label>
-                <p className="font-medium flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-gray-400" />
-                  {formatDate(user.dob)}
-                </p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">Email</label>
-                <p className="font-medium">{user.email}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">Phone</label>
-                <p className="font-medium">{user.phone}</p>
-              </div>
-            </div>
+          <CardContent className="space-y-3">
+            <p><span className="font-medium">Full Name:</span> {user?.name}</p>
+            <p><span className="font-medium">DOB:</span> {formatDate(user?.dob)}</p>
+            <p><span className="font-medium">Email:</span> {user?.email}</p>
+            <p><span className="font-medium">Phone:</span> {user?.phone}</p>
           </CardContent>
         </Card>
 
-        {/* Work Information */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -116,35 +177,14 @@ export function ProfileContent() {
               Work Information
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-3">
-              <div>
-                <label className="text-sm font-medium text-gray-500">Designation</label>
-                <p className="font-medium">{user.designation}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">Division</label>
-                <p className="font-medium flex items-center gap-2">
-                  <Building className="h-4 w-4 text-gray-400" />
-                  {user.division}
-                </p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">Railway Zone</label>
-                <p className="font-medium flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-gray-400" />
-                  {user.railway_zone}
-                </p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">Lobby</label>
-                <p className="font-medium">{user.lobby}</p>
-              </div>
-            </div>
+          <CardContent className="space-y-3">
+            <p><span className="font-medium">Designation:</span> {user?.designation}</p>
+            <p><span className="font-medium">Division:</span> {user?.division}</p>
+            <p><span className="font-medium">Zone:</span> {user?.railway_zone}</p>
+            <p><span className="font-medium">Lobby:</span> {user?.lobby}</p>
           </CardContent>
         </Card>
 
-        {/* Account Information */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -152,26 +192,10 @@ export function ProfileContent() {
               Account Information
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-3">
-              <div>
-                <label className="text-sm font-medium text-gray-500">Role</label>
-                <Badge variant="outline" className="mt-1">
-                  {user.role}
-                </Badge>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">Member Since</label>
-                <p className="font-medium flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-gray-400" />
-                  {Date(user.createdAt)}
-                </p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-500">Last Updated</label>
-                <p className="text-sm text-gray-600">{Date(user.updatedAt)}</p>
-              </div>
-            </div>
+          <CardContent className="space-y-3">
+            <p><span className="font-medium">Role:</span> {user?.role}</p>
+            <p><span className="font-medium">Member Since:</span> {formatDate(user?.createdAt)}</p>
+            <p><span className="font-medium">Last Updated:</span> {formatDate(user?.updatedAt)}</p>
           </CardContent>
         </Card>
       </div>
@@ -184,165 +208,52 @@ export function ProfileContent() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {/* SFA Personal Details */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">SFA Personal Details</CardTitle>
+              <CardTitle>SFA Personal Details</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3">
-                <div>
-                  <label className="text-sm font-medium text-gray-500">Father's Name</label>
-                  <p className="font-medium">{user.sfaDetails.formData.fatherName}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">Blood Group</label>
-                  <Badge variant="outline" className="mt-1 bg-red-50 text-red-700 border-red-200">
-                    {user.sfaDetails.formData.bloodGroup}
-                  </Badge>
-                </div>
-              </div>
+            <CardContent>
+              <p><span className="font-medium">Father's Name:</span> {sfaDetails.formData?.fatherName}</p>
+              <p><span className="font-medium">Blood Group:</span> {sfaDetails.formData?.bloodGroup}</p>
             </CardContent>
           </Card>
 
-          {/* Official IDs */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Official IDs</CardTitle>
+              <CardTitle>Official IDs</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3">
-                <div>
-                  <label className="text-sm font-medium text-gray-500">PF Number</label>
-                  <p className="font-medium font-mono text-sm bg-gray-50 p-2 rounded">{user.sfaDetails.formData.pfNumber}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">SFA ID</label>
-                  <p className="font-medium font-mono text-sm bg-gray-50 p-2 rounded">{user.sfaId==null ? "Not Generated" : user.sfaId }</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-500">HRMS ID</label>
-                  <p className="font-medium font-mono text-sm bg-gray-50 p-2 rounded">{user.sfaDetails.formData.hrmsId}</p>
-                </div>
-                <div> 
-                  <label className="text-sm font-medium text-gray-500">CMS ID</label>
-                  <p className="font-medium font-mono text-sm bg-gray-50 p-2 rounded">{user.sfaDetails.formData.cmsId}</p>
-                </div>
-              </div>
+            <CardContent className="space-y-2">
+              <p><span className="font-medium">PF Number:</span> {sfaDetails.formData?.pfNumber}</p>
+              <p><span className="font-medium">SFA ID:</span> {user?.sfaId ?? "Not Generated"}</p>
+              <p><span className="font-medium">HRMS ID:</span> {sfaDetails.formData?.hrmsId}</p>
+              <p><span className="font-medium">CMS ID:</span> {sfaDetails.formData?.cmsId}</p>
             </CardContent>
           </Card>
-
-          {/* Documents */}
-          {/* <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Camera className="h-5 w-5" />
-                Documents
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-500 mb-2 block">Passport Photo</label>
-                  <div className="flex items-center justify-center w-24 h-24 bg-gray-100 rounded-lg border-2 border-dashed border-gray-300">
-                    {user.sfaDetails.formData.passportPhoto ? (
-                      <img
-                        src={user.sfaDetails.formData.passportPhoto || "/placeholder.svg"}
-                        alt="Passport Photo"
-                        width={96}
-                        height={96}
-                        className="rounded-lg object-cover"
-                      />
-                    ) : (
-                      <User className="h-8 w-8 text-gray-400" />
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-gray-500">HRMS Screenshot</span>
-                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  <div className="h-16 bg-gray-50 rounded border flex items-center justify-center">
-                    <FileText className="h-6 w-6 text-gray-400" />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-gray-500">ChalakDal Screenshot</span>
-                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  <div className="h-16 bg-gray-50 rounded border flex items-center justify-center">
-                    <FileText className="h-6 w-6 text-gray-400" />
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card> */}
         </div>
 
-        {/* Nominees */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5 text-orange-600" />
-              Nominees ({user.sfaDetails.formData.nominees.length})
+              Nominees ({sfaDetails.formData?.nominees.length})
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {user.sfaDetails.formData.nominees.map((nominee, index) => (
-                <div key={index} className="border rounded-lg p-4 bg-gray-50">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                        <span className="font-semibold text-blue-700">{index + 1}</span>
-                      </div>
-                      <div>
-                        <h4 className="font-semibold">{nominee.name}</h4>
-                        <p className="text-sm text-gray-600">{nominee.relation}</p>
-                      </div>
-                    </div>
-                    <Badge variant="secondary" className="bg-green-100 text-green-800">
-                      {nominee.percentage}% Share
-                    </Badge>
-                  </div>
-
-                  <Separator className="my-3" />
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-                    <div>
-                      <label className="text-gray-500">Name</label>
-                      <p className="font-medium">{nominee.name}</p>
-                    </div>
-                    <div>
-                      <label className="text-gray-500">Relation</label>
-                      <p className="font-medium">{nominee.relation}</p>
-                    </div>
-                    <div>
-                      <label className="text-gray-500">Date of Birth</label>
-                      <p className="font-medium">{nominee.dob && formatDate(nominee.dob)}</p>
-                    </div>
-                  </div>
+            {sfaDetails.formData?.nominees.length > 0 ? (
+              sfaDetails.formData.nominees.map((nominee, index) => (
+                <div key={index} className="border p-4 rounded bg-gray-50 mb-3">
+                  <h4 className="font-semibold">{nominee.name}</h4>
+                  <p>Relation: {nominee.relation}</p>
+                  <p>DOB: {formatDate(nominee.dob)}</p>
+                  <p>Share: {nominee.percentage}%</p>
                 </div>
-              ))}
-
-              {user.sfaDetails.formData.nominees.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
-                  <Users className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                  <p>No nominees added yet</p>
-                </div>
-              )}
-            </div>
+              ))
+            ) : (
+              <p className="text-gray-500">No nominees added yet</p>
+            )}
           </CardContent>
         </Card>
       </div>
     </div>
-  )
+  );
 }

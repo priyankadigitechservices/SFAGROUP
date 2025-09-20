@@ -1,26 +1,69 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
+import Skeleton from "react-loading-skeleton";
+import 'react-loading-skeleton/dist/skeleton.css';
 
 import { getDetailedJoinDuration } from "@/utils/dateUtils";
 import SFAInfo from "../SFAInfo";
 import { PaymentsChart } from "../chart";
-// import {userProfileMutation} from "@/hook/getUser";
+import { useQuery } from "@tanstack/react-query";
+import axiosInstance from "@/services/api/api";
+import { toast } from "react-toastify";
+
 function Dashboard() {
-  const { user, role } = useSelector((state) => state.user);
-  const navigate = useNavigate();
+  const user = useSelector((state) => state.user.data);
+  const role = useSelector((state) => state.auth.currentRole);
 
-  useEffect(() => {
-    const sfaFormRequired =
-      !user || !user.sfaDetails || user.sfaDetails.sfaStatus === "not active";
+  // Fetch SFA membership status
+  const { data: isSFAMember, isLoading, error } = useQuery({
+    queryKey: ["verifySfaMember"],
+    queryFn: async () => {
+      const response = await axiosInstance.get("/verify-sfa-member");
+      return response.data;
+    },
+    enabled: !!user,
+  });
 
-    if (sfaFormRequired) {
-      navigate("/dashboard/sfa/form"); //
-    }
-  }, [user, navigate]);
+  // Show skeleton while user or API data is loading
+  if (!user || isLoading) {
+    return (
+      <div className="container w-full mx-auto">
+        <div className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(250px,1fr))]">
+          {/* Welcome Card Skeleton */}
+          <div className="rounded-2xl bg-muted/50 p-4 shadow-sm space-y-2 flex flex-col items-start">
+            <Skeleton height={30} width={200} />
+            <Skeleton height={25} width={150} />
+            <Skeleton height={20} width={100} />
+            <Skeleton height={20} width={120} />
+            <Skeleton height={20} width={80} />
+            <Skeleton height={20} width={160} />
+          </div>
 
-  // 🛑 Safety check while user is loading
-  if (!user) return <p>Loading user info...</p>;
+          {/* Payment Collection Skeleton */}
+          <div className="rounded-2xl bg-muted/50 p-4 shadow-sm flex items-center justify-center">
+            <Skeleton height={40} width={180} />
+          </div>
+
+          {/* Chart Skeleton */}
+          <div className="rounded-2xl bg-muted/50 p-2 shadow-sm flex items-center justify-center">
+            <Skeleton height={200} width="100%" />
+          </div>
+        </div>
+
+        {/* Info Section Skeleton */}
+        <div className="min-h-[100vh] flex-1 rounded-2xl bg-muted/50 p-4 shadow-sm md:min-h-min mt-6">
+          <Skeleton height={300} width="100%" />
+        </div>
+      </div>
+    );
+  }
+
+  // Redirect if user is not an SFA member
+  if (error || (isSFAMember && !isSFAMember.success)) {
+    toast.error(isSFAMember?.message || "Error verifying SFA membership.");
+    return <Navigate to="/dashboard/sfa/form" replace />;
+  }
 
   const doj = new Date(user.createdAt).toLocaleString("en-IN", {
     year: "numeric",
@@ -39,8 +82,7 @@ function Dashboard() {
           <h1 className="text-2xl font-bold text-gray-700">{user?.name}</h1>
 
           <p className="text-md text-gray-600">
-            <span className="font-semibold">Designation:</span>{" "}
-            {user?.designation || "N/A"}
+            <span className="font-semibold">Designation:</span> {user?.designation || "N/A"}
           </p>
 
           <p className="text-md text-gray-600">
@@ -48,8 +90,7 @@ function Dashboard() {
           </p>
 
           <p className="text-md text-gray-600">
-            <span className="font-semibold">SFA ID:</span>{" "}
-            {user?.sfaId || "N/A"}
+            <span className="font-semibold">SFA ID:</span> {user?.sfaId || "N/A"}
           </p>
 
           <p className="text-md text-gray-600">
@@ -57,12 +98,11 @@ function Dashboard() {
           </p>
 
           <p className="text-md text-gray-600">
-            <span className="font-semibold">Regular Member Since:</span>{" "}
-            {joinDuration}
+            <span className="font-semibold">Regular Member Since:</span> {joinDuration}
           </p>
         </div>
 
-        {/* Payment Collection Placeholder */}
+        {/* Payment Collection */}
         <div className="rounded-2xl bg-muted/50 p-4 shadow-sm flex items-center justify-center">
           <p className="text-lg font-medium text-gray-700">
             Payment Collection
@@ -76,7 +116,7 @@ function Dashboard() {
       </div>
 
       {/* Info Section */}
-      <div className="min-h-[100vh] flex-1 rounded-2xl bg-muted/50 p-4 shadow-sm md:min-h-min">
+      <div className="min-h-[100vh] flex-1 rounded-2xl bg-muted/50 p-4 shadow-sm md:min-h-min mt-6">
         <SFAInfo />
       </div>
     </div>

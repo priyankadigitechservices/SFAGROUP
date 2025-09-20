@@ -52,6 +52,7 @@ import MainFormLayout from "./pages/JoinSfaApplicationForm/MainFormLayout";
 import SFAProtectedRoute from "./pages/SFAProtectedRoutes";
 import LobbiesPage from "./pages/AdminPages/DivisionAdmin/Lobbies/page";
 import LobbyMembersPage from "./pages/AdminPages/DivisionAdmin/Members/page";
+import LobbyAdminStaffPage from "./pages/AdminPages/DivisionAdmin/ManageLobbyAdmin/page";
 
 export default function App() {
   return (
@@ -66,35 +67,27 @@ export default function App() {
         <Route path="success" element={<RegistrationSuccess />} />
         <Route path="terms&conditions" element={<TermsAndConditions />} />
 
-        {/* fix this registration page as it is no showing up  */}
+        {/* fix this registration page as it is not showing up  */}
       </Route>
 
       {/* Member Dashboard */}
       <Route element={<RequireRole allowedRoles={["Member"]} />}>
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<Dashboard />} />
-          {/* <Route path="history" element={<HistoryPage />} />
-          <Route path="payments" element={<PaymentPage />} />
-          <Route path="stripe" element={<StripePayment />} />
-          <Route path="settings" element={<SettingPage />} />
-          <Route path="my-applications" element={<MyApplication />} />
-          <Route path="form-details/:id" element={<FormDetails />} /> */}
-          <Route path="sfa/success/page" element={<SFASuccessPage/>} />
-          <Route path="sfa/form" element={<MainFormLayout />} />
-          {/* <Route path="myprofile" element={<ProfileContent />} /> */}
-           <Route element={<SFAProtectedRoute />}>
-      <Route path="my-applications" element={<MyApplication />} />
-          <Route path="history" element={<HistoryPage />} />
-          <Route path="payments" element={<PaymentPage />} />
-          <Route path="stripe" element={<StripePayment />} />
-          <Route path="settings" element={<SettingPage />} />
-          <Route path="my-applications" element={<MyApplication />} />
-          <Route path="form-details/:id" element={<FormDetails />} />
-          <Route path="myprofile" element={<ProfileContent />} />
-
-    </Route>
-
           <Route path="success" element={<Success />} />
+
+          <Route path="sfa/success/page" element={<SFASuccessPage />} />
+          <Route path="sfa/form" element={<MainFormLayout />} />
+          <Route  element={<SFAProtectedRoute />}>
+            <Route path="my-applications" element={<MyApplication />} />
+            <Route path="history" element={<HistoryPage />} />
+            <Route path="payments" element={<PaymentPage />} />
+            <Route path="stripe" element={<StripePayment />} />
+            <Route path="settings" element={<SettingPage />} />
+            <Route path="form-details/:id" element={<FormDetails />} />
+            <Route path="myprofile" element={<ProfileContent />} />
+          </Route>
+
           <Route path="cancel" element={<Cancel />} />
         </Route>
       </Route>
@@ -133,7 +126,14 @@ export default function App() {
         <Route path="/division-admin" element={<DivisionAdminLayout />}>
           <Route path="dashboard" element={<DivisionDashboard />} />
           <Route path="lobbies" element={<LobbiesPage />} />
-          <Route path="lobby/:lobbyName/members" element={<LobbyMembersPage />} />
+          <Route
+            path="lobby/:lobbyName/members"
+            element={<LobbyMembersPage />}
+          />
+          <Route
+            path="manage/lobby-admin-staff"
+            element={<LobbyAdminStaffPage />}
+          />
         </Route>
       </Route>
 

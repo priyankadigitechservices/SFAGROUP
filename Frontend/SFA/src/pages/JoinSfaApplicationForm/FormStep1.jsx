@@ -26,9 +26,9 @@ export default function FormStep1() {
     formState: { errors },
   } = useFormContext();
 
-  const { user } = useSelector((state) => state.user);
+  const  user  = useSelector((state) => state.user.data);
 
-  const dob = new Date(user.dob).toLocaleString("en-IN", {
+  const dob = new Date(user?.dob).toLocaleString("en-IN", {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -53,7 +53,7 @@ export default function FormStep1() {
             <Label htmlFor="fullName">
               Full Name <span className="text-red-500">*</span>
             </Label>
-            <Input id="fullName" value={user.name} disabled />
+            <Input id="fullName" value={user?.name} disabled />
           </div>
 
           {/* Father's Name */}
@@ -138,7 +138,7 @@ export default function FormStep1() {
               id="contactNumber"
               type="tel"
               maxLength={10}
-              value={user.phone}
+              value={user?.phone}
               disabled
               // {...register("contactNumber", {
               //   required: "Contact number is required",
@@ -169,7 +169,7 @@ export default function FormStep1() {
             <Input
               id="email"
               type="email"
-              value={user.email}
+              value={user?.email}
               disabled
               // {...register("email", { required: "Email is required" })}
             />
@@ -183,7 +183,7 @@ export default function FormStep1() {
             <Label htmlFor="designation">
               Designation <span className="text-red-500">*</span>
             </Label>
-            <Input type="text" value={user.designation} disabled />
+            <Input type="text" value={user?.designation} disabled />
             {errors.designation && (
               <p className="text-sm text-red-500">
                 {errors.designation.message}

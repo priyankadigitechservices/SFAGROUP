@@ -1,42 +1,10 @@
 import React from "react";
-import { loadStripe } from "@stripe/stripe-js";
 
 import axiosInstance from "@/services/api/api";
 import { useSelector } from "react-redux";
 
-const stripePromise = loadStripe(
-  "pk_test_51PuZ2q07Zyu489HelrpSclg5EJWYfTsEoaio3eD9jSEndTStRFeul2KqYcKIEwrXOK05RTXBZtsghv2rVVO6EVt200QgsCL85n"
-);
 
 const SFAInfo = () => {
-  const user = useSelector((state) => state.user.user);
-  const handleCheckout = async (member) => {
-    const stripe = await stripePromise;
-console.log(member.id, member.name, member.hq, member.cmsId, member.designation);
-    try {
-      const response = await axiosInstance.post("/create-checkout-session", {
-        userId: user._id, 
-        sfaId: member.id,
-        name: member.name,
-        hq: member.hq,
-        cmsId: member.cmsId,
-        designation: member.designation,
-        amount: member.amount, // Assuming ₹30 per member
-      });
-
-      const session = response.data;
-
-      const result = await stripe.redirectToCheckout({
-        sessionId: session.id,
-      });
-
-      if (result.error) {
-        console.error(result.error.message);
-      }
-    } catch (error) {
-      console.error("Checkout error:", error);
-    }
-  };
 
   const members = [
     {
@@ -127,7 +95,6 @@ console.log(member.id, member.name, member.hq, member.cmsId, member.designation)
                   {" "}
                   <button
                     className="border border-amber-400 bg-green-800 hover:bg-green-700 cursor-pointer text-xs p-2 rounded-2xl text-white"
-                    onClick={() => handleCheckout(member)}
                   >
                     Pay Now
                   </button>{" "}

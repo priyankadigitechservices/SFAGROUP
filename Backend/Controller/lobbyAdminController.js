@@ -2,8 +2,6 @@ const { User } = require("../Models/userSchema");
 const { Form } = require("../Models/Forms");
 
 const getMyApplications = async (req, res, next) => {
-  console.log("Fetching applications for user:", req.user);
-
   try {
     const allApplications = await Form.aggregate([
       {
@@ -47,14 +45,6 @@ const getMyApplications = async (req, res, next) => {
   }
 };
 
-  // console.log(allApplications, "this is all applications");
-  // res.status(200).json({
-  //   success: true,
-  //   message: "Applications fetched successfully",
-  //   data: allApplications,
-  // });
-
-
 const updateLobbyApprovalStatus = async (req, res) => {
   console.log("🔄 updateLobbyApprovalStatus API called");
 
@@ -79,7 +69,6 @@ const updateLobbyApprovalStatus = async (req, res) => {
       form.formStatus = "rejected"; // Final status
       form.currentStage = "Lobby";
     } else {
-      // Approved or Pending: still store note as remark for next reviewer
       form.rejectionNote = ""; // clear global rejection note
     }
 

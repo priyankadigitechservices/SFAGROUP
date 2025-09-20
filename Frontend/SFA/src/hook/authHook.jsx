@@ -1,20 +1,20 @@
 import { useMutation } from "@tanstack/react-query";
-import { logout, login, signup } from "@/services/api/api";
+import { logoutApi, login, signup } from "@/services/api/api";
 import { useDispatch } from "react-redux";
-import { clearUser, setUser } from "../redux/slice/userSlice";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { getUser } from "@/services/api/api";
+import {loginSuccess, logout} from "../redux/slice/authSlice";
 // import { useSelector } from "react-redux";
-export const useAuth = () => { 
+export const useAuth = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   // const { role } = useSelector((state) => state.user);
 
   const logoutMutation = useMutation({
-    mutationFn: logout,
+    mutationFn: logoutApi,
     onSuccess: () => {
-      dispatch(clearUser());
+      dispatch(logout());
       navigate("/");
       toast.success("Logout successful");
     },
@@ -25,27 +25,34 @@ export const useAuth = () => {
 
   const loginMutation = useMutation({
     mutationFn: async (formdata) => {
-      const LOGIN_DATA = await login(formdata);
-      console.log("object", LOGIN_DATA);
-      const userData = await getUser();
-      return userData;
+      const data = await login(formdata); // login API
+      return data; // contains roles, currentRole
     },
     onSuccess: (data) => {
-      const role = data.data.role;
-      dispatch(setUser(data));
-      if (role === "Member") {
-        navigate("/dashboard");
-      } else if (role === "Lobby Admin") {
-        navigate("/lobby-admin/dashboard");
-      } else if (role === "Division Admin") {
-        navigate("/division-admin/dashboard");
-      } else if (role === "Zone Admin") {
-        navigate("/zone-admin/dashboard");
-      }
+      const currentRole = data.data.currentRole
+      dispatch(loginSuccess(data.data));
 
+      // Redirect based on selected role
+      switch (currentRole) {
+        case "Member":
+          navigate("/dashboard");
+          break;
+        case "Lobby Admin":
+          navigate("/lobby-admin/dashboard");
+          break;
+        case "Division Admin":
+          navigate("/division-admin/dashboard");
+          break;
+        case "Zone Admin":
+          navigate("/zone-admin/dashboard");
+          break;
+        default:
+          navigate("/unauthorized");
+      }
       toast.success("Login successful");
     },
     onError: (error) => {
+      console.log(error)
       if (!error.response) {
         console.log(error.response);
         toast.error("Server is unreachable. Please try again later.");
@@ -56,6 +63,7 @@ export const useAuth = () => {
       console.log(error.response.data.message);
     },
   });
+
   const signupMutation = useMutation({
     mutationFn: signup,
     onSuccess: () => {

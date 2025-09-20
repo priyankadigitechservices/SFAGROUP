@@ -28,7 +28,7 @@ const userSchema = mongoose.Schema(
       type: String,
     },
     role: {
-      type: String,
+      type: [String],
       enum: [
         "Super Admin",
         "Railway Admin",
@@ -39,18 +39,11 @@ const userSchema = mongoose.Schema(
       ],
       default: "Member",
     },
-    division: {
-      type: String,
-      required: true,
-    },
-    railway_zone: {
-      type: String,
-      required: true,
-    },
-    lobby: {
-      type: String,
-      required: true,
-    },
+    division: { type: mongoose.Schema.Types.ObjectId, ref: "Division" },
+    railway_zone: { type: mongoose.Schema.Types.ObjectId, ref: "Zone" },
+
+    lobby: { type: mongoose.Schema.Types.ObjectId, ref: "Lobby" },
+
     designation: {
       type: String,
       required: true,
@@ -63,6 +56,10 @@ const userSchema = mongoose.Schema(
     refreshToken: {
       type: String,
       default: "no token",
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
     },
   },
   {

@@ -9,13 +9,11 @@ const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const { CloudinaryConnect } = require("./config/cloudinary");
 const server = require("http").createServer(app);
-const { Server } = require("socket.io");
-const webhookRouter = require("./Routes/webhookRoutes");
 const lobbyRoutes = require("./Routes/lobbyRoutes");
 const divisionAdminRouter = require("./Routes/divisionAdminRoutes");
 
 app.use(cookieParser());
-app.use("/api", webhookRouter);
+
 app.use(express.json());
 app.use(
   cors({

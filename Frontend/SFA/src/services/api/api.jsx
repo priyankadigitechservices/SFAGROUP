@@ -48,7 +48,7 @@ export const signup = async (data) => {
   return response.data;
 };
 export const login = async (data) => {
-  console.log(import.meta.env.VITE_PRODUCTION_MODE);
+  // console.log(import.meta.env.VITE_PRODUCTION_MODE);
   const response = await axiosInstance.post("auth/login", {
     ...data,
   });
@@ -61,11 +61,13 @@ export const refresh = async () => {
 };
 
 export const getUser = async () => {
+  console.log("api calling get user")
   const response = await axiosInstance.get("/getProfile");
+  console.log(response.data, "this is response from get user api")
   return response.data;
 };
 
-export const logout = async () => {
+export const logoutApi = async () => {
   const response = await axiosInstance.post("/auth/logout");
   return response.data;
 };
@@ -96,7 +98,7 @@ export const getAllMembers = async () => {
 };
 
 export const getApplicationStatusCounts = async () => {
-  console.log("api calling")
+  console.log("api calling");
   const response = await axiosInstance.get(
     "/lobby-admin/application-status-counts"
   );
@@ -106,8 +108,6 @@ export const getApplicationStatusCounts = async () => {
   );
   return response.data.data;
 };
-
-
 
 // __________________ Division Admin APIs _______________________
 export const getDivisionDashboardStats = async () => {

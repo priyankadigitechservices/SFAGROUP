@@ -1,34 +1,38 @@
 const { User } = require("../Models/userSchema");
 const { SFADetails } = require("../Models/sfaSchema");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
-const {Payment} = require("../Models/paymentSchema");
+const { Payment } = require("../Models/paymentSchema");
 const { Form } = require("../Models/Forms");
 const FormReferenceNumberGenerator = require("../utils/FormReferenceNumberGenerator");
 require("dotenv").config();
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 const { generateInvoiceNumber } = require("../utils/generateInvoice");
+const { Zone } = require("../Models/zoneSchema");
+const { Lobby } = require("../Models/lobbySchema");
+const { Division } = require("../Models/divisionSchema");
 
-const showProfile = async (req, res, next) => {
+const getProfile = async (req, res, next) => {
   console.log("show profile called");
   const user = req.user;
-  if (user.role === "Member" || "Lobby Admin") {
-    let userData = await User.findById(user.id).lean(); // .lean() used to return a plain JS object
-
-    if (userData?.refreshToken) {
-      delete userData.refreshToken;
-      delete userData.password;
-    }
-
-    if (userData) {
-      let data = await Form.findOne({ userId: userData._id });
-      userData.sfaDetails = data;
-    }
-
-    return res.json({
-      success: "data fetched successfully",
-      data: userData,
-    });
+  let userData = await User.findById(user.id).lean(); // .lean() used to return a plain JS object
+  if (userData) {
+    const railway_zone = await Zone.findById(userData.railway_zone).lean();
+    userData.railway_zone = railway_zone ? railway_zone.name : null;
+    const lobby = await Lobby.findById(userData.lobby).lean();
+    userData.lobby = lobby ? lobby.name : null;
+    const division = await Division.findById(userData.division).lean();
+    userData.division = division ? division.name : null;
   }
+
+  if (userData?.refreshToken) {
+    delete userData.refreshToken;
+    delete userData.password;
+  }
+  console.log(userData);
+  return res.json({
+    success: "data fetched successfully",
+    data: userData,
+  });
 };
 
 const sfaFormSubmission = async (req, res, next) => {
@@ -107,54 +111,49 @@ const sfaFormSubmission = async (req, res, next) => {
   });
 };
 
-const getMyApplications = async (req, res, next) => {
+const getSfaDetails = async (req, res, next) => {
   try {
-    console.log(req.user);
-    const userId = req.user.id; // From token (verifyAccessToken middleware)
-    const applications = await Form.find({ userId })
-      .select("formId formStatus createdAt updatedAt") // only required fields
-      .sort({ createdAt: -1 });
+    const userId = req.user.id;
+    const SFADetails = await Form.find({ userId }).sort({ createdAt: -1 });
 
     return res.status(200).json({
       success: true,
-      applications,
+      SFADetails: SFADetails[0],
     });
   } catch (error) {
-    console.error("Error fetching applications:", error.message);
+    console.error("Error fetching SFA Details:", error.message);
     return res.status(500).json({
       success: false,
-      message: "Server Error while fetching applications.",
+      message: "Server Error while fetching SFA Details.",
     });
   }
 };
 
-const stripeSession = async (req, res, next) => {
-  const { userId, sfaId, name, hq, cmsId, designation, amount } = req.body;
-  console.log("Hello stripe session api");
-  const session = await stripe.checkout.sessions.create({
-    payment_method_types: ["card"],
-    line_items: [
-      {
-        price_data: {
-          currency: "usd",
-          product_data: {
-            name: `SFA Support - ${designation}`,
-            description: `SFA ID: ${sfaId}, Name: ${name}, HQ: ${hq}`,
-          },
-          unit_amount: amount * 100, // Stripe needs amount in paisa
-        },
-        quantity: 1,
-      },
-    ],
-    mode: "payment",
-    success_url: "https://340a-139-5-240-75.ngrok-free.app/dashboard/success",
-    cancel_url: "http://localhost:5173/dashboard/cancel",
-    metadata: {
-      userId: userId,
-    },
-  });
+const isSFAMember = async (req, res) => {
+  try {
+    const userId = req.user.id; // ✅ assuming req.user is set by your auth middleware
+    console.log(userId);
+    const sfaDetails = await Form.findOne({ userId });
 
-  res.json({ id: session.id });
+    if (!sfaDetails) {
+      return res.status(200).json({
+        success: false,
+        message:
+          "You are not an SFA member. Please submit the SFA application form.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "User is an SFA member.",
+      data: sfaDetails, // optional: return details if frontend needs it
+    });
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      message: "Server error while verifying SFA membership.",
+    });
+  }
 };
 
 // const Payment = require("../Models/paymentSchema");
@@ -177,7 +176,7 @@ const paymentHistory = async (req, res, next) => {
         "amount modeOfPay dateOfPay collectionMonth collectionYear remark collectionType beneficiaries collectedBy"
       )
       .sort({ dateOfPay: -1 }); // Newest first
-      console.log(payments)
+    console.log(payments);
     return res.status(200).json({
       success: true,
       payments,
@@ -214,13 +213,12 @@ const allForms = async (req, res, next) => {
 const formDetails = async (req, res) => {
   console.log("form details api called");
   try {
-    console.log(req.params.formId);
     // console.log(req.user.id);
     const form = await Form.findOne({
       formId: req.params.formId,
       // userId: (req.user.id),
     });
-    console.log(form);
+
     if (!form) {
       return res
         .status(404)
@@ -260,12 +258,12 @@ const updateRejectionNote = async (req, res) => {
 };
 
 module.exports = {
-  showProfile,
+  getProfile,
   sfaFormSubmission,
-  getMyApplications,
-  stripeSession,
+  getSfaDetails,
   paymentHistory,
   allForms,
   formDetails,
   updateRejectionNote,
+  isSFAMember,
 };

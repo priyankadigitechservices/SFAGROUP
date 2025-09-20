@@ -31,7 +31,7 @@ function validateRoles(roles) {
 }
 
 // Login
-console.log(process.env.DEVELOPMENT_COOKIE_SECURE == "false" ? false : true);
+
 const cookieSecure = process.env.DEVELOPMENT_COOKIE_SECURE === "true";
 const cookieSameSite = process.env.NODE_ENV === "production" ? "None" : "Lax";
 
@@ -81,14 +81,14 @@ const login = async (req, res, next) => {
     res
       .cookie("refreshToken", refreshToken, {
         httpOnly: true,
-        secure: cookieSecure,
-        sameSite: cookieSameSite,
+        secure: true,
+        sameSite: "None",
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       })
       .cookie("accessToken", accessToken, {
         httpOnly: true,
-        secure: cookieSecure,
-        sameSite: cookieSameSite,
+        secure: true,
+        sameSite: "None",
         maxAge: 1 * 60 * 1000, // 2 minutes
       });
 
@@ -168,18 +168,15 @@ async function register(req, res, next) {
 async function refresh(req, res, next) {
   const refreshToken = req.cookies.refreshToken;
   if (!refreshToken) {
-    console.log(refreshToken, "no token");
-
     return next(new BadRequestError("No token provided", 400));
   }
-  console.log(refreshToken);
+
   try {
     const payload = jwt.verify(refreshToken, process.env.SECRET_TOKEN);
-    console.log(payload, "payload");
+
     const existingUser = await User.findById(payload.id);
-    console.log(existingUser);
+
     if (!existingUser || existingUser.refreshToken !== refreshToken) {
-      console.log(refreshToken, "user not found");
       return next(new ValidationError("Invalid or expired token", 401));
     }
 
@@ -190,8 +187,8 @@ async function refresh(req, res, next) {
 
     res.cookie("accessToken", newAccessToken, {
       httpOnly: true,
-      secure: cookieSecure,
-      sameSite: cookieSameSite,
+      secure: true,
+      sameSite: "None",
       maxAge: 5 * 60 * 1000, // 5 minutes
     });
 

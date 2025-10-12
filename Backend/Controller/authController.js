@@ -97,7 +97,6 @@ const login = async (req, res, next) => {
       data: {
         allRoles: existingUser.role,
         currentRole: selectedRole || existingUser.role[0],
-        
         accessToken,
       },
     });

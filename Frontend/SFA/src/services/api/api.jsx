@@ -117,7 +117,7 @@ export const getAllMembers = async () => {
 export const getApplicationStatusCounts = async () => {
   const response = await axiosInstance.get(
     "/lobby-admin/application-status-counts"
-  );yy
+  );
   return response.data.data;
 };
 

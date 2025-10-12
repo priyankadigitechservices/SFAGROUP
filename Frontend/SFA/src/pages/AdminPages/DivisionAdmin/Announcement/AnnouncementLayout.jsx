@@ -18,7 +18,7 @@ import { toast } from "react-toastify";
 import AnnouncementFilters from "./Filter";
 import AttachOverlay from "./CreateAnnouncementOverlay";
 import CreateAnnouncementPage from "./CreateAnnouncementPage";
-import { deleteAnnouncement } from "@/services/api/api";
+import axiosInstance, { deleteAnnouncement } from "@/services/api/api";
 
 export default function DivisionAnnouncementsPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -44,31 +44,35 @@ export default function DivisionAnnouncementsPage() {
   } = useQuery({
     queryKey: ["divisionAnnouncements"],
     queryFn: async () => {
-      const res = await fetch("/api/division-admin/announcements");
-      if (!res.ok) throw new Error("Failed to fetch announcements");
-      const data = await res.json();
-      return data.allAnnouncements || [];
+      try {
+        const res = await axiosInstance.get("/division-admin/announcements");
+        return res.data.allAnnouncements || [];
+      } catch (err) {
+        console.error("Error fetching announcements:", err);
+        // throw new Error("Failed to fetch announcements");
+      }
     },
   });
 
   const handleEdit = (announcement) => setEditAnn(announcement);
 
   // ✅ DELETE announcement handler
-  
-const handleDelete = async (id) => {
-  if (!window.confirm("Are you sure you want to delete this announcement?")) return;
 
-  try {
-    const res = await deleteAnnouncement(id);
-    toast.success(res.message || "Announcement deleted successfully");
-    queryClient.invalidateQueries(["divisionAnnouncements"]); // refresh list
-  } catch (err) {
-    console.error("Delete failed:", err);
-    toast.error(
-      err.response?.data?.message || "Failed to delete announcement"
-    );
-  }
-};
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this announcement?"))
+      return;
+
+    try {
+      const res = await deleteAnnouncement(id);
+      toast.success(res.message || "Announcement deleted successfully");
+      queryClient.invalidateQueries(["divisionAnnouncements"]); // refresh list
+    } catch (err) {
+      console.error("Delete failed:", err);
+      toast.error(
+        err.response?.data?.message || "Failed to delete announcement"
+      );
+    }
+  };
   return (
     <main className="flex-1 p-4 md:p-6">
       <div className="space-y-6">

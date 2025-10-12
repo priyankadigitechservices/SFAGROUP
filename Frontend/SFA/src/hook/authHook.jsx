@@ -31,7 +31,6 @@ export const useAuth = () => {
     onSuccess: (data) => {
       const currentRole = data.data.currentRole
       dispatch(loginSuccess(data.data));
-      console.log(currentRole)
       // Redirect based on selected role
       switch (currentRole) {
         case "Member":

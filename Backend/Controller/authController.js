@@ -20,7 +20,7 @@ const validRoles = [
   "Railway Admin",
   "Division Admin",
   "Lobby Admin",
-  "Collection Member",
+  "Collection Admin",
   "Member",
 ];
 
@@ -41,6 +41,7 @@ const login = async (req, res, next) => {
     if (!email || !password || !selectedRole) {
       return next(new ValidationError("Missing required fields", 400));
     }
+    console.log(selectedRole)
 
     const existingUser = await User.findOne({ email });
     if (!existingUser) {
@@ -81,14 +82,14 @@ const login = async (req, res, next) => {
     res
       .cookie("refreshToken", refreshToken, {
         httpOnly: true,
-        secure: true,
-        sameSite: "None",
+        secure: cookieSecure,
+        sameSite: cookieSameSite,
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       })
       .cookie("accessToken", accessToken, {
         httpOnly: true,
-        secure: true,
-        sameSite: "None",
+        secure: cookieSecure,
+        sameSite: cookieSameSite,
         maxAge: 1 * 60 * 1000, // 2 minutes
       });
 
@@ -187,8 +188,8 @@ async function refresh(req, res, next) {
 
     res.cookie("accessToken", newAccessToken, {
       httpOnly: true,
-      secure: true,
-      sameSite: "None",
+      secure: cookieSecure,
+      sameSite: cookieSameSite,
       maxAge: 5 * 60 * 1000, // 5 minutes
     });
 

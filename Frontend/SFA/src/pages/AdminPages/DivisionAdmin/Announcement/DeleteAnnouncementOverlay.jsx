@@ -9,7 +9,6 @@ export default function DeleteAnnouncementOverlay({ announcement, onClose, onDel
     setLoading(true);
 
     setTimeout(() => {
-      console.log("Deleted Announcement:", announcement.id);
       setLoading(false);
       onDelete(announcement.id); // callback to remove from parent state or API
       onClose();

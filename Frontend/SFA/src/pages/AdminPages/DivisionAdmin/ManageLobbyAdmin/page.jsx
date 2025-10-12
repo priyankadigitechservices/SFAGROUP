@@ -33,7 +33,6 @@ export default function LobbyAdminStaffPage() {
       const res = await axiosInstance.get(
         `/division-admin/all-members?${searchQuery.toString()}`
       );
-      console.log(res.data);
       return res.data;
     },
     enabled: !!selectedLobby,
@@ -43,14 +42,12 @@ export default function LobbyAdminStaffPage() {
     queryKey: ["lobbies"],
     queryFn: async () => {
       const res = await axiosInstance.get("/division-admin/lobbies");
-      console.log("all lobbies", res.data.lobbies);
       return res.data.lobbies;
     },
   });
 
   const revokeMutation = useMutation({
     mutationFn: async (adminId) => {
-      console.log(adminId);
       await axiosInstance.patch(
         `/division-admin/lobby-admins/${adminId}/revoke`
       );
@@ -62,7 +59,6 @@ export default function LobbyAdminStaffPage() {
 
   const assignMutation = useMutation({
     mutationFn: async ({ memberId, lobbyId }) => {
-      console.log(memberId, lobbyId);
       await axiosInstance.patch(
         `/division-admin/lobby-admins/${memberId}/assign`,
         {

@@ -111,7 +111,6 @@ function MainFormLayout() {
 
     // Append nominee info (if array, serialize it)
     formData.append("nominees", JSON.stringify(data.nominees));
-    console.log(data);
     // const refreshToken= await refresh();
     uploadMutation.mutate(formData);
     // userProfileMutation.mutate(); // Refresh user data after form submission I have removed this line

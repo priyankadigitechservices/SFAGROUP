@@ -43,15 +43,13 @@ export const signup = async (data) => {
   const response = await axiosInstance.post("auth/register", {
     ...data,
   });
-  console.log(response.data);
+
   return response.data;
 };
 export const login = async (data) => {
-  // console.log(import.meta.env.VITE_PRODUCTION_MODE);
   const response = await axiosInstance.post("auth/login", {
     ...data,
   });
-  console.log(response.data);
   return response.data;
 };
 export const refresh = async () => {
@@ -60,9 +58,7 @@ export const refresh = async () => {
 };
 
 export const getUser = async () => {
-  console.log("api calling get user");
   const response = await axiosInstance.get("/getProfile");
-  console.log(response.data, "this is response from get user api");
   return response.data;
 };
 
@@ -104,8 +100,7 @@ export const getMyApplications = async (role, params = {}) => {
     const response = await axiosInstance.get(`/${rolePath}/applications`, {
       params, // ✅ this automatically sends ?page=...&limit=...
     });
-
-    console.log(response.data, "this is response from getMyApplications");
+ 
     return response.data;
   } catch (error) {
     console.error("Error fetching applications:", error);
@@ -116,18 +111,12 @@ export const getMyApplications = async (role, params = {}) => {
 
 export const getAllMembers = async () => {
   const response = await axiosInstance.get("/lobby-admin/all-members");
-  console.log(response.data, "this is response from getAllMembers");
   return response.data;
 };
 
 export const getApplicationStatusCounts = async () => {
-  console.log("api calling");
   const response = await axiosInstance.get(
     "/lobby-admin/application-status-counts"
-  );
-  console.log(
-    response.data,
-    "this is response from getApplicationStatusCounts"
   );
   return response.data.data;
 };
@@ -142,7 +131,6 @@ export const getDivisionAllApplications = async (role, params = {}) => {
       params, // ✅ this automatically sends ?page=...&limit=...
     });
 
-    console.log(response.data, "this is response from getMyApplications");
     return response.data;
   } catch (error) {
     console.error("Error fetching applications:", error);
@@ -152,7 +140,6 @@ export const getDivisionAllApplications = async (role, params = {}) => {
 
 export const getDivisionDashboardStats = async () => {
   const response = await axiosInstance.get("/division-admin/dashboard-stats");
-  console.log(response.data, "this is response from getDivisionDashboardStats");
   return response.data;
 };
 
@@ -160,7 +147,6 @@ export const createAnnouncement = async (data) => {
   const response = await axiosInstance.post("/division-admin/create-announcement", {
     ...data,
   });
-  console.log(response.data, "this is response from createAnnouncement");
   return response.data;
 };
 
@@ -170,7 +156,6 @@ export const deleteAnnouncement = async (announcementId) => {
   const response = await axiosInstance.delete(
     `/division-admin/${announcementId}`
   );
-  console.log(response.data, "this is response from deleteAnnouncement");
   return response.data;
 };
 

@@ -11,13 +11,11 @@ export const useSfaFormUpload = () => {
   const uploadMutation = useMutation({
     mutationFn: upload,
     onSuccess: (data) => {
-      console.log("✅ SFA form submitted", data);
       toast.success("Application submitted successfully!");
 
       // ⏳ Refresh profile, THEN navigate
       userProfileMutation.mutate(undefined, {
         onSuccess: () => {
-          console.log("✅ User profile updated after submission");
           navigate("/dashboard/sfa/success/page");
         },
         onError: (error) => {

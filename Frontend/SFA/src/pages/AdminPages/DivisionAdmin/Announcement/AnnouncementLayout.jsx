@@ -60,7 +60,6 @@ const handleDelete = async (id) => {
 
   try {
     const res = await deleteAnnouncement(id);
-    console.log(id, "deleting announcement with id:")
     toast.success(res.message || "Announcement deleted successfully");
     queryClient.invalidateQueries(["divisionAnnouncements"]); // refresh list
   } catch (err) {

@@ -6,7 +6,6 @@ import { setUserProfile } from "@/redux/slice/userProfile";
 
 export const useUser = () => {
   const dispatch = useDispatch();
-  console.log("adfadfaf");
   const query = useQuery({
     queryKey: ["user"],
     queryFn: getUser,
@@ -15,7 +14,6 @@ export const useUser = () => {
     refetchOnMount: true,
     refetchOnWindowFocus: true,
     onSuccess: (data) => {
-      console.log(data);
       dispatch(setUserProfile(data)); // Save to Redux
     },
     onError: (error) => {

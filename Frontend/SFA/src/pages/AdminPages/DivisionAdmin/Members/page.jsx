@@ -40,7 +40,6 @@ export default function LobbyMembersPage() {
       const res = await axiosInstance.get(
         `/division-admin/lobby/${lobbyName}/members?${params}`
       );
-      console.log(res.data)
       return res.data;
     },
     keepPreviousData: true,

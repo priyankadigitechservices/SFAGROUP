@@ -19,7 +19,6 @@ export default function MyApplication() {
     const fetchForms = async () => {
       try {
         const response = await axiosInstance.get("/all-forms");
-        console.log(response.data);
         setForms(response.data.forms || []);
       } catch (err) {
         console.error("Error fetching forms", err);
@@ -27,7 +26,7 @@ export default function MyApplication() {
     };
     fetchForms();
   }, []);
-  console.log(forms);
+
   return (
     <>
       <h1 className="text-2xl text-center font-bold text-gray-700 mb-4">

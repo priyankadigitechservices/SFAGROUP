@@ -72,7 +72,6 @@ export default function Register() {
   const selectedDivision = watch("division");
 
   const onSubmit = (data) => {
-    console.log(data);
     signupMutation.mutate(data);
     reset({
       Name: "",

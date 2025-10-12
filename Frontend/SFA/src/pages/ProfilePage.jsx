@@ -28,7 +28,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function ProfileContent() {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.data);
-  console.log("user in profile", user)
   const {
     data: sfaDetails,
     isLoading,

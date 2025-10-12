@@ -6,7 +6,6 @@ export const useLobbyAdminHook = () => {
   const getAllMembersMutation = useMutation({
     mutationFn: getAllMembersApi,
     onSuccess: (data) => {
-      console.log("✅ Fetched all members", data);
       // Handle success (e.g., update state or show a success
     },
     onError: (error) => {

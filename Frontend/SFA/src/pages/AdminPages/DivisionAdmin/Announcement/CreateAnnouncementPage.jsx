@@ -31,8 +31,6 @@ export default function CreateAnnouncementPage({ onSuccess, defaultValues }) {
     defaultValues?.rolesAllowedToView || []
   );
   const user = useSelector(getUserProfile )
-  console.log(user)
-
   // ✅ Fetch lobbies belonging to the current division
   const {
     data: lobbies,

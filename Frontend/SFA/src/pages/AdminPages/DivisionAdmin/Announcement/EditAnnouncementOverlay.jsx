@@ -24,7 +24,6 @@ export default function EditAnnouncementOverlay({ announcement, onClose, onSave 
     setLoading(true);
 
     setTimeout(() => {
-      console.log("Updated Announcement:", form);
       setLoading(false);
       onSave(form); // callback to update in parent state or API
       onClose();

@@ -1,64 +1,94 @@
-import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useLocation, Link } from "react-router-dom";
+import { getMyApplications } from "@/services/api/api";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from "@/components/ui/card";
-import { getMyApplications } from "@/services/api/api";
-
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   CheckCircle,
   Clock,
   AlertTriangle,
   FileText,
-  Download,
   Filter,
+  Download,
 } from "lucide-react";
 
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useEffect, useState } from "react";
+// Helper function to truncate notes
+const truncate = (str, n = 15) => {
+  if (!str) return "";
+  return str.length > n ? str.slice(0, n) + "..." : str;
+};
 
 export default function ApplicationsPage() {
-  const [allApplications, setAllApplications] = useState([]);
-  const [search, setSearch] = useState("");
+  const location = useLocation();
+  const [applications, setApplications] = useState([]);
+  const [searchAppId, setSearchAppId] = useState("");
+  const [searchName, setSearchName] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("all");
 
-  useEffect(() => {
-    const fetchApplications = async () => {
-      try {
-        const response = await getMyApplications();
-        // Assuming your API returns { success: true, applications: [...] }
-        const apps = response.applications || [];
-        setAllApplications(apps);
-      } catch (err) {
-        console.error("Error fetching applications:", err);
-      }
-    };
-    fetchApplications();
-  }, []);
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const itemsPerPage = 10;
 
-  // Map the API response into usable objects for UI
-  const applications = allApplications.map((app) => {
+  // Fetch applications from backend with filters
+  const fetchApplications = async (page = 1) => {
+    try {
+      const role = location.pathname.split("/")[1];
+
+      // Build query parameters
+      const query = {
+        page,
+        limit: itemsPerPage,
+        appId: searchAppId,
+        name: searchName,
+        type: typeFilter !== "all" ? typeFilter : undefined,
+        status: statusFilter !== "all" ? statusFilter : undefined,
+        date: dateFilter !== "all" ? dateFilter : undefined,
+      };
+
+      const res = await getMyApplications(role, query);
+
+      setApplications(res.applications || []);
+      setTotalPages(res.totalPages || 1);
+    } catch (err) {
+      console.error("Error fetching applications:", err);
+    }
+  };
+
+  // Fetch whenever page or filters change
+  useEffect(() => {
+    fetchApplications(currentPage);
+  }, [currentPage, searchAppId, searchName, typeFilter, statusFilter, dateFilter, location.pathname]);
+
+  // Reset to page 1 when any filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchAppId, searchName, typeFilter, statusFilter, dateFilter]);
+
+  // Map status for badges
+  const mappedApps = applications.map((app) => {
     let icon = AlertTriangle;
     let color = "text-red-600";
     let bg = "bg-red-50";
-
-    // Use lobbyAdminStatus instead of formStatus
-    const statusRaw = app.lobbyAdminStatus || ""; 
-    const status = statusRaw.toLowerCase();
+    const status = app.adminStatus?.toLowerCase() || "pending";
 
     if (status === "approved") {
       icon = CheckCircle;
@@ -68,91 +98,58 @@ export default function ApplicationsPage() {
       icon = Clock;
       color = "text-amber-600";
       bg = "bg-amber-50";
-    } else if (status === "rejected") {
-      icon = AlertTriangle;
-      color = "text-red-600";
-      bg = "bg-red-50";
     }
 
     return {
-      id: app.formId || app._id,
-      applicant: app.user?.name || "Unknown",
-      type: app.formName || "N/A",
-      status,  // “approved” / “pending” / “rejected”
-      date: new Date(app.createdAt),
+      ...app,
+      status,
       statusColor: color,
       statusBg: bg,
       statusIcon: icon,
-      // you might want to also carry note etc if needed:
-      note: app.lobbyAdminNote || ""
+      note: truncate(app.adminNote, 10),
     };
   });
 
-  // Filtering logic
-  const filteredApplications = applications.filter((app) => {
-    const matchesSearch =
-      search === "" ||
-      app.applicant.toLowerCase().includes(search.toLowerCase()) ||
-      app.type.toLowerCase().includes(search.toLowerCase()) ||
-      app.id.toLowerCase().includes(search.toLowerCase());
-
-    const matchesType =
-      typeFilter === "all" || app.type.toLowerCase().includes(typeFilter);
-
-    const today = new Date();
-    let matchesDate = true;
-    if (dateFilter === "today") {
-      matchesDate = app.date.toDateString() === today.toDateString();
-    } else if (dateFilter === "week") {
-      const weekAgo = new Date();
-      weekAgo.setDate(today.getDate() - 7);
-      matchesDate = app.date >= weekAgo;
-    } else if (dateFilter === "month") {
-      const monthAgo = new Date();
-      monthAgo.setMonth(today.getMonth() - 1);
-      matchesDate = app.date >= monthAgo;
-    } else if (dateFilter === "year") {
-      const yearAgo = new Date();
-      yearAgo.setFullYear(today.getFullYear() - 1);
-      matchesDate = app.date >= yearAgo;
-    }
-
-    return matchesSearch && matchesType && matchesDate;
-  });
-
-  const pendingApplications = filteredApplications.filter(
-    (app) => app.status === "pending"
-  );
-  const approvedApplications = filteredApplications.filter(
-    (app) => app.status === "approved"
-  );
-  const rejectedApplications = filteredApplications.filter(
-    (app) => app.status === "rejected"
-  );
+  // Split by status for tabs
+  const pendingApps = mappedApps.filter((app) => app.status === "pending");
+  const approvedApps = mappedApps.filter((app) => app.status === "approved");
+  const rejectedApps = mappedApps.filter((app) => app.status === "rejected");
 
   return (
     <main className="flex-1 p-4 md:p-6">
       <div className="space-y-6">
-        {/* Filters and Actions */}
+        {/* Filters */}
         <Card>
           <CardContent className="p-4">
-            <div className="grid gap-4 md:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-5">
+              {/* Application ID */}
               <div className="space-y-2">
-                <label className="text-sm font-medium">Search</label>
+                <label className="text-sm font-medium">Application ID</label>
                 <Input
                   type="search"
-                  placeholder="Search applications..."
+                  placeholder="Enter Application ID..."
                   className="w-full"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  value={searchAppId}
+                  onChange={(e) => setSearchAppId(e.target.value)}
                 />
               </div>
+
+              {/* Applicant Name */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Applicant Name</label>
+                <Input
+                  type="search"
+                  placeholder="Enter Applicant Name..."
+                  className="w-full"
+                  value={searchName}
+                  onChange={(e) => setSearchName(e.target.value)}
+                />
+              </div>
+
+              {/* Application Type */}
               <div className="space-y-2">
                 <label className="text-sm font-medium">Application Type</label>
-                <Select
-                  onValueChange={(val) => setTypeFilter(val)}
-                  defaultValue="all"
-                >
+                <Select onValueChange={setTypeFilter} defaultValue="all">
                   <SelectTrigger>
                     <SelectValue placeholder="All Types" />
                   </SelectTrigger>
@@ -165,12 +162,27 @@ export default function ApplicationsPage() {
                   </SelectContent>
                 </Select>
               </div>
+
+              {/* Status */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Status</label>
+                <Select onValueChange={setStatusFilter} defaultValue="all">
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Statuses" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="approved">Approved</SelectItem>
+                    <SelectItem value="rejected">Rejected</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Date Range */}
               <div className="space-y-2">
                 <label className="text-sm font-medium">Date Range</label>
-                <Select
-                  onValueChange={(val) => setDateFilter(val)}
-                  defaultValue="all"
-                >
+                <Select onValueChange={setDateFilter} defaultValue="all">
                   <SelectTrigger>
                     <SelectValue placeholder="All Time" />
                   </SelectTrigger>
@@ -183,48 +195,77 @@ export default function ApplicationsPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex items-end space-x-2">
-                <Button variant="outline" className="flex-1">
-                  <Filter className="mr-2 h-4 w-4" />
-                  Apply
-                </Button>
-                <Button variant="outline" className="flex-1">
-                  <Download className="mr-2 h-4 w-4" />
-                  Export
-                </Button>
-              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 mt-4">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSearchAppId("");
+                  setSearchName("");
+                  setTypeFilter("all");
+                  setStatusFilter("all");
+                  setDateFilter("all");
+                }}
+              >
+                Reset
+              </Button>
+              <Button variant="default" onClick={() => fetchApplications(1)}>
+                <Filter className="mr-2 h-4 w-4" /> Apply
+              </Button>
             </div>
           </CardContent>
         </Card>
 
-        {/* Applications Tabs */}
+        {/* Tabs */}
         <Tabs defaultValue="all" className="space-y-4">
           <TabsList>
             <TabsTrigger value="all">All Applications</TabsTrigger>
             <TabsTrigger value="pending">
-              Pending ({pendingApplications.length})
+              Pending ({pendingApps.length})
             </TabsTrigger>
             <TabsTrigger value="approved">
-              Approved ({approvedApplications.length})
+              Approved ({approvedApps.length})
             </TabsTrigger>
             <TabsTrigger value="rejected">
-              Rejected ({rejectedApplications.length})
+              Rejected ({rejectedApps.length})
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="all" className="space-y-4">
-            <ApplicationList applications={filteredApplications} />
+          <TabsContent value="all">
+            <ApplicationList applications={mappedApps} />
           </TabsContent>
-          <TabsContent value="pending" className="space-y-4">
-            <ApplicationList applications={pendingApplications} />
+          <TabsContent value="pending">
+            <ApplicationList applications={pendingApps} />
           </TabsContent>
-          <TabsContent value="approved" className="space-y-4">
-            <ApplicationList applications={approvedApplications} />
+          <TabsContent value="approved">
+            <ApplicationList applications={approvedApps} />
           </TabsContent>
-          <TabsContent value="rejected" className="space-y-4">
-            <ApplicationList applications={rejectedApplications} />
+          <TabsContent value="rejected">
+            <ApplicationList applications={rejectedApps} />
           </TabsContent>
         </Tabs>
+
+        {/* Pagination */}
+        <div className="flex justify-center gap-2 mt-4">
+          <Button
+            disabled={currentPage === 1}
+            onClick={() => setCurrentPage((prev) => prev - 1)}
+          >
+            Previous
+          </Button>
+
+          <span className="self-center">
+            Page {currentPage} of {totalPages}
+          </span>
+
+          <Button
+            disabled={currentPage === totalPages}
+            onClick={() => setCurrentPage((prev) => prev + 1)}
+          >
+            Next
+          </Button>
+        </div>
       </div>
     </main>
   );
@@ -247,7 +288,7 @@ function ApplicationList({ applications }) {
       <CardHeader>
         <CardTitle>Applications</CardTitle>
         <CardDescription>
-          A list of all applications and their current Lobby Admin status
+          A list of all applications and their current status
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -265,30 +306,25 @@ function ApplicationList({ applications }) {
               </tr>
             </thead>
             <tbody>
-              {applications.map((application) => (
-                <tr
-                  key={application.id}
-                  className="border-b last:border-0"
-                >
-                  <td className="p-2 pl-0">{application.id}</td>
-                  <td className="p-2 font-medium">{application.applicant}</td>
-                  <td className="p-2">{application.type}</td>
-                  <td className="p-2">
-                    {application.date.toLocaleDateString()}
-                  </td>
+              {applications.map((app) => (
+                <tr key={app.formId} className="border-b last:border-0">
+                  <td className="p-2 pl-0">{app.formId}</td>
+                  <td className="p-2 font-medium">{app.user.name}</td>
+                  <td className="p-2">{app.formName}</td>
+                  <td className="p-2">{new Date(app.createdAt).toLocaleDateString()}</td>
                   <td className="p-2">
                     <Badge
                       variant="outline"
-                      className={`flex items-center gap-1 ${application.statusBg} ${application.statusColor} border-0`}
+                      className={`flex items-center gap-1 ${app.statusBg} ${app.statusColor} border-0`}
                     >
-                      <application.statusIcon className="h-3.5 w-3.5" />
-                      <span>{application.status}</span>
+                      <app.statusIcon className="h-3.5 w-3.5" />
+                      <span>{app.status}</span>
                     </Badge>
                   </td>
-                  <td className="p-2">{application.note || "-"}</td>
+                  <td className="p-2">{app.note || "-"}</td>
                   <td className="p-2 pr-0 text-right">
                     <Button variant="outline" size="sm" asChild>
-                      <Link to={`/lobby-admin/applications/${application.id}`}>
+                      <Link to={`/lobby-admin/applications/${app.formId}`}>
                         View Details
                       </Link>
                     </Button>

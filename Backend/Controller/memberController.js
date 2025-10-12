@@ -21,7 +21,7 @@ const getProfile = async (req, res, next) => {
     const lobby = await Lobby.findById(userData.lobby).lean();
     userData.lobby = lobby ? lobby.name : null;
     const division = await Division.findById(userData.division).lean();
-    userData.division = division ? division.name : null;
+    userData.division = division ? division : null;
   }
 
   if (userData?.refreshToken) {

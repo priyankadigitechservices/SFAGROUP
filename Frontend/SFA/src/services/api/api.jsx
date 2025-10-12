@@ -3,14 +3,14 @@ import axios from "axios";
 import { toast } from "react-toastify";
 // import('dotenv')
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_PRODUCTION_MODE, // your backend URL
+  baseURL: import.meta.env.VITE_DEVELOPMENT_MODE, // your backend URL
   withCredentials: true, // send cookies with every request
 });
 
 // axios Interceptor to handle 401 errors and refresh tokenj
 
 const axiosRefresh = axios.create({
-  baseURL: import.meta.env.VITE_PRODUCTION_MODE,
+  baseURL: import.meta.env.VITE_DEVELOPMENT_MODE,
   withCredentials: true,
 });
 
@@ -25,7 +25,6 @@ axiosInstance.interceptors.response.use(
       !originalRequest.url.includes("/auth/refresh")
     ) {
       originalRequest._retry = true;
-
       try {
         await axiosRefresh.post("/auth/refresh");
         return axiosInstance(originalRequest);
@@ -48,7 +47,7 @@ export const signup = async (data) => {
   return response.data;
 };
 export const login = async (data) => {
-  // console.log(import.meta.env.VITE_PRODUCTION_MODE);
+  // console.log(import.meta.env.VITE_DEVELOPMENT_MODE);
   const response = await axiosInstance.post("auth/login", {
     ...data,
   });
@@ -61,9 +60,9 @@ export const refresh = async () => {
 };
 
 export const getUser = async () => {
-  console.log("api calling get user")
+  console.log("api calling get user");
   const response = await axiosInstance.get("/getProfile");
-  console.log(response.data, "this is response from get user api")
+  console.log(response.data, "this is response from get user api");
   return response.data;
 };
 
@@ -86,11 +85,35 @@ export const paymentData = async () => {
   const response = await axiosInstance.get("/payment");
   return response.data;
 };
-export const getMyApplications = async () => {
-  const response = await axiosInstance.get("/lobby-admin/applications");
-  console.log(response.data, "this is response from getMyApplications");
-  return response.data;
+
+// api.js or wherever you define your API functions
+export const getMyApplications = async (role, params = {}) => {
+  try {
+    // Map roles to their corresponding API paths
+    const rolePaths = {
+      "Lobby Admin": "lobby-admin",
+      "Division Admin": "division-admin",
+      "Zone Admin": "zone-admin",
+      "Super Admin": "super-admin",
+    };
+
+    // Get the correct API prefix based on the role
+    const rolePath = rolePaths[role] || "lobby-admin"; // default fallback
+
+    // Send page & limit as query params
+    const response = await axiosInstance.get(`/${rolePath}/applications`, {
+      params, // ✅ this automatically sends ?page=...&limit=...
+    });
+
+    console.log(response.data, "this is response from getMyApplications");
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching applications:", error);
+    throw error;
+  }
 };
+
+
 export const getAllMembers = async () => {
   const response = await axiosInstance.get("/lobby-admin/all-members");
   console.log(response.data, "this is response from getAllMembers");
@@ -110,9 +133,45 @@ export const getApplicationStatusCounts = async () => {
 };
 
 // __________________ Division Admin APIs _______________________
+
+export const getDivisionAllApplications = async (role, params = {}) => {
+  try {
+
+    // Send page & limit as query params
+    const response = await axiosInstance.get(`/division-admin/applications`, {
+      params, // ✅ this automatically sends ?page=...&limit=...
+    });
+
+    console.log(response.data, "this is response from getMyApplications");
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching applications:", error);
+    throw error;
+  }
+};
+
 export const getDivisionDashboardStats = async () => {
   const response = await axiosInstance.get("/division-admin/dashboard-stats");
   console.log(response.data, "this is response from getDivisionDashboardStats");
   return response.data;
 };
+
+export const createAnnouncement = async (data) => {
+  const response = await axiosInstance.post("/division-admin/create-announcement", {
+    ...data,
+  });
+  console.log(response.data, "this is response from createAnnouncement");
+  return response.data;
+};
+
+
+// ✅ Delete announcement
+export const deleteAnnouncement = async (announcementId) => {
+  const response = await axiosInstance.delete(
+    `/division-admin/${announcementId}`
+  );
+  console.log(response.data, "this is response from deleteAnnouncement");
+  return response.data;
+};
+
 export default axiosInstance;

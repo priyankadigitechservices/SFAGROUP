@@ -28,7 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function ProfileContent() {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.data);
-
+  console.log("user in profile", user)
   const {
     data: sfaDetails,
     isLoading,
@@ -179,7 +179,7 @@ export function ProfileContent() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p><span className="font-medium">Designation:</span> {user?.designation}</p>
-            <p><span className="font-medium">Division:</span> {user?.division}</p>
+            <p><span className="font-medium">Division:</span> {user?.division?.name}</p>
             <p><span className="font-medium">Zone:</span> {user?.railway_zone}</p>
             <p><span className="font-medium">Lobby:</span> {user?.lobby}</p>
           </CardContent>

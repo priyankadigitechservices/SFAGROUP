@@ -34,6 +34,7 @@ const userSchema = mongoose.Schema(
         "Railway Admin",
         "Division Admin",
         "Lobby Admin",
+        "Collection Admin",
         "Collection Member",
         "Member",
       ],
@@ -67,4 +68,4 @@ const userSchema = mongoose.Schema(
   }
 );
 
-module.exports.User = mongoose.model("user", userSchema);
+module.exports.User = mongoose.model("User", userSchema);

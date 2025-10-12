@@ -35,7 +35,7 @@ export function Header({ userName }) {
       </div>
       <div>
         <div className="font-semibold text-2xl ml-8">{currentRole}</div>
-        <div className="text-base ml-8">{user?.division} - Division</div>
+        <div className="text-base ml-8">{user?.division?.name} - Division</div>
       </div>
 
       <div className="flex items-center gap-4 md:ml-auto">

@@ -25,7 +25,7 @@ import FormDetails from "./pages/MemberPages/FormDetails";
 // Admin dashboard pages
 import LobbyDashboard from "./pages/AdminPages/LobbyAdmin/LobbyDashboard";
 import DivisionDashboard from "./pages/AdminPages/DivisionAdmin/DivisionDashboard";
-import ZoneDashboard from "./pages/AdminPages/ZoneDashboard";
+import ZoneDashboard from "./pages/AdminPages/ZoneAdmin/ZoneDashboard";
 
 import SFASuccessPage from "./pages/JoinSfaApplicationForm/SFASuccesPage";
 import ForgotPasswordForm from "./pages/ForgotPassword";
@@ -53,6 +53,11 @@ import SFAProtectedRoute from "./pages/SFAProtectedRoutes";
 import LobbiesPage from "./pages/AdminPages/DivisionAdmin/Lobbies/page";
 import LobbyMembersPage from "./pages/AdminPages/DivisionAdmin/Members/page";
 import LobbyAdminStaffPage from "./pages/AdminPages/DivisionAdmin/ManageLobbyAdmin/page";
+import DivisionAnnouncementsPage from "./pages/AdminPages/DivisionAdmin/Announcement/AnnouncementLayout";
+import CollectionAdminDashboard from "./pages/AdminPages/CollectionAdmin/CollectionAdminDashboard";
+import CollectionDashboardLayout from "./layouts/CollectionAdminLayout";
+import ViewAnnouncementPage from "./pages/AdminPages/DivisionAdmin/Announcement/ViewAnnouncementPage";
+import DivisionalApplicationsPage from "./pages/AdminPages/DivisionAdmin/applications/page";
 
 export default function App() {
   return (
@@ -78,7 +83,7 @@ export default function App() {
 
           <Route path="sfa/success/page" element={<SFASuccessPage />} />
           <Route path="sfa/form" element={<MainFormLayout />} />
-          <Route  element={<SFAProtectedRoute />}>
+          <Route element={<SFAProtectedRoute />}>
             <Route path="my-applications" element={<MyApplication />} />
             <Route path="history" element={<HistoryPage />} />
             <Route path="payments" element={<PaymentPage />} />
@@ -126,6 +131,22 @@ export default function App() {
         <Route path="/division-admin" element={<DivisionAdminLayout />}>
           <Route path="dashboard" element={<DivisionDashboard />} />
           <Route path="lobbies" element={<LobbiesPage />} />
+          <Route path="myprofile" element={<ProfileContent />} />
+          <Route path="applications" element={<DivisionalApplicationsPage />} />
+          <Route path="applications/application/:id" element={<FormDetails />} />
+          <Route
+            path="applications/pending"
+            element={<PendingApplicationsPage />}
+          />
+          <Route
+            path="applications/approved"
+            element={<ApprovedApplicationsPage />}
+          />
+          <Route
+            path="applications/rejected"
+            element={<RejectedApplicationsPage />}
+          />
+
           <Route
             path="lobby/:lobbyName/members"
             element={<LobbyMembersPage />}
@@ -134,6 +155,11 @@ export default function App() {
             path="manage/lobby-admin-staff"
             element={<LobbyAdminStaffPage />}
           />
+          <Route path="announcements" element={<DivisionAnnouncementsPage />} />
+          <Route
+            path="/division-admin/announcements/:id"
+            element={<ViewAnnouncementPage />}
+          />
         </Route>
       </Route>
 
@@ -141,6 +167,12 @@ export default function App() {
       <Route element={<RequireRole allowedRoles={["zone-admin"]} />}>
         <Route path="/zone-admin" element={<ZoneAdminLayout />}>
           <Route path="dashboard" element={<ZoneDashboard />} />
+        </Route>
+      </Route>
+      {/* Collection Admin Dashboard */}
+      <Route element={<RequireRole allowedRoles={["Collection Admin"]} />}>
+        <Route path="/collection-admin" element={<CollectionDashboardLayout />}>
+          <Route path="dashboard" element={<CollectionAdminDashboard />} />
         </Route>
       </Route>
     </Routes>

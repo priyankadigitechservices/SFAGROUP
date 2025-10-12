@@ -20,7 +20,6 @@ export default function LoginForm() {
   const { loginMutation } = useAuth();
 
   const onSubmit = (data) => {
-    console.log(data)
     loginMutation.mutate(data);
   };
 
@@ -88,6 +87,7 @@ export default function LoginForm() {
                 <option value="Lobby Admin">Lobby Admin</option>
                 <option value="Division Admin">Division Admin</option>
                 <option value="Zone Admin">Zone Admin</option>
+                <option value="Collection Admin">Collection Admin</option>
               </select>
               {errors.selectedRole && (
                 <p className="text-red-500 text-xs">{errors.selectedRole.message}</p>

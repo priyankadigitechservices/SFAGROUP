@@ -34,6 +34,7 @@ export function AppSidebar() {
   const isAdmin = pathname.includes("/admin");
   const isDivisionHead = pathname.includes("/division-admin");
   const isLobbyAdmin = pathname.includes("/lobby-admin");
+  const isCollectionMember = pathname.includes("/collection-admin");
 
   let navItems = [];
   if (isAdmin) {
@@ -189,37 +190,73 @@ export function AppSidebar() {
         href: "/lobby-admin/reports",
         icon: BarChart3,
       },
+      {
+        title: "Assign Collection Coordinator Role",
+        href: "/lobby-admin/assign-collection-coordinator",
+        icon: Users,
+      },{
+        title: "Assign Member to Collection Coordinator",
+        href: "/lobby-admin/assign-member-to-collection-coordinator",
+        icon: Users,      
+      }
     ];
-  } else{
+  } else if (isCollectionMember) {
     navItems = [
-  {
-    title: "Dashboard",
-    href: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "My Applications",
-    href: "/dashboard/my-applications",
-    icon: FileText,
-  },
-  {
-    title: "History",
-    href: "/dashboard/history",
-    icon: Bot,
-  },
-  {
-    title: "Payments",
-    href: "/dashboard/payments",
-    icon: BadgeIndianRupee,
-  },
-  {
-    title: "Settings",
-    href: "/dashboard/settings",
-    icon: Settings,
-  },
-];
+      {
+        title: "Dashboard",
+        href: "/collection-admin/dashboard",
+        icon: LayoutDashboard,
+      },
+      {
+        title: "Collections",
+        href: "/collection-admin/collections",
+        icon: FileText,
+      },
+      {
+        title: "Manage Assigned Member List",
+        href: "/collection-admin/assigned-members",
+        icon: Users,
+      },
+      {
+        title: "Payment Records",
+        href: "/collection-admin/payments",
+        icon: BadgeIndianRupee,
+      },
+      {
+        title: "Assign Collection Member",
+        href: "/collection-admin/assign-member",
+        icon: Users,
+      },
+    ];
+  } else {
+    navItems = [
+      {
+        title: "Dashboard",
+        href: "/dashboard",
+        icon: LayoutDashboard,
+      },
+      {
+        title: "My Applications",
+        href: "/dashboard/my-applications",
+        icon: FileText,
+      },
+      {
+        title: "History",
+        href: "/dashboard/history",
+        icon: Bot,
+      },
+      {
+        title: "Payments",
+        href: "/dashboard/payments",
+        icon: BadgeIndianRupee,
+      },
+      {
+        title: "Settings",
+        href: "/dashboard/settings",
+        icon: Settings,
+      },
+    ];
   }
-
 
   // Combine member and admin nav items dynamically based on user role
   // const navItems =

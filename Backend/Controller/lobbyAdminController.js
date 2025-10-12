@@ -1,23 +1,56 @@
 const { User } = require("../Models/userSchema");
 const { Form } = require("../Models/Forms");
 
-const getMyApplications = async (req, res, next) => {
+const mongoose = require("mongoose");
+
+const getLobbyAdminApplications = async (req, res) => {
   try {
-    const allApplications = await Form.aggregate([
-      {
-        $lookup: {
-          from: "users",
-          localField: "userId",
-          foreignField: "_id",
-          as: "user",
-        },
-      },
+    const { lobby } = req.user;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    const matchCondition = { "user.lobby": new mongoose.Types.ObjectId(lobby) };
+    const statusField = "$approvalFlow.lobbyAdmin.status";
+    const reviewedAtField = "$approvalFlow.lobbyAdmin.reviewedAt";
+    const noteField = "$approvalFlow.lobbyAdmin.note";
+
+    // --- Apply filters ---
+    const { appId, name, type, status, date } = req.query;
+    if (appId) matchCondition["formId"] = { $regex: appId, $options: "i" };
+    if (name) matchCondition["user.name"] = { $regex: name, $options: "i" };
+    if (type && type !== "all") matchCondition["formName"] = { $regex: type, $options: "i" };
+    if (status && status !== "all") matchCondition[statusField.slice(1)] = status;
+
+    if (date && date !== "all") {
+      const today = new Date();
+      let startDate;
+      switch (date) {
+        case "today": startDate = new Date(today.setHours(0, 0, 0, 0)); break;
+        case "week": startDate = new Date(today.setDate(today.getDate() - 7)); break;
+        case "month": startDate = new Date(today.setMonth(today.getMonth() - 1)); break;
+        case "year": startDate = new Date(today.setFullYear(today.getFullYear() - 1)); break;
+      }
+      if (startDate) matchCondition["createdAt"] = { $gte: startDate };
+    }
+
+    // --- Count total ---
+    const totalCountAgg = await Form.aggregate([
+      { $lookup: { from: "users", localField: "userId", foreignField: "_id", as: "user" } },
       { $unwind: "$user" },
-      {
-        $match: {
-          "user.lobby": req.user.lobby,
-        },
-      },
+      { $match: matchCondition },
+      { $count: "total" },
+    ]);
+    const totalCount = totalCountAgg[0]?.total || 0;
+
+    // --- Fetch data ---
+    const applications = await Form.aggregate([
+      { $lookup: { from: "users", localField: "userId", foreignField: "_id", as: "user" } },
+      { $unwind: "$user" },
+      { $match: matchCondition },
+      { $sort: { createdAt: -1 } },
+      { $skip: skip },
+      { $limit: limit },
       {
         $project: {
           formName: 1,
@@ -25,23 +58,28 @@ const getMyApplications = async (req, res, next) => {
           createdAt: 1,
           "user.name": 1,
           "user.division": 1,
-          lobbyAdminStatus: "$approvalFlow.lobbyAdmin.status", // ✅ Key change
-          lobbyAdminReviewedAt: "$approvalFlow.lobbyAdmin.reviewedAt",
-          lobbyAdminNote: "$approvalFlow.lobbyAdmin.note"
+          "user.lobby": 1,
+          "user.railway_zone": 1,
+          formStatus: 1,
+          currentStage: 1,
+          adminStatus: statusField,
+          adminReviewedAt: reviewedAtField,
+          adminNote: noteField,
         },
       },
     ]);
 
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
-      applications: allApplications,
+      role: "Lobby Admin",
+      totalCount,
+      currentPage: page,
+      totalPages: Math.ceil(totalCount / limit),
+      applications,
     });
   } catch (error) {
-    console.error("Error fetching applications:", error.message);
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch applications",
-    });
+    console.error("Error fetching lobby admin applications:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch applications" });
   }
 };
 
@@ -53,8 +91,9 @@ const updateLobbyApprovalStatus = async (req, res) => {
     const { status, rejectionNote } = req.body;
     const role = req.user.role;
     const reviewerId = req.user.id;
+    console.log(role)
 
-    if (!["Lobby Admin"].includes(role)) {
+    if (!role.includes("Lobby Admin")) {
       return res.status(403).json({ message: "Access denied. Invalid role." });
     }
 
@@ -174,7 +213,7 @@ const getApplicationStatusCounts = async (req, res) => {
 };
 
 module.exports = {
-  getMyApplications,
+  getLobbyAdminApplications,
   updateLobbyApprovalStatus,
   getAllMembers,
   getApplicationStatusCounts,

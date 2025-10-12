@@ -15,7 +15,7 @@ createRoot(document.getElementById("root")).render(
   <QueryClientProvider client={queryClient}>
     <BrowserRouter>
       <Provider store={store}>
-        {/* 👇 Wait for redux-persist to load before rendering the app */}
+        {/* Wait for redux-persist to load before rendering the app */}
         <PersistGate loading={null} persistor={persistor}>
           <App />
           <ToastContainer />

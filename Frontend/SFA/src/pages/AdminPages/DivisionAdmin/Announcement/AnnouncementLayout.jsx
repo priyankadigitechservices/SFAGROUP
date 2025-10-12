@@ -15,7 +15,7 @@ import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 
-import AnnouncementFilters from "./filter";
+import AnnouncementFilters from "./Filter";
 import AttachOverlay from "./CreateAnnouncementOverlay";
 import CreateAnnouncementPage from "./CreateAnnouncementPage";
 import { deleteAnnouncement } from "@/services/api/api";

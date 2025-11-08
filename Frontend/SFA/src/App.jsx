@@ -88,13 +88,13 @@ export default function App() {
 
       {/* Member Dashboard */}
       <Route element={<RequireRole allowedRoles={["Member"]} />}>
-        <Route path="/dashboard" element={<DashboardLayout />}>
-          <Route index element={<Dashboard />} />
+        <Route path="/member" element={<DashboardLayout />}>
           <Route path="success" element={<Success />} />
 
           <Route path="sfa/success/page" element={<SFASuccessPage />} />
           <Route path="sfa/form" element={<MainFormLayout />} />
           <Route element={<SFAProtectedRoute />}>
+            <Route path="dashboard" element={<Dashboard />} />
             <Route path="my-applications" element={<MyApplication />} />
             <Route path="all-announcements" element={<AllAnnouncements />} />
             <Route path="history" element={<HistoryPage />} />
@@ -104,7 +104,6 @@ export default function App() {
             <Route path="form-details/:id" element={<FormDetails />} />
             <Route path="myprofile" element={<ProfileContent />} />
           </Route>
-
           <Route path="cancel" element={<Cancel />} />
         </Route>
       </Route>

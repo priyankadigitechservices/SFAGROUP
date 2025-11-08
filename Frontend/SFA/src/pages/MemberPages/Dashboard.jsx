@@ -11,17 +11,12 @@ import { PaymentsChart } from "../chart";
 import { useQuery } from "@tanstack/react-query";
 import axiosInstance from "@/services/api/api";
 import { toast } from "react-toastify";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 function Dashboard() {
   const user = useSelector((state) => state.user.data);
   const role = useSelector((state) => state.auth.currentRole);
-
+  console.log("dashboard")
   // Fetch SFA membership status
   const {
     data: isSFAMember,
@@ -34,6 +29,7 @@ function Dashboard() {
       return response.data;
     },
     enabled: !!user,
+    staleTime: 0,
   });
 
   // Show skeleton while user or API data is loading
@@ -73,7 +69,7 @@ function Dashboard() {
   // Redirect if user is not an SFA member
   if (error || (isSFAMember && !isSFAMember.success)) {
     toast.error(isSFAMember?.message || "Error verifying SFA membership.");
-    return <Navigate to="/dashboard/sfa/form" replace />;
+    return <Navigate to="/member/sfa/form" replace />;
   }
 
   const doj = new Date(user.createdAt).toLocaleString("en-IN", {

@@ -15,11 +15,11 @@ const useSfaFormUpload = () => {
 
       try {
         await refetchUser(); // ✅ refresh user profile after upload
-        navigate("/dashboard/sfa/success/page");
+        navigate("/member/sfa/success/page");
       } catch (error) {
         console.warn("⚠️ Failed to refresh user profile", error);
         toast.warn("Profile not updated. Please refresh manually.");
-        navigate("/dashboard/sfa/success/page"); // fallback
+        navigate("/member/sfa/success/page"); // fallback
       }
     },
     onError: (error) => {

@@ -168,31 +168,6 @@ export default function AdminDashboardPage() {
     },
   ];
 
-  const alerts = [
-    {
-      id: 1,
-      title: "Fund Allocation Update",
-      description: "Annual fund allocation has been updated for all divisions.",
-      date: "2023-05-15",
-      priority: "High",
-    },
-    {
-      id: 2,
-      title: "System Maintenance",
-      description:
-        "Scheduled maintenance on May 20, 2023 from 2:00 AM to 5:00 AM.",
-      date: "2023-05-14",
-      priority: "Medium",
-    },
-    {
-      id: 3,
-      title: "New Policy Update",
-      description: "Updated medical assistance policy is now in effect.",
-      date: "2023-05-12",
-      priority: "High",
-    },
-  ];
-
   useEffect(() => {
     // Fetch application status counts from API
     const fetchApplicationStats = async () => {

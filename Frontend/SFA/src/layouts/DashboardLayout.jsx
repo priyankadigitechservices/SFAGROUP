@@ -20,11 +20,11 @@ import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
 const breadcrumbMap = {
-  "/dashboard": ["Railway SFA", "Dashboard"],
-  "/dashboard/my-applications": ["Railway SFA", "My Applications"],
-  "/dashboard/settings": ["Railway SFA", "Account", "Settings"],
-  "/dashboard/payments": ["Railway SFA", "Payments"],
-  "/dashboard/history": ["Railway SFA", "History"],
+  "/member/dashoard": ["Railway SFA", "Dashboard"],
+  "/member/my-applications": ["Railway SFA", "My Applications"],
+  "/member/settings": ["Railway SFA", "Account", "Settings"],
+  "/member/payments": ["Railway SFA", "Payments"],
+  "/member/history": ["Railway SFA", "History"],
 };
 
 export default function DashboardLayout() {

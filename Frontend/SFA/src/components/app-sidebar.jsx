@@ -272,32 +272,32 @@ export function AppSidebar() {
     navItems = [
       {
         title: "Dashboard",
-        href: "/dashboard",
+        href: "/member/dashboard",
         icon: LayoutDashboard,
       },
       {
         title: "My Applications",
-        href: "/dashboard/my-applications",
+        href: "/member/my-applications",
         icon: FileText,
       },
       {
         title: "All Announcements",
-        href: "/dashboard/all-announcements",
+        href: "/member/all-announcements",
         icon: Bell,
       },
       {
         title: "History",
-        href: "/dashboard/history",
+        href: "/member/history",
         icon: Bot,
       },
       {
         title: "Payments",
-        href: "/dashboard/payments",
+        href: "/member/payments",
         icon: BadgeIndianRupee,
       },
       {
         title: "Settings",
-        href: "/dashboard/settings",
+        href: "/member/settings",
         icon: Settings,
       },
     ];

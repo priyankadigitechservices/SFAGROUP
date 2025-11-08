@@ -11,9 +11,28 @@ import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { getUserProfile } from "@/redux/slice/userProfile";
+import { useQueryClient } from "@tanstack/react-query";
+import React from "react";
 
 export default function SFASuccessPage() {
   const user = useSelector(getUserProfile) || {};
+  const queryClient = useQueryClient();
+  React.useEffect(() => {
+    // Invalidate the verifySfaMember query and optimistically mark the user
+    // as having submitted the SFA form so immediate navigation to the
+    // dashboard doesn't redirect back to the form due to a stale response.
+    queryClient.invalidateQueries(["verifySfaMember"]);
+    try {
+      queryClient.setQueryData(["verifySfaMember"], {
+        success: true,
+        message: "SFA form submitted",
+      });
+    } catch {
+      // swallow any errors from setting cache
+    }
+    // also refresh the user profile cache so dashboard shows updated data
+    queryClient.invalidateQueries(["userProfile"]);
+  }, [queryClient]);
 
   return (
     <div className="max-w-2xl mx-auto py-8">
@@ -51,10 +70,10 @@ export default function SFASuccessPage() {
         </CardContent>
         <CardFooter className="flex flex-col space-y-3">
           <Button className="w-full bg-blue-600 hover:bg-blue-700" asChild>
-            <Link to="/dashboard">Go to Dashboard</Link>
+            <Link to="/member/dashboard">Go to Dashboard</Link>
           </Button>
           <Button variant="outline" className="w-full" asChild>
-            <Link to="/dashboard/my-applications">View My Applications</Link>
+            <Link to="/member/my-applications">View My Applications</Link>
           </Button>
         </CardFooter>
       </Card>

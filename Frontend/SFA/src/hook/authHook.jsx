@@ -30,6 +30,7 @@ export const useAuth = () => {
     },
     onSuccess: (data) => {
       const currentRole = data.data.currentRole
+      console.log(currentRole)
       dispatch(loginSuccess(data.data));
       // Redirect based on selected role
       switch (currentRole) {
@@ -47,6 +48,10 @@ export const useAuth = () => {
           break;
         case "Collection Admin":
           navigate("/collection-admin/dashboard");  
+          break;
+        case "Master Admin":
+          console.log("object")
+          navigate("/master-admin/dashboard");  
           break;
         default:
           navigate("/unauthorized");
@@ -71,7 +76,7 @@ export const useAuth = () => {
     onSuccess: () => {
       navigate("/success");
       toast.success("registration successful");
-    },
+    }, 
     onError: (error) => {
       console.log("gsgs");
       if (!error.response) {

@@ -10,6 +10,13 @@ const {
   updateLobbyApprovalStatus,
   getAllMembers,
   getApplicationStatusCounts,
+  getCollectionCoordinators,
+  getLobbyMembers,
+  assignCollectionCoordinatorRights,
+  revokeCollectionCoordinatorRights,
+  assignMembersToCoordinator,
+  getAllUnassignedMembersWithCollectionCoordinator,
+  unassignMemberFromCollectionCoordinator,
 } = require("../Controller/lobbyAdminController");
 const { verifyLobbyAdmin } = require("../Middleware/verifyLobbyAdmin");
 
@@ -28,7 +35,9 @@ lobbyRoutes.put(
   verifyLobbyAdmin,
   updateLobbyApprovalStatus
 );
+
 lobbyRoutes.get("/all-members", verifyAccessToken, getAllMembers);
+
 lobbyRoutes.get(
   "/application-status-counts",
   verifyAccessToken,
@@ -36,6 +45,40 @@ lobbyRoutes.get(
   getApplicationStatusCounts
 );
 
-// lobbyRoutes.get('/lobby-admin/dashboard/overview',getOverview)
+lobbyRoutes.get(
+  "/all-unassigned-members-with-collection-coordinator",
+  verifyAccessToken,
+  getAllUnassignedMembersWithCollectionCoordinator
+);
+
+lobbyRoutes.get(
+  "/get-collection-coordinators",
+  verifyAccessToken,
+  getCollectionCoordinators
+);
+
+lobbyRoutes.patch(
+  "/collection-coordinators/:memberId/assign",
+  verifyAccessToken,
+  assignCollectionCoordinatorRights
+);
+
+lobbyRoutes.patch(
+  "/collection-coordinators/:memberId/revoke",
+  verifyAccessToken,
+  revokeCollectionCoordinatorRights
+);
+
+lobbyRoutes.post(
+  "/assign-members-to-coordinator",
+  verifyAccessToken,
+  assignMembersToCoordinator
+);
+
+lobbyRoutes.post(
+  "/unassign-member",
+  verifyAccessToken,
+  unassignMemberFromCollectionCoordinator
+);
 
 module.exports = lobbyRoutes;

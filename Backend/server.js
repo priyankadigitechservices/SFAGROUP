@@ -11,6 +11,9 @@ const { CloudinaryConnect } = require("./config/cloudinary");
 const server = require("http").createServer(app);
 const lobbyRoutes = require("./Routes/lobbyRoutes");
 const divisionAdminRouter = require("./Routes/divisionAdminRoutes");
+const publicRoutes = require("./Routes/publicRoutes");
+const masterAdminRoute = require("./Routes/masterAdminRoutes");
+const {otpRouter} = require("./Routes/otpRoutes");
 
 app.use(cookieParser());
 
@@ -30,6 +33,9 @@ app.use("/api", authRoutes);
 app.use("/api", memberRoutes);
 app.use("/api/lobby-admin", lobbyRoutes);
 app.use("/api/division-admin", divisionAdminRouter);
+app.use("/api/public", publicRoutes);
+app.use("/api/master-admin", masterAdminRoute);
+app.use("/api/otp", otpRouter);
 app.use(error);
 
 server.listen(process.env.PORT || 4000, () => {

@@ -8,7 +8,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ViewAnnouncementPage() {
   const { id } = useParams();
-
   const { data: announcement, isLoading, isError } = useQuery({
     queryKey: ["announcement", id],
     queryFn: async () => {

@@ -1,0 +1,119 @@
+// layouts/DashboardLayout.jsx
+import { AppSidebar } from "@/components/app-sidebar";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import React from "react";
+import { useDispatch } from "react-redux";
+import { Outlet, useLocation } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import axiosInstance from "@/services/api/api";
+import { setUserProfile } from "@/redux/slice/userProfile";
+import { Header } from "@/layouts/Header";
+import Skeleton from "react-loading-skeleton";
+import "react-loading-skeleton/dist/skeleton.css";
+
+const breadcrumbMap = {
+  "/dashboard": ["Railway SFA", "Dashboard"],
+  "/dashboard/my-applications": ["Railway SFA", "My Applications"],
+  "/dashboard/settings": ["Railway SFA", "Account", "Settings"],
+  "/dashboard/payments": ["Railway SFA", "Payments"],
+  "/dashboard/history": ["Railway SFA", "History"],
+};
+
+export default function MasterAdminLayout() {
+  const dispatch = useDispatch();
+  const location = useLocation();
+
+  const { data: user, isLoading, error } = useQuery({
+    queryKey: ["userProfile"],
+    queryFn: async () => {
+      const response = await axiosInstance.get("/getProfile");
+      return response.data.data;
+    },
+  });
+
+  React.useEffect(() => {
+    if (user) {
+      dispatch(setUserProfile(user));
+    }
+  }, [user, dispatch]);
+
+  const breadcrumbs = breadcrumbMap[location.pathname] || ["Railway SFA"];
+
+  // Skeleton layout
+  if (isLoading)
+    return (
+      <SidebarProvider>
+        <div className="flex min-h-screen">
+          {/* Sidebar Skeleton */}
+          <div className="w-64 p-4 bg-gray-100">
+            <Skeleton height={40} className="mb-4" />
+            <Skeleton height={30} className="mb-2" count={6} />
+          </div>
+
+          {/* Main content skeleton */}
+          <SidebarInset className="flex-1 flex flex-col">
+            {/* Header Skeleton */}
+            <div className="p-4 bg-gray-50">
+              <Skeleton width={200} height={30} />
+            </div>
+
+            {/* Breadcrumb Skeleton */}
+            <div className="flex items-center gap-2 p-4 bg-gray-50">
+              {breadcrumbs.map((_, index) => (
+                <Skeleton key={index} width={100} height={20} className="mr-2" />
+              ))}
+            </div>
+
+            {/* Outlet / page content skeleton */}
+            <div className="flex-1 flex flex-col gap-6 p-6 pt-0">
+              <Skeleton height={250} className="mb-4" />
+              <Skeleton height={250} className="mb-4" />
+              <Skeleton height={250} />
+            </div>
+          </SidebarInset>
+        </div>
+      </SidebarProvider>
+    );
+
+  if (error) return <div>Error loading user info</div>;
+
+  return (
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset className="w-full">
+        <Header userName={user?.name} />
+
+        <div className="flex items-center gap-2 p-4">
+          <Breadcrumb>
+            <BreadcrumbList>
+              {breadcrumbs.map((item, index, arr) => (
+                <React.Fragment key={index}>
+                  <BreadcrumbItem>
+                    {index < arr.length - 1 ? (
+                      <BreadcrumbLink href="#">{item}</BreadcrumbLink>
+                    ) : (
+                      <BreadcrumbPage>{item}</BreadcrumbPage>
+                    )}
+                  </BreadcrumbItem>
+                  {index < arr.length - 1 && <BreadcrumbSeparator />}
+                </React.Fragment>
+              ))}
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
+
+        <div className="flex flex-1 flex-col gap-6 p-6 pt-0">
+          <Outlet />
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}

@@ -409,15 +409,16 @@ const getAnnounementById = async (req, res) => {
       .status(500)
       .json({ success: false, message: "Failed to fetch announcement" });
   }
-};
+}; 
+
 
 const deleteAnnouncement = async (req, res) => {
   try {
     const { id } = req.params;
-    console.log(id, "announcementId to delete")
+    console.log(id, "announcementId to delete");
     // Find announcement by ID (you’re using custom announcementId, not _id)
     const announcement = await Announcement.findOne({ announcementId: id });
-    console.log(announcement, "announcement found")
+    console.log(announcement, "announcement found");
     if (!announcement) {
       return res.status(404).json({
         success: false,
@@ -454,18 +455,11 @@ const deleteAnnouncement = async (req, res) => {
   }
 };
 
-
 const updateAnnouncement = async (req, res) => {
   try {
     const { id } = req.params;
-    const {
-      title,
-      message,
-      priority,
-      rolesAllowedToView,
-      targetLobby,
-      scope,
-    } = req.body;
+    const { title, message, priority, rolesAllowedToView, targetLobby, scope } =
+      req.body;
 
     const { id: userId, zone, division } = req.user;
 
@@ -496,7 +490,9 @@ const updateAnnouncement = async (req, res) => {
       existingAnnouncement.rolesAllowedToView = rolesAllowedToView;
     if (scope) existingAnnouncement.targetScope = scope;
     if (targetLobby)
-      existingAnnouncement.targetLobby = new mongoose.Types.ObjectId(targetLobby);
+      existingAnnouncement.targetLobby = new mongoose.Types.ObjectId(
+        targetLobby
+      );
 
     // ✅ Save the updated announcement
     const updatedAnnouncement = await existingAnnouncement.save();
@@ -622,7 +618,6 @@ const getDivisionAdminApplications = async (req, res) => {
   }
 };
 
-
 const updateDivisionApprovalStatus = async (req, res) => {
   console.log("🔄 updateDivisionApprovalStatus API called");
 
@@ -631,7 +626,7 @@ const updateDivisionApprovalStatus = async (req, res) => {
     const { status, rejectionNote } = req.body;
     const role = req.user.role;
     const reviewerId = req.user.id;
-    console.log(role)
+    console.log(role);
     if (!role.includes("Division Admin")) {
       return res.status(403).json({ message: "Access denied. Invalid role." });
     }
@@ -645,7 +640,8 @@ const updateDivisionApprovalStatus = async (req, res) => {
     if (form.approvalFlow?.lobbyAdmin?.status !== "approved") {
       return res.status(400).json({
         success: false,
-        message: "Cannot review this form. Lobby Admin has not approved it yet.",
+        message:
+          "Cannot review this form. Lobby Admin has not approved it yet.",
       });
     }
 

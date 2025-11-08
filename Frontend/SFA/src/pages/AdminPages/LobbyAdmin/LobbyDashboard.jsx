@@ -27,6 +27,7 @@ import { Progress } from "@/components/ui/progress";
 // import { AdminSidebar } from "@/components/admin-sidebar"
 import { getApplicationStatusCounts } from "@/services/api/api";
 import { useEffect, useState } from "react";
+import AnnouncementsPreview from "@/components/AnnouncementsPreview";
 
 export default function AdminDashboardPage() {
   // Sample data - in a real app, this would come from your API or database
@@ -340,8 +341,7 @@ export default function AdminDashboardPage() {
               </Button>
             </CardFooter>
           </Card>
-
-          {/* System Alerts */}
+          {/* System Alerts
           <Card>
             <CardHeader>
               <CardTitle>System Alerts</CardTitle>
@@ -379,6 +379,16 @@ export default function AdminDashboardPage() {
                 </Link>
               </Button>
             </CardFooter>
+          </Card> */}
+
+          {/* Announcements Preview */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Announcements</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AnnouncementsPreview limit={3} />
+            </CardContent>
           </Card>
         </div>
 

@@ -30,11 +30,11 @@ const userSchema = mongoose.Schema(
     role: {
       type: [String],
       enum: [
-        "Super Admin",
-        "Railway Admin",
+        "Master Admin",
+        "Zone Admin",
         "Division Admin",
         "Lobby Admin",
-        "Collection Admin",
+        "Collection Coordinator",
         "Collection Member",
         "Member",
       ],
@@ -52,6 +52,17 @@ const userSchema = mongoose.Schema(
     sfaId: {
       type: String,
       unique: true,
+      default: null,
+    },
+    assignedMembers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User", // Members assigned to this coordinator
+      },
+    ],
+    assignedCoordinator: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User", // Coordinator assigned to this member
       default: null,
     },
     refreshToken: {

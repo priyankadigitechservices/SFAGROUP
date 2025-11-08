@@ -40,10 +40,11 @@ axiosInstance.interceptors.response.use(
 );
 
 export const signup = async (data) => {
+  console.log("data", data);
   const response = await axiosInstance.post("auth/register", {
     ...data,
   });
-
+  console.log(response);
   return response.data;
 };
 export const login = async (data) => {
@@ -100,14 +101,13 @@ export const getMyApplications = async (role, params = {}) => {
     const response = await axiosInstance.get(`/${rolePath}/applications`, {
       params, // ✅ this automatically sends ?page=...&limit=...
     });
- 
+
     return response.data;
   } catch (error) {
     console.error("Error fetching applications:", error);
     throw error;
   }
 };
-
 
 export const getAllMembers = async () => {
   const response = await axiosInstance.get("/lobby-admin/all-members");
@@ -125,7 +125,6 @@ export const getApplicationStatusCounts = async () => {
 
 export const getDivisionAllApplications = async (role, params = {}) => {
   try {
-
     // Send page & limit as query params
     const response = await axiosInstance.get(`/division-admin/applications`, {
       params, // ✅ this automatically sends ?page=...&limit=...
@@ -144,12 +143,14 @@ export const getDivisionDashboardStats = async () => {
 };
 
 export const createAnnouncement = async (data) => {
-  const response = await axiosInstance.post("/division-admin/create-announcement", {
-    ...data,
-  });
+  const response = await axiosInstance.post(
+    "/division-admin/create-announcement",
+    {
+      ...data,
+    }
+  );
   return response.data;
 };
-
 
 // ✅ Delete announcement
 export const deleteAnnouncement = async (announcementId) => {
@@ -159,4 +160,51 @@ export const deleteAnnouncement = async (announcementId) => {
   return response.data;
 };
 
+// Fetch announcements relevant to the current user for dashboard (limited)
+export const fetchUserAnnouncements = async (limit = 3) => {
+  const response = await axiosInstance.get(
+    `/public/announcements/dashboard?limit=${limit}`
+  );
+  return response.data;
+};
+
+// Fetch all announcements relevant to the current user (paginated)
+export const fetchAllUserAnnouncements = async (page = 1, limit = 20) => {
+  const response = await axiosInstance.get(
+    `/public/announcements?page=${page}&limit=${limit}`
+  );
+  return response.data;
+};
+
+// Fetch single announcement by id (for viewing)
+export const fetchAnnouncementById = async (id) => {
+  const response = await axiosInstance.get(`/public/announcements/${id}`);
+  return response.data;
+};
+
+// Fetch all members with their SFA IDs
+export const fetchMembers = async () => {
+  const response = await axiosInstance.get(
+    "lobby-admin/collection-coordinators/members"
+  );
+  return response.data;
+};
+
+// Assign Collection Admin rights to a member
+export const assignCollectionAdmin = async (memberId) => {
+  const response = await axiosInstance.post(
+    "lobby-admin/collection-coordinators/assign",
+    { memberId }
+  );
+  return response.data;
+};
+
+// Revoke Collection Admin rights from a member
+export const revokeCollectionAdmin = async (memberId) => {
+  const response = await axiosInstance.post(
+    "lobby-admin/collection-coordinators/revoke",
+    { memberId }
+  );
+  return response.data;
+};
 export default axiosInstance;

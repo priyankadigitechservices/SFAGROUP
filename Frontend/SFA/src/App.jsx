@@ -57,7 +57,17 @@ import DivisionAnnouncementsPage from "./pages/AdminPages/DivisionAdmin/Announce
 import CollectionAdminDashboard from "./pages/AdminPages/CollectionAdmin/CollectionAdminDashboard";
 import CollectionDashboardLayout from "./layouts/CollectionAdminLayout";
 import ViewAnnouncementPage from "./pages/AdminPages/DivisionAdmin/Announcement/ViewAnnouncementPage";
+import AllAnnouncements from "./pages/Announcements/AllAnnouncements";
 import DivisionalApplicationsPage from "./pages/AdminPages/DivisionAdmin/applications/page";
+import AssignCollectionCoordinator from "./pages/AdminPages/LobbyAdmin/AssignCollectionCoordinator/page";
+import AssignCollectionCoordinatorToMember from "./pages/AdminPages/LobbyAdmin/AssignCollectionCoordinatorToMember/page";
+import ViewCommonAnnouncementPage from "./pages/ViewCommonAnnouncementPage";
+import MasterAdminLayout from "./layouts/MasterAdminLayout";
+import MasterDashboard from "./pages/AdminPages/MasterAdmin/dashboard";
+import ManageZones from "./pages/AdminPages/MasterAdmin/ManageZones";
+import ManageLobbies from "./pages/AdminPages/MasterAdmin/ManageLobbies";
+import ManageDivisions from "./pages/AdminPages/MasterAdmin/ManageDivisions";
+import ResetPasswordForm from "./pages/ResetPasswordForm";
 
 export default function App() {
   return (
@@ -68,6 +78,7 @@ export default function App() {
         <Route path="register" element={<Register />} />
         <Route path="about" element={<About />} />
         <Route path="forgot-password" element={<ForgotPasswordForm />} />
+        <Route path="/reset-password" element={<ResetPasswordForm />} />
         <Route path="unauthorized" element={<Unauthorized />} />
         <Route path="success" element={<RegistrationSuccess />} />
         <Route path="terms&conditions" element={<TermsAndConditions />} />
@@ -85,6 +96,7 @@ export default function App() {
           <Route path="sfa/form" element={<MainFormLayout />} />
           <Route element={<SFAProtectedRoute />}>
             <Route path="my-applications" element={<MyApplication />} />
+            <Route path="all-announcements" element={<AllAnnouncements />} />
             <Route path="history" element={<HistoryPage />} />
             <Route path="payments" element={<PaymentPage />} />
             <Route path="stripe" element={<StripePayment />} />
@@ -123,7 +135,31 @@ export default function App() {
           <Route path="members/add" element={<AddMemberPage />} />
           <Route path="verifications" element={<VerificationsPage />} />
           <Route path="reports" element={<ReportsPage />} />
+          <Route
+            path="assign-collection-coordinator"
+            element={<AssignCollectionCoordinator />}
+          />
+          <Route
+            path="assign-member-to-collection-coordinator"
+            element={<AssignCollectionCoordinatorToMember />}
+          />
+          <Route path="all-announcements" element={<AllAnnouncements />} />
         </Route>
+      </Route>
+
+      {/* Announcements for authenticated users (members and admins) */}
+      <Route
+        element={
+          <RequireRole
+            allowedRoles={["Member", "Lobby Admin", "Division Admin"]}
+          />
+        }
+      >
+        {/* common route */}
+        <Route
+          path="/announcements/:id"
+          element={<ViewCommonAnnouncementPage />}
+        />
       </Route>
 
       {/* Division Admin Dashboard */}
@@ -133,7 +169,10 @@ export default function App() {
           <Route path="lobbies" element={<LobbiesPage />} />
           <Route path="myprofile" element={<ProfileContent />} />
           <Route path="applications" element={<DivisionalApplicationsPage />} />
-          <Route path="applications/application/:id" element={<FormDetails />} />
+          <Route
+            path="applications/application/:id"
+            element={<FormDetails />}
+          />
           <Route
             path="applications/pending"
             element={<PendingApplicationsPage />}
@@ -169,10 +208,21 @@ export default function App() {
           <Route path="dashboard" element={<ZoneDashboard />} />
         </Route>
       </Route>
+
       {/* Collection Admin Dashboard */}
       <Route element={<RequireRole allowedRoles={["Collection Admin"]} />}>
         <Route path="/collection-admin" element={<CollectionDashboardLayout />}>
           <Route path="dashboard" element={<CollectionAdminDashboard />} />
+        </Route>
+      </Route>
+
+      {/* Master Admin Dashboard */}
+      <Route element={<RequireRole allowedRoles={["Master Admin"]} />}>
+        <Route path="/master-admin" element={<MasterAdminLayout />}>
+          <Route path="dashboard" element={<MasterDashboard />} />
+          <Route path="manage-zones" element={<ManageZones />} />
+          <Route path="manage-lobbies" element={<ManageLobbies />} />
+          <Route path="manage-divisions" element={<ManageDivisions />} />
         </Route>
       </Route>
     </Routes>

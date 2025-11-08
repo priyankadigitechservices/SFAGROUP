@@ -33,8 +33,10 @@ import {
 } from "@/components/ui/select";
 
 import { useState, useEffect } from "react";
+import axiosInstance from "@/services/api/api";
+import { useQuery } from "@tanstack/react-query";
 import { getYearOptions } from "@/utils/dateUtils";
-import { railways, designations } from "@/constants/railway";
+import { designations } from "@/constants/railway";
 import { MONTHS } from "@/utils/dateUtils";
 import { useAuth } from "../hook/authHook";
 
@@ -71,7 +73,42 @@ export default function Register() {
   const selectedZone = watch("zone");
   const selectedDivision = watch("division");
 
+  // ---------- Fetch Zones / Divisions / Lobbies from API ----------
+  const fetchZones = async () => {
+    const res = await axiosInstance.get("/auth/zones");
+    return res.data;
+  };
+
+  const fetchDivisions = async (zoneId) => {
+    const res = await axiosInstance.get(`/auth/divisions/${zoneId}`);
+    return res.data;
+  };
+
+  const fetchLobbies = async (divisionId) => {
+    const res = await axiosInstance.get(`/auth/lobbies/${divisionId}`);
+    return res.data;
+  };
+
+  const {
+    data: zones = [],
+    isLoading: zonesLoading,
+    isError: zonesError,
+  } = useQuery({ queryKey: ["zones"], queryFn: fetchZones });
+
+  const { data: divisions = [], isLoading: divisionsLoading } = useQuery({
+    queryKey: ["divisions", selectedZone],
+    queryFn: () => fetchDivisions(selectedZone),
+    enabled: !!selectedZone,
+  });
+
+  const { data: lobbies = [], isLoading: lobbiesLoading } = useQuery({
+    queryKey: ["lobbies", selectedDivision],
+    queryFn: () => fetchLobbies(selectedDivision),
+    enabled: !!selectedDivision,
+  });
+
   const onSubmit = (data) => {
+    console.log(data);
     signupMutation.mutate(data);
     reset({
       Name: "",
@@ -320,8 +357,7 @@ export default function Register() {
             )}
           </div>
 
-          {/* Railway Zone */}
-
+          {/* Railway Zone (fetched) */}
           <Controller
             name="zone"
             control={control}
@@ -331,12 +367,26 @@ export default function Register() {
                 <Label>Railway Zone</Label>
                 <Select onValueChange={field.onChange} value={field.value}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select Zone" />
+                    <SelectValue
+                      placeholder={
+                        zonesLoading ? "Loading zones..." : "Select Zone"
+                      }
+                    />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.keys(railways).map((zone) => (
-                      <SelectItem key={zone} value={zone}>
-                        {zone}
+                    {zonesLoading && (
+                      <SelectItem value="__loading_zones" disabled>
+                        Loading...
+                      </SelectItem>
+                    )}
+                    {zonesError && (
+                      <SelectItem value="__failed_zones" disabled>
+                        Failed to load
+                      </SelectItem>
+                    )}
+                    {zones.map((zone) => (
+                      <SelectItem key={zone._id} value={zone._id}>
+                        {zone.name} {zone.code ? `(${zone.code})` : ""}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -348,7 +398,7 @@ export default function Register() {
             )}
           />
 
-          {/* Division */}
+          {/* Division (fetched by zone) */}
           <Controller
             name="division"
             control={control}
@@ -359,16 +409,35 @@ export default function Register() {
                 <Select
                   onValueChange={field.onChange}
                   value={field.value}
-                  disabled={!selectedZone}
+                  disabled={!selectedZone || divisionsLoading}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select Division" />
+                    <SelectValue
+                      placeholder={
+                        !selectedZone
+                          ? "Select zone first"
+                          : divisionsLoading
+                          ? "Loading divisions..."
+                          : "Select Division"
+                      }
+                    />
                   </SelectTrigger>
                   <SelectContent>
+                    {!selectedZone && (
+                      <SelectItem value="__select_zone_first" disabled>
+                        Select a zone first
+                      </SelectItem>
+                    )}
+                    {selectedZone && divisionsLoading && (
+                      <SelectItem value="__loading_divisions" disabled>
+                        Loading...
+                      </SelectItem>
+                    )}
                     {selectedZone &&
-                      Object.keys(railways[selectedZone]).map((division) => (
-                        <SelectItem key={division} value={division}>
-                          {division}
+                      divisions.map((division) => (
+                        <SelectItem key={division._id} value={division._id}>
+                          {division.name}{" "}
+                          {division.code ? `(${division.code})` : ""}
                         </SelectItem>
                       ))}
                   </SelectContent>
@@ -382,8 +451,7 @@ export default function Register() {
             )}
           />
 
-          {/* Lobby */}
-
+          {/* Lobby (fetched by division) */}
           <Controller
             name="lobby"
             control={control}
@@ -394,17 +462,34 @@ export default function Register() {
                 <Select
                   onValueChange={field.onChange}
                   value={field.value}
-                  disabled={!selectedDivision}
+                  disabled={!selectedDivision || lobbiesLoading}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select Lobby" />
+                    <SelectValue
+                      placeholder={
+                        !selectedDivision
+                          ? "Select division first"
+                          : lobbiesLoading
+                          ? "Loading lobbies..."
+                          : "Select Lobby"
+                      }
+                    />
                   </SelectTrigger>
                   <SelectContent>
-                    {selectedZone &&
-                      selectedDivision &&
-                      railways[selectedZone][selectedDivision].map((lobby) => (
-                        <SelectItem key={lobby} value={lobby}>
-                          {lobby}
+                    {!selectedDivision && (
+                      <SelectItem value="__select_division_first" disabled>
+                        Select a division first
+                      </SelectItem>
+                    )}
+                    {selectedDivision && lobbiesLoading && (
+                      <SelectItem value="__loading_lobbies" disabled>
+                        Loading...
+                      </SelectItem>
+                    )}
+                    {selectedDivision &&
+                      lobbies.map((lobby) => (
+                        <SelectItem key={lobby._id} value={lobby._id}>
+                          {lobby.name} {lobby.code ? `(${lobby.code})` : ""}
                         </SelectItem>
                       ))}
                   </SelectContent>

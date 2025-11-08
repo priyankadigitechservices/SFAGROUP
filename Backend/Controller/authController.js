@@ -16,11 +16,11 @@ require("dotenv").config();
 
 // Helper to validate roles
 const validRoles = [
-  "Super Admin",
+  "Master Admin",
   "Railway Admin",
   "Division Admin",
   "Lobby Admin",
-  "Collection Member",
+  "Collection Coordinator",
   "Member",
 ];
 
@@ -53,14 +53,6 @@ const login = async (req, res, next) => {
     if (!validPassword) {
       return next(new ValidationError("Email or password did not match", 401));
     }
-    // const lobby = await Lobby.findById(existingUser.lobby);
-    // const division = await Division.findById(existingUser.division);
-    // const railway_zone = await Zone.findById(existingUser.railway_zone);
-    // existingUser.lobby = lobby ? lobby.name : null;
-    // existingUser.division = division ? division.name : null;
-    // existingUser.railway_zone = railway_zone ? railway_zone.name : null;
-    // console.log(existingUser)
-    // Check if selectedRole is one of the user's roles
     if (selectedRole && !existingUser.role.includes(selectedRole)) {
       return next(
         new ValidationError("User does not have the selected role", 403)

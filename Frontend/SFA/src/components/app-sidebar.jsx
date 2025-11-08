@@ -35,6 +35,7 @@ export function AppSidebar() {
   const isDivisionHead = pathname.includes("/division-admin");
   const isLobbyAdmin = pathname.includes("/lobby-admin");
   const isCollectionMember = pathname.includes("/collection-admin");
+  const isMasterAdmin = pathname.includes("/master-admin");
 
   let navItems = [];
   if (isAdmin) {
@@ -186,6 +187,11 @@ export function AppSidebar() {
         icon: Bell,
       },
       {
+        title: "ALL Announcements",
+        href: "/lobby-admin/all-announcements",
+        icon: Bell,
+      },
+      {
         title: "Reports",
         href: "/lobby-admin/reports",
         icon: BarChart3,
@@ -194,11 +200,12 @@ export function AppSidebar() {
         title: "Assign Collection Coordinator Role",
         href: "/lobby-admin/assign-collection-coordinator",
         icon: Users,
-      },{
+      },
+      {
         title: "Assign Member to Collection Coordinator",
         href: "/lobby-admin/assign-member-to-collection-coordinator",
-        icon: Users,      
-      }
+        icon: Users,
+      },
     ];
   } else if (isCollectionMember) {
     navItems = [
@@ -218,6 +225,11 @@ export function AppSidebar() {
         icon: Users,
       },
       {
+        title: "ALL Announcements",
+        href: "/collection-admin/all-announcements",
+        icon: Bell,
+      },
+      {
         title: "Payment Records",
         href: "/collection-admin/payments",
         icon: BadgeIndianRupee,
@@ -226,6 +238,34 @@ export function AppSidebar() {
         title: "Assign Collection Member",
         href: "/collection-admin/assign-member",
         icon: Users,
+      },
+    ];
+  } else if (isMasterAdmin) {
+    navItems = [
+      {
+        title: "Dashboard",
+        href: "/master-admin/dashboard",
+        icon: LayoutDashboard,
+      },
+      {
+        title: "Manage Zones",
+        href: "/master-admin/manage-zones",
+        icon: FileText,
+      },
+      {
+        title: "Manage Lobbies",
+        href: "/master-admin/manage-lobbies",
+        icon: Users,
+      },
+      {
+        title: "Manage Divisions",
+        href: "/master-admin/manage-divisions",
+        icon: Bell,
+      },
+      {
+        title: "Payment Records",
+        href: "/master-admin/payments",
+        icon: BadgeIndianRupee,
       },
     ];
   } else {
@@ -239,6 +279,11 @@ export function AppSidebar() {
         title: "My Applications",
         href: "/dashboard/my-applications",
         icon: FileText,
+      },
+      {
+        title: "All Announcements",
+        href: "/dashboard/all-announcements",
+        icon: Bell,
       },
       {
         title: "History",

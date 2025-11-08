@@ -1,14 +1,14 @@
 const mongoose = require("mongoose");
 
 const ROLES = [
-  "Super Admin",
+  "Master Admin",
   "Zone Admin",
   "Division Admin",
   "Lobby Admin",
   "Member",
 ];
 const CREATE_ROLES = [
-  "Super Admin",
+  "Master Admin",
   "Zone Admin",
   "Division Admin",
   "Lobby Admin",

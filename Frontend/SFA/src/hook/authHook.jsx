@@ -3,14 +3,11 @@ import { logoutApi, login, signup } from "@/services/api/api";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { getUser } from "@/services/api/api";
 import {loginSuccess, logout} from "../redux/slice/authSlice";
-// import { useSelector } from "react-redux";
-export const useAuth = () => {
+
+const useAuth = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  // const { role } = useSelector((state) => state.user);
-
   const logoutMutation = useMutation({
     mutationFn: logoutApi,
     onSuccess: () => {
@@ -35,7 +32,7 @@ export const useAuth = () => {
       // Redirect based on selected role
       switch (currentRole) {
         case "Member":
-          navigate("/dashboard");
+          navigate("/member/dashboard");
           break;
         case "Lobby Admin":
           navigate("/lobby-admin/dashboard");
@@ -88,3 +85,6 @@ export const useAuth = () => {
 
   return { logoutMutation, loginMutation, signupMutation };
 };
+
+
+export default useAuth;

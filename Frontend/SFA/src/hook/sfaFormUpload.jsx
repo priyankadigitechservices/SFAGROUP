@@ -2,37 +2,32 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import { upload } from "@/services/api/api";
-import { useUser } from "./getUser";
+import  useUser  from "./getUser";
 
-export const useSfaFormUpload = () => {
+const useSfaFormUpload = () => {
   const navigate = useNavigate();
-  const { userProfileMutation } = useUser();
+  const { refetch: refetchUser } = useUser(); // ✅ use refetch
 
   const uploadMutation = useMutation({
     mutationFn: upload,
-    onSuccess: (data) => {
+    onSuccess: async () => {
       toast.success("Application submitted successfully!");
 
-      // ⏳ Refresh profile, THEN navigate
-      userProfileMutation.mutate(undefined, {
-        onSuccess: () => {
-          navigate("/dashboard/sfa/success/page");
-        },
-        onError: (error) => {
-          console.warn("⚠️ Failed to refresh user profile", error);
-          toast.warn("Profile not updated. Please refresh manually.");
-          navigate("/dashboard/sfa/success/page"); // fallback
-        },
-      });
+      try {
+        await refetchUser(); // ✅ refresh user profile after upload
+        navigate("/dashboard/sfa/success/page");
+      } catch (error) {
+        console.warn("⚠️ Failed to refresh user profile", error);
+        toast.warn("Profile not updated. Please refresh manually.");
+        navigate("/dashboard/sfa/success/page"); // fallback
+      }
     },
     onError: (error) => {
       console.error("❌ Upload error", error);
       if (!error.response) {
         toast.error("Server is unreachable. Please try again later.");
       } else if (error.request?.status === 401) {
-        toast.error(
-          error.request.statusText || "Application submission failed"
-        );
+        toast.error(error.request.statusText || "Unauthorized request");
       } else {
         toast.error("Application submission failed.");
       }
@@ -41,3 +36,5 @@ export const useSfaFormUpload = () => {
 
   return { uploadMutation };
 };
+
+export default useSfaFormUpload;

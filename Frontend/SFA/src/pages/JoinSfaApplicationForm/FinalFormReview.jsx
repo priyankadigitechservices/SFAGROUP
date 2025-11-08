@@ -3,16 +3,20 @@ import { useFormContext } from "react-hook-form";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useSelector } from "react-redux";
-
+import { getUserProfile } from "@/redux/slice/userProfile";
 function FinalFormReview() {
-  const { user } = useSelector((state) => state.user);
+  const  user  = useSelector(getUserProfile) || {};
   const { watch } = useFormContext();
   const formData = watch();
-  const dob = new Date(user.dob).toLocaleString("en-IN", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+
+  // ✅ handle missing or invalid dob safely
+  const dob = user?.dob
+    ? new Date(user.dob).toLocaleString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "Not provided";
 
   return (
     <>
@@ -33,22 +37,20 @@ function FinalFormReview() {
             <h4 className="font-medium mb-2">Personal Details</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm">
               {[
-                ["Full Name", user?.name],
-                ["Father's Name", formData.fatherName],
-                ["PF Number", formData.pfNumber],
-                ["HRMS ID", formData.hrmsId],
-                ["CMS ID", formData.cmsId],
+                ["Full Name", user?.name || "—"],
+                ["Father's Name", formData?.fatherName || "—"],
+                ["PF Number", formData?.pfNumber || "—"],
+                ["HRMS ID", formData?.hrmsId || "—"],
+                ["CMS ID", formData?.cmsId || "—"],
                 ["Date of Birth", dob],
-                ["Contact Number", user.phone],
+                ["Contact Number", user?.phone || "—"],
                 [
                   "WhatsApp Number",
-                  formData.whatsappNumber || "Same as contact number",
+                  formData?.whatsappNumber || user?.phone || "—",
                 ],
-
-                
-                ["Email", user?.email],
-                ["Designation", user?.designation],
-                ["Blood Group", formData.bloodGroup],
+                ["Email", user?.email || "—"],
+                ["Designation", user?.designation || "—"],
+                ["Blood Group", formData?.bloodGroup || "—"],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between">
                   <span className="text-gray-500">{label}:</span>
@@ -65,15 +67,15 @@ function FinalFormReview() {
               {[
                 [
                   "Passport Size Photo",
-                  formData.passportPhoto?.name || "Not uploaded",
+                  formData?.passportPhoto?.name || "Not uploaded",
                 ],
                 [
                   "HRMS Screenshot",
-                  formData.hrmsScreenshot?.name || "Not uploaded",
+                  formData?.hrmsScreenshot?.name || "Not uploaded",
                 ],
                 [
                   "ChalakDal Screenshot",
-                  formData.chalakDalScreenshot?.name || "Not uploaded",
+                  formData?.chalakDalScreenshot?.name || "Not uploaded",
                 ],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between">
@@ -88,7 +90,7 @@ function FinalFormReview() {
           <div>
             <h4 className="font-medium mb-2">Nominee Details</h4>
             <div className="space-y-2">
-              {(formData.nominees || []).map((nominee, index) => (
+              {(formData?.nominees || []).map((nominee, index) => (
                 <div
                   key={nominee.id || index}
                   className="border rounded-md p-3"
@@ -97,16 +99,18 @@ function FinalFormReview() {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1 text-sm mt-1">
                     <div className="flex justify-between">
                       <span className="text-gray-500">Name:</span>
-                      <span className="font-medium">{nominee.name}</span>
+                      <span className="font-medium">{nominee?.name || "—"}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Relation:</span>
-                      <span className="font-medium">{nominee.relation}</span>
+                      <span className="font-medium">
+                        {nominee?.relation || "—"}
+                      </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Share:</span>
                       <span className="font-medium">
-                        {nominee.sharePercentage}%
+                        {nominee?.sharePercentage || 0}%
                       </span>
                     </div>
                   </div>

@@ -14,7 +14,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 import { useForm } from "react-hook-form";
-import { useAuth } from "../hook/authHook";
+import  useAuth  from "../hook/authHook";
 
 export default function LoginForm() {
   const { loginMutation } = useAuth();

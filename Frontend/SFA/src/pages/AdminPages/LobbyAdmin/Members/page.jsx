@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useLobbyAdminHook } from "@/hook/lobbyAdminHook";
+import  useLobbyAdminHook  from "@/hook/lobbyAdminHook";
 import { useEffect } from "react";
 export default function MembersPage() {
   const { getAllMembersMutation } = useLobbyAdminHook("getAllMembers");

@@ -30,7 +30,7 @@ const breadcrumbMap = {
 export default function DashboardLayout() {
   const dispatch = useDispatch();
   const location = useLocation();
-
+  console.log("dashboard Layout")
   const { data: user, isLoading, error } = useQuery({
     queryKey: ["userProfile"],
     queryFn: async () => {

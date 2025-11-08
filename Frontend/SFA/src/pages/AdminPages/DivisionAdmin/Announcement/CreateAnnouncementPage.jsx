@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAnnouncement } from "@/hook/announcementHook";
+import  useAnnouncement  from "@/hook/announcementHook";
 import { useState } from "react";
 import axiosInstance from "@/services/api/api";
 import { useSelector } from "react-redux";

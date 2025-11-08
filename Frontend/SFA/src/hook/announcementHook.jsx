@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createAnnouncement } from "../services/api/api";
 
-export const useAnnouncement = () => {
+const useAnnouncement = () => {
   const queryClient = useQueryClient();
   const createAnnouncementMutation = useMutation({
     mutationFn: createAnnouncement,
@@ -18,3 +18,5 @@ export const useAnnouncement = () => {
   });
   return { createAnnouncementMutation };
 };
+
+export default useAnnouncement;

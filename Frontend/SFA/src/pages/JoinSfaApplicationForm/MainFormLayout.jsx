@@ -9,10 +9,11 @@ import { Check, ChevronRight, Loader2 } from "lucide-react";
 import FormStep2 from "./FormStep2";
 import FormStep3 from "./FormStep3";
 import FinalFormReview from "./FinalFormReview";
-import { useSfaFormUpload } from "@/hook/sfaFormUpload";
+import useSfaFormUpload  from "@/hook/sfaFormUpload";
+import { getUserProfile } from "@/redux/slice/userProfile";
 
 function MainFormLayout() {
-  const  user  = useSelector((state) => state.user.data);
+  const  user  = useSelector(getUserProfile) || {};
   const [currentStep, setCurrentStep] = useState(1);
   const { uploadMutation } = useSfaFormUpload();
 

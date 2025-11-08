@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { getAllMembers as getAllMembersApi } from "@/services/api/api";
 
-export const useLobbyAdminHook = () => {
+const useLobbyAdminHook = () => {
   // Custom hook logic here
   const getAllMembersMutation = useMutation({
     mutationFn: getAllMembersApi,
@@ -15,3 +15,5 @@ export const useLobbyAdminHook = () => {
   });
   return { getAllMembersMutation };
 };
+
+export default useLobbyAdminHook;

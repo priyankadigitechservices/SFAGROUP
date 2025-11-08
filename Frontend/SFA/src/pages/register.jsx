@@ -38,7 +38,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getYearOptions } from "@/utils/dateUtils";
 import { designations } from "@/constants/railway";
 import { MONTHS } from "@/utils/dateUtils";
-import { useAuth } from "../hook/authHook";
+import  useAuth  from "../hook/authHook";
 
 export default function Register() {
   const { signupMutation } = useAuth();

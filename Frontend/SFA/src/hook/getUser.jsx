@@ -4,7 +4,7 @@ import { useDispatch } from "react-redux";
 // import { setUser } from "../redux/slice/userSlice";
 import { setUserProfile } from "@/redux/slice/userProfile";
 
-export const useUser = () => {
+const useUser = () => {
   const dispatch = useDispatch();
   const query = useQuery({
     queryKey: ["user"],
@@ -23,3 +23,5 @@ export const useUser = () => {
 
   return query; // contains { data, isLoading, error, refetch, etc. }
 };
+
+export default useUser;

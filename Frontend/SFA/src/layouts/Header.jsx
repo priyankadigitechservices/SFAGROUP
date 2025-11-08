@@ -14,8 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
 import { useSelector } from "react-redux";
-import { useAuth } from "../hook/authHook";
-import { Outlet } from "react-router-dom";
+import useAuth  from "../hook/authHook";
 
 export function Header({ userName }) {
   const user  = useSelector((state) => state.user.data);

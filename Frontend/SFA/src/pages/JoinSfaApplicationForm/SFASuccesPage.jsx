@@ -8,23 +8,13 @@ import {
 } from "@/components/ui/card";
 import { CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Link, useLocation } from "react-router-dom";
-import { Navigate } from "react-router-dom";
-import { useUser } from "@/hook/getUser";
-import { useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { getUserProfile } from "@/redux/slice/userProfile";
+
 export default function SFASuccessPage() {
-  // const { userProfileMutation } = useUser();
-  const { user } = useSelector((state) => state.user);
-  // const location = useLocation();
-  // useEffect(() => {
-  //   console.log("sfa success page");
-  //   userProfileMutation.mutate();
-  // }, []);
-  
-  // if (!location.state?.submitted) {
-  //   return <Navigate to="/dashboard" replace />; // redirect to home/login if not submitted
-  // } 
+  const user = useSelector(getUserProfile) || {};
+
   return (
     <div className="max-w-2xl mx-auto py-8">
       <Card className="w-full shadow-lg">
@@ -64,7 +54,7 @@ export default function SFASuccessPage() {
             <Link to="/dashboard">Go to Dashboard</Link>
           </Button>
           <Button variant="outline" className="w-full" asChild>
-            <Link to="#">View My Applications</Link>
+            <Link to="/dashboard/my-applications">View My Applications</Link>
           </Button>
         </CardFooter>
       </Card>

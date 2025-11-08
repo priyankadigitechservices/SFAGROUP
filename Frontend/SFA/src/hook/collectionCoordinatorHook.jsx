@@ -1,9 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchMembers, assignCollectionAdmin, revokeCollectionAdmin } from "@/services/api/api";
 import { toast } from "react-toastify";
-import { data } from "react-router-dom";
 
-export const useCollectionCoordinator = () => {
+const useCollectionCoordinator = () => {
   const queryClient = useQueryClient();
 
   const { data: members, isLoading: isMembersLoading, isError: isMembersError } = useQuery({
@@ -40,3 +39,5 @@ export const useCollectionCoordinator = () => {
     revokeMutation,
   };
 };
+
+export default useCollectionCoordinator

@@ -2,7 +2,7 @@ const { sendEmail } = require("../utils/sendEmail");
 const express = require("express");
 const bcrypt = require("bcrypt");
 const Otp = require("../Models/otpSchema");
-const {User} = require("../Models/userSchema");
+const { User } = require("../Models/userSchema");
 const { otpRequestLimiter } = require("../Middleware/rateLimiter");
 
 const otpRouter = express.Router();
@@ -26,13 +26,33 @@ otpRouter.post("/send-reset-otp", otpRequestLimiter, async (req, res) => {
     // Save new OTP
     await Otp.create({ email, otp: hashedOtp, expiresAt });
 
+    // Ensure SMTP is configured
+    if (!process.env.SMTP_EMAIL || !process.env.SMTP_PASSWORD) {
+      console.error("SMTP not configured: SMTP_EMAIL or SMTP_PASSWORD missing");
+      return res
+        .status(500)
+        .json({ message: "Email sending is not configured on server" });
+    }
+
     // Send via email
     const subject = "Password Reset OTP - SFA";
     const text = `Your OTP for resetting your password is: ${otp}. It will expire in 5 minutes.`;
 
-    await sendEmail(email, subject, text);
-
-    res.json({ message: "OTP sent successfully" });
+    try {
+      await sendEmail(email, subject, text);
+      return res.json({ message: "OTP sent successfully" });
+    } catch (emailErr) {
+      // Log detailed error server-side for debugging
+      console.error("Failed to send OTP email:", emailErr);
+      // In non-production environments return the detailed error to help debugging.
+      if (process.env.NODE_ENV !== "production") {
+        return res
+          .status(500)
+          .json({ message: "Failed to send OTP", error: emailErr.message });
+      }
+      // In production return a generic message but keep the server log.
+      return res.status(500).json({ message: "Failed to send OTP" });
+    }
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Failed to send OTP" });

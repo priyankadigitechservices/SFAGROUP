@@ -84,7 +84,7 @@ export default function LoginForm() {
                   -- Select your role --
                 </option>
                 <option value="Member">Member</option>
-                <option value="Lobby Admin">Lobby Admin</option>
+                <option value="HQ Admin">HQ Admin</option>
                 <option value="Division Admin">Division Admin</option>
                 <option value="Zone Admin">Zone Admin</option>
                 <option value="Collection Admin">Collection Admin</option>
@@ -96,17 +96,17 @@ export default function LoginForm() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="email">Username or Email</Label>
+              <Label htmlFor="email">SFA ID or Email</Label>
               <Input
-                type="email"
+                type="text"
                 id="email"
-                {...register("email", {
+                {...register("sfaId", {
                   required: "Email is required",
-                  pattern: {
-                    value:
-                      /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
-                    message: "Invalid email address",
-                  },
+                  // pattern: {
+                  //   value:
+                  //     /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
+                  //   message: "Invalid email address",
+                  // },
                 })}
                 placeholder="Enter your email"
               />

@@ -30,23 +30,23 @@ import { toast } from "react-toastify";
 import axiosInstance from "@/services/api/api";
 import { DialogDescription } from "@radix-ui/react-dialog";
 
-export default function ManageLobbies() {
+export default function Managehqs() {
   const queryClient = useQueryClient();
 
   const [searchTerm, setSearchTerm] = useState("");
 
-  const [newLobby, setNewLobby] = useState("");
+  const [newHQ, setNewLHQ] = useState("");
   const [newCode, setNewCode] = useState("");
   const [selectedDivision, setSelectedDivision] = useState("");
   const [editOpen, setEditOpen] = useState(false);
-  const [editLobby, setEditLobby] = useState(null);
+  const [editHQ, setEditHQ] = useState(null);
 
-  // 🔹 Fetch Lobbies
-  const { data: lobbies = [], isLoading } = useQuery({
-    queryKey: ["lobbies"],
+  // 🔹 Fetch hqs
+  const { data: hqs = [], isLoading } = useQuery({
+    queryKey: ["hqs"],
     queryFn: async () => {
-      const res = await axiosInstance.get("/master-admin/get-lobbies");
-      return res.data.lobbies;
+      const res = await axiosInstance.get("/master-admin/get-hqs");
+      return res.data.Hqs;
     },
   });
 
@@ -59,65 +59,65 @@ export default function ManageLobbies() {
     },
   });
 
-  // 🔹 Add Lobby
-  const addLobby = useMutation({
+  // 🔹 Add HQ
+  const addHQ = useMutation({
     mutationFn: async () =>
-      await axiosInstance.post("/master-admin/create-lobby", {
-        name: newLobby,
+      await axiosInstance.post("/master-admin/create-hq", {
+        name: newHQ,
         code: newCode,
         divisionId: selectedDivision,
       }),
     onSuccess: () => {
-      toast.success("Lobby added successfully");
-      setNewLobby("");
+      toast.success("HQ added successfully");
+      setNewLHQ("");
       setNewCode("");
       setSelectedDivision("");
-      queryClient.invalidateQueries(["lobbies"]);
+      queryClient.invalidateQueries(["hqs"]);
     },
-    onError: () => toast.error("Failed to add lobby"),
+    onError: () => toast.error("Failed to add HQ"),
   });
 
-  // 🔹 Update (Edit) Lobby
-  const editLobbyMutation = useMutation({
+  // 🔹 Update (Edit) HQ
+  const editHQMutation = useMutation({
     mutationFn: async () =>
-      await axiosInstance.put(`/master-admin/update-lobby/${editLobby._id}`, {
-        name: editLobby.name,
-        code: editLobby.code,
-        divisionId: editLobby.division?._id || editLobby.division,
+      await axiosInstance.put(`/master-admin/update-hq/${editHQ._id}`, {
+        name: editHQ.name,
+        code: editHQ.code,
+        divisionId: editHQ.division?._id || editHQ.division,
       }),
     onSuccess: () => {
-      toast.success("Lobby updated successfully");
+      toast.success("HQ updated successfully");
       setEditOpen(false);
-      setEditLobby(null);
-      queryClient.invalidateQueries(["lobbies"]);
+      setEditHQ(null);
+      queryClient.invalidateQueries(["hqs"]);
     },
-    onError: () => toast.error("Failed to update lobby"),
+    onError: () => toast.error("Failed to update HQ"),
   });
 
   // 🔹 Toggle Active/Inactive
   const toggleActive = useMutation({
     mutationFn: async ({ id, isActive }) =>
-      await axiosInstance.patch(`/master-admin/update-lobby/${id}/status`, {
+      await axiosInstance.patch(`/master-admin/update-hq/${id}/status`, {
         isActive: !isActive,
       }),
     onSuccess: () => {
-      toast.success("Lobby status updated");
-      queryClient.invalidateQueries(["lobbies"]);
+      toast.success("HQ status updated");
+      queryClient.invalidateQueries(["hqs"]);
     },
     onError: () => toast.error("Failed to update status"),
   });
 
-  // 🔹 Delete Lobby
-  const deleteLobby = useMutation({
+  // 🔹 Delete HQ
+  const deleteHQ = useMutation({
     mutationFn: async (id) =>
-      await axiosInstance.delete(`/master-admin/delete-lobby/${id}`),
+      await axiosInstance.delete(`/master-admin/delete-hq/${id}`),
     onSuccess: () => {
-      toast.success("Lobby deleted");
-      queryClient.invalidateQueries(["lobbies"]);
+      toast.success("HQ deleted");
+      queryClient.invalidateQueries(["hqs"]);
     },
-    onError: () => toast.error("Failed to delete lobby"),
+    onError: () => toast.error("Failed to delete HQ"),
   });
-  const filteredLobbies = lobbies.filter(
+  const filteredhqs = hqs.filter(
   (l) =>
     l.name?.toLowerCase().includes(searchTerm) ||
     l.code?.toLowerCase().includes(searchTerm) ||
@@ -127,29 +127,29 @@ export default function ManageLobbies() {
   return (
     <Card className="p-6 shadow-lg">
       <CardHeader>
-        <CardTitle>Manage Lobbies</CardTitle>
+        <CardTitle>Manage hqs</CardTitle>
       </CardHeader>
       <CardContent>
 
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold">Lobby List</h3>
+          <h3 className="text-lg font-semibold">HQ List</h3>
           <Input
-            placeholder="Search lobbies..."
+            placeholder="Search hqs..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value.toLowerCase())}
             className="w-[250px]"
           />
         </div>
 
-        {/* Add Lobby Section */}
+        {/* Add HQ Section */}
         <div className="flex flex-wrap gap-2 mb-6">
           <Input
-            placeholder="Enter lobby name..."
-            value={newLobby}
-            onChange={(e) => setNewLobby(e.target.value)}
+            placeholder="Enter HQ name..."
+            value={newHQ}
+            onChange={(e) => setNewLHQ(e.target.value)}
           />
           <Input
-            placeholder="Enter lobby code..."
+            placeholder="Enter HQ code..."
             value={newCode}
             onChange={(e) => setNewCode(e.target.value)}
           />
@@ -166,21 +166,21 @@ export default function ManageLobbies() {
             </SelectContent>
           </Select>
           <Button
-            onClick={() => addLobby.mutate()}
-            disabled={!newLobby || !newCode || !selectedDivision}
+            onClick={() => addHQ.mutate()}
+            disabled={!newHQ || !newCode || !selectedDivision}
           >
-            Add Lobby
+            Add HQ
           </Button>
         </div>
 
-        {/* Lobby Table */}
+        {/* HQ Table */}
         {isLoading ? (
           <p>Loading...</p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Lobby Name</TableHead>
+                <TableHead>HQ Name</TableHead>
                 <TableHead>Code</TableHead>
                 <TableHead>Division</TableHead>
                 <TableHead>Status</TableHead>
@@ -188,7 +188,7 @@ export default function ManageLobbies() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredLobbies.map((l) => (
+              {filteredhqs.map((l) => (
                 <TableRow key={l._id}>
                   <TableCell>{l.name}</TableCell>
                   <TableCell>{l.code || "-"}</TableCell>
@@ -211,7 +211,7 @@ export default function ManageLobbies() {
                       size="sm"
                       variant="secondary"
                       onClick={() => {
-                        setEditLobby(l);
+                        setEditHQ(l);
                         setEditOpen(true);
                       }}
                     >
@@ -220,7 +220,7 @@ export default function ManageLobbies() {
                     <Button
                       size="sm"
                       variant="destructive"
-                      onClick={() => deleteLobby.mutate(l._id)}
+                      onClick={() => deleteHQ.mutate(l._id)}
                     >
                       Delete
                     </Button>
@@ -232,33 +232,33 @@ export default function ManageLobbies() {
         )}
       </CardContent>
 
-      {/* Edit Lobby Dialog */}
+      {/* Edit HQ Dialog */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Lobby</DialogTitle>
-            <DialogDescription>Update the lobby details below.</DialogDescription>
+            <DialogTitle>Edit HQ</DialogTitle>
+            <DialogDescription>Update the HQ details below.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3">
             <Input
-              placeholder="Lobby Name"
-              value={editLobby?.name || ""}
+              placeholder="HQ Name"
+              value={editHQ?.name || ""}
               onChange={(e) =>
-                setEditLobby((prev) => ({ ...prev, name: e.target.value }))
+                setEditHQ((prev) => ({ ...prev, name: e.target.value }))
               }
             />
             <Input
-              placeholder="Lobby Code"
-              value={editLobby?.code || ""}
+              placeholder="HQ Code"
+              value={editHQ?.code || ""}
               onChange={(e) =>
-                setEditLobby((prev) => ({ ...prev, code: e.target.value }))
+                setEditHQ((prev) => ({ ...prev, code: e.target.value }))
               }
             />
             <Select
-              value={editLobby?.division?._id || ""}
+              value={editHQ?.division?._id || ""}
               onValueChange={(value) =>
-                setEditLobby((prev) => ({
+                setEditHQ((prev) => ({
                   ...prev,
                   division: value,
                 }))
@@ -279,10 +279,10 @@ export default function ManageLobbies() {
 
           <DialogFooter>
             <Button
-              onClick={() => editLobbyMutation.mutate()}
-              disabled={!editLobby?.name || !editLobby?.code}
+              onClick={() => editHQMutation.mutate()}
+              disabled={!editHQ?.name || !editHQ?.code}
             >
-              Update Lobby
+              Update HQ
             </Button>
           </DialogFooter>
         </DialogContent>

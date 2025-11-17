@@ -9,12 +9,12 @@ const useUser = () => {
   const query = useQuery({
     queryKey: ["user"],
     queryFn: getUser,
-    staleTime: 0, // ← force it to refetch on every mount
-    cacheTime: 0, // ← also disables background caching
+    staleTime: 60000, // 1 minute
+    cacheTime: 300000, // 5 minutes
     refetchOnMount: true,
     refetchOnWindowFocus: true,
     onSuccess: (data) => {
-      dispatch(setUserProfile(data)); // Save to Redux
+      console.log("useUser dispach on Success ");
     },
     onError: (error) => {
       console.error("Failed to fetch user profile", error);

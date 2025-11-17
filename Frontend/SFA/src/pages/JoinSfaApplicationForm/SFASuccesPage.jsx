@@ -9,30 +9,47 @@ import {
 import { CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { useSelector } from "react-redux";
-import { getUserProfile } from "@/redux/slice/userProfile";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
+import useUser from "@/hook/getUser";
+import axiosInstance from "@/services/api/api";
 
 export default function SFASuccessPage() {
-  const user = useSelector(getUserProfile) || {};
+  const { data: user } = useUser();
+  const {
+    data: sfaDetails,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ["sfaMemberDetails", user?._id],
+    queryFn: async () => {
+      const response = await axiosInstance.get("/sfa-member-details");
+      return response.data?.SFADetails || null;
+    },
+    enabled: !!user,
+  });
+
   const queryClient = useQueryClient();
+  console.log(user);
   React.useEffect(() => {
-    // Invalidate the verifySfaMember query and optimistically mark the user
-    // as having submitted the SFA form so immediate navigation to the
-    // dashboard doesn't redirect back to the form due to a stale response.
-    queryClient.invalidateQueries(["verifySfaMember"]);
+    // Only run cache updates if we have a user available
+    if (!user) return;
+
+    // Merge into existing verifySfaMember cache (if present) and mark success
     try {
-      queryClient.setQueryData(["verifySfaMember"], {
+      queryClient.setQueryData(["verifySfaMember"], (old) => ({
+        ...(old || {}),
         success: true,
         message: "SFA form submitted",
-      });
+      }));
     } catch {
-      // swallow any errors from setting cache
+      // ignore
     }
-    // also refresh the user profile cache so dashboard shows updated data
-    queryClient.invalidateQueries(["userProfile"]);
-  }, [queryClient]);
+    // Invalidate related queries so dependent pages refetch updated data
+    queryClient.invalidateQueries(["verifySfaMember"]);
+    queryClient.invalidateQueries(["user"]);
+    queryClient.invalidateQueries(["sfaMemberDetails", user._id]);
+  }, [queryClient, user]);
 
   return (
     <div className="max-w-2xl mx-auto py-8">
@@ -56,7 +73,12 @@ export default function SFASuccessPage() {
           </p>
           <div className="bg-blue-50 p-4 rounded-md">
             <p className="text-blue-800 font-medium">
-              Application Reference: {user.sfaDetails?.formId}
+              Application Reference:{" "}
+              {isLoading
+                ? "Loading..."
+                : isError
+                ? "something went wrong"
+                : sfaDetails?.formId || "Not available"}
             </p>
             <p className="text-sm text-blue-600 mt-1">
               Please save this reference number for future correspondence

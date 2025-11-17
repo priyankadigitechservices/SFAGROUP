@@ -19,28 +19,30 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import  useAnnouncement  from "@/hook/announcementHook";
-import { useState } from "react";
+import useAnnouncement from "@/hook/announcementHook";
+import { useState, useEffect } from "react";
 import axiosInstance from "@/services/api/api";
 import { useSelector } from "react-redux";
 import { getUserProfile } from "@/redux/slice/userProfile";
 
 export default function CreateAnnouncementPage({ onSuccess, defaultValues }) {
-  const { createAnnouncementMutation } = useAnnouncement();
+  const { createAnnouncementMutation, updateAnnouncementMutation } =
+    useAnnouncement();
+
   const [selectedRoles, setSelectedRoles] = useState(
     defaultValues?.rolesAllowedToView || []
   );
-  const user = useSelector(getUserProfile )
-  // ✅ Fetch lobbies belonging to the current division
+  const user = useSelector(getUserProfile);
+  // ✅ Fetch hq belonging to the current division
   const {
-    data: lobbies,
-    isLoading: lobbiesLoading,
-    isError: lobbiesError,
+    data: hqs,
+    isLoading: hqLoading,
+    isError: hqError,
   } = useQuery({
-    queryKey: ["divisionLobbies"],
+    queryKey: ["divisionHQs"],
     queryFn: async () => {
-      const res = await axiosInstance.get("/division-admin/lobbies");
-      return res.data.lobbies;
+      const res = await axiosInstance.get("/division-admin/hqs");
+      return res.data.hqs;
     },
   });
 
@@ -58,13 +60,19 @@ export default function CreateAnnouncementPage({ onSuccess, defaultValues }) {
       priority: defaultValues?.priority || "Medium",
       scope: defaultValues?.scope || "Global",
       targetDivision: defaultValues?.targetDivision || "Current Division",
-      targetLobby: defaultValues?.targetLobby || "",
-      targetLobbyName: defaultValues?.targetLobbyName || "",
+      targetHQ: defaultValues?.targetHQ || "",
+      targetHQName: defaultValues?.targetHQName || "",
     },
   });
 
   const scope = watch("scope");
 
+  // When editing, ensure targetHQName is set from default values so the form shows the HQ name
+  useEffect(() => {
+    if (defaultValues?.targetHQName) {
+      setValue("targetHQName", defaultValues.targetHQName);
+    }
+  }, [defaultValues, setValue]);
   // ✅ Toggle role selection
   const toggleRole = (role) => {
     setSelectedRoles((prev) =>
@@ -79,9 +87,19 @@ export default function CreateAnnouncementPage({ onSuccess, defaultValues }) {
       rolesAllowedToView: selectedRoles,
     };
 
-    createAnnouncementMutation.mutate(payload, {
-      onSuccess,
-    });
+    const announcementId =
+      defaultValues?.announcementId || defaultValues?._id || defaultValues?.id;
+
+    if (announcementId) {
+      // UPDATE
+      updateAnnouncementMutation.mutate(
+        { id: announcementId, data: payload },
+        { onSuccess }
+      );
+    } else {
+      // CREATE
+      createAnnouncementMutation.mutate(payload, { onSuccess });
+    }
   };
 
   return (
@@ -162,8 +180,8 @@ export default function CreateAnnouncementPage({ onSuccess, defaultValues }) {
                   value={field.value}
                   onValueChange={(v) => {
                     field.onChange(v);
-                    setValue("targetLobby", "");
-                    setValue("targetLobbyName", "");
+                    setValue("targetHQ", "");
+                    setValue("targetHQName", "");
                   }}
                 >
                   <SelectTrigger>
@@ -172,7 +190,7 @@ export default function CreateAnnouncementPage({ onSuccess, defaultValues }) {
                   <SelectContent>
                     <SelectItem value="Global">Global</SelectItem>
                     <SelectItem value="Division">Current Division</SelectItem>
-                    <SelectItem value="Lobby">Lobby</SelectItem>
+                    <SelectItem value="HQ">HQ</SelectItem>
                   </SelectContent>
                 </Select>
               )}
@@ -193,34 +211,34 @@ export default function CreateAnnouncementPage({ onSuccess, defaultValues }) {
             </div>
           )}
 
-          {/* Target Lobby */}
-          {scope === "Lobby" && (
+          {/* Target HQ */}
+          {scope === "HQ" && (
             <div>
-              <label className="block text-sm font-medium">Target Lobby</label>
-              {lobbiesLoading ? (
+              <label className="block text-sm font-medium">Target HQ</label>
+              {hqLoading ? (
                 <Skeleton className="h-10 w-full rounded-md" />
-              ) : lobbiesError ? (
-                <p className="text-red-500 text-sm">Failed to load lobbies</p>
+              ) : hqError ? (
+                <p className="text-red-500 text-sm">Failed to load hq</p>
               ) : (
                 <Controller
-                  name="targetLobby"
+                  name="targetHQ"
                   control={control}
                   render={({ field }) => (
                     <Select
                       value={field.value}
                       onValueChange={(v) => {
                         field.onChange(v);
-                        const lobby = lobbies?.find((l) => l._id === v);
-                        setValue("targetLobbyName", lobby?.name || "");
+                        const selectedHQ = hqs?.find((l) => l._id === v);
+                        setValue("targetHQName", selectedHQ?.name || "");
                       }}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Select Lobby" />
+                        <SelectValue placeholder="Select HQ" />
                       </SelectTrigger>
                       <SelectContent>
-                        {lobbies?.map((lobby) => (
-                          <SelectItem key={lobby._id} value={lobby._id}>
-                            {lobby.name}
+                        {hqs?.map((item) => (
+                          <SelectItem key={item._id} value={item._id}>
+                            {item.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -231,9 +249,9 @@ export default function CreateAnnouncementPage({ onSuccess, defaultValues }) {
             </div>
           )}
 
-          {/* Hidden Lobby Name Field */}
+          {/* Hidden HQ Name Field */}
           <Controller
-            name="targetLobbyName"
+            name="targetHQName"
             control={control}
             render={({ field }) => <input type="hidden" {...field} />}
           />
@@ -244,7 +262,7 @@ export default function CreateAnnouncementPage({ onSuccess, defaultValues }) {
               Roles Allowed To View
             </label>
             <div className="flex flex-wrap gap-2 mt-2">
-              {["Super Admin", "Division Admin", "Lobby Admin", "Member"].map(
+              {["Master Admin", "Division Admin", "HQ Admin", "Member"].map(
                 (role) => (
                   <Badge
                     key={role}
@@ -267,9 +285,15 @@ export default function CreateAnnouncementPage({ onSuccess, defaultValues }) {
             <Button
               type="submit"
               className="bg-blue-600 hover:bg-blue-700"
-              disabled={isSubmitting || createAnnouncementMutation.isPending}
+              disabled={
+                isSubmitting ||
+                createAnnouncementMutation.isPending ||
+                updateAnnouncementMutation.isPending
+              }
             >
-              {isSubmitting || createAnnouncementMutation.isPending ? (
+              {isSubmitting ||
+              createAnnouncementMutation.isPending ||
+              updateAnnouncementMutation.isPending ? (
                 <Skeleton className="h-4 w-20 rounded-md" />
               ) : defaultValues ? (
                 "Update Announcement"

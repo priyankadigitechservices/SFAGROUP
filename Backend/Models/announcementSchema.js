@@ -4,14 +4,14 @@ const ROLES = [
   "Master Admin",
   "Zone Admin",
   "Division Admin",
-  "Lobby Admin",
+  "HQ Admin",
   "Member",
 ];
 const CREATE_ROLES = [
   "Master Admin",
   "Zone Admin",
   "Division Admin",
-  "Lobby Admin",
+  "HQ Admin",
 ];
 
 const announcementSchema = new mongoose.Schema(
@@ -64,7 +64,7 @@ const announcementSchema = new mongoose.Schema(
     },
     targetScope: {
       type: String,
-      enum: ["Global", "Zone", "Division", "Lobby"],
+      enum: ["Global", "Zone", "Division", "HQ"],
       default: "Global",
     },
     targetZone: {
@@ -75,9 +75,9 @@ const announcementSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Division",
     },
-    targetLobby: {
+    targetHQ: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "Lobby",
+      ref: "hq",
     },
   },
   { timestamps: true }

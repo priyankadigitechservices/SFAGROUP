@@ -34,7 +34,7 @@ const useAuth = () => {
         case "Member":
           navigate("/member/dashboard");
           break;
-        case "Lobby Admin":
+        case "HQ Admin":
           navigate("/lobby-admin/dashboard");
           break;
         case "Division Admin":

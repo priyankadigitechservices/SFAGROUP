@@ -37,7 +37,7 @@ function FormStep3() {
   const nominees = watch("nominees") || [];
 
   const totalShare = nominees.reduce(
-    (sum, nominee) => sum + Number(nominee?.sharePercentage || 0),
+    (sum, nominee) => sum + Number(nominee?.percentage || 0),
     0
   );
 
@@ -58,7 +58,7 @@ function FormStep3() {
             variant="outline"
             size="sm"
             onClick={() =>
-              append({ name: "", relation: "", sharePercentage: "" })
+              append({ name: "", relation: "", percentage: "" })
             }
           >
             + Add Nominee
@@ -130,22 +130,22 @@ function FormStep3() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor={`nominees.${index}.sharePercentage`}>
+                <Label htmlFor={`nominees.${index}.percentage`}>
                   % Share <span className="text-red-500">*</span>
                 </Label>
                 <Input
-                  {...register(`nominees.${index}.sharePercentage`, {
+                  {...register(`nominees.${index}.percentage`, {
                     required: "Share is required",
                     min: { value: 1, message: "Minimum 1%" },
                     max: { value: 100, message: "Maximum 100%" },
                   })}
-                  id={`nominees.${index}.sharePercentage`}
+                  id={`nominees.${index}.percentage`}
                   placeholder="Enter share percentage"
                   type="number"
                 />
-                {errors?.nominees?.[index]?.sharePercentage && (
+                {errors?.nominees?.[index]?.percentage && (
                   <p className="text-sm text-red-500">
-                    {errors.nominees[index].sharePercentage.message}
+                    {errors.nominees[index].percentage.message}
                   </p>
                 )}
               </div>

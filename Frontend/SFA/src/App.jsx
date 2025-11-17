@@ -109,7 +109,7 @@ export default function App() {
       </Route>
 
       {/* Lobby Admin Dashboard */}
-      <Route element={<RequireRole allowedRoles={["Lobby Admin"]} />}>
+      <Route element={<RequireRole allowedRoles={["HQ Admin"]} />}>
         <Route path="/lobby-admin" element={<LobbyAdminLayout />}>
           <Route path="dashboard" element={<LobbyDashboard />} />
           <Route path="announcements" element={<AnnouncementsPage />} />
@@ -150,7 +150,7 @@ export default function App() {
       <Route
         element={
           <RequireRole
-            allowedRoles={["Member", "Lobby Admin", "Division Admin"]}
+            allowedRoles={["Member", "HQ Admin", "Division Admin"]}
           />
         }
       >

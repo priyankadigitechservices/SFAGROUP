@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, Calendar, User, Plus, Trash2 } from "lucide-react";
+import { MessageSquare, Calendar, User, Plus, Trash2, CloudCog } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -53,7 +53,7 @@ export default function DivisionAnnouncementsPage() {
       }
     },
   });
-
+  console.log(announcements)
   const handleEdit = (announcement) => setEditAnn(announcement);
 
   // ✅ DELETE announcement handler
@@ -215,13 +215,15 @@ export default function DivisionAnnouncementsPage() {
           <EditAnnouncementOverlay
             onClose={() => setEditAnn(null)}
             defaultValues={{
+              // include identifier so the overlay can call update instead of create
+              announcementId: editAnn.announcementId || editAnn.id,
               title: editAnn.title,
               message: editAnn.content,
               priority: editAnn.priority,
               scope: "Division",
               targetDivision: editAnn.division,
               targetLobby: editAnn.lobby,
-              rolesAllowedToView: ["Division Admin", "Member"],
+              rolesAllowedToView: editAnn.rolesAllowedToView,
             }}
           />
         )}

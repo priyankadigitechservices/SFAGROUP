@@ -7,8 +7,7 @@ const axiosInstance = axios.create({
   withCredentials: true, // send cookies with every request
 });
 
-// axios Interceptor to handle 401 errors and refresh tokenj
-
+// axios Interceptor to handle 401 errors and refresh token
 const axiosRefresh = axios.create({
   baseURL: import.meta.env.VITE_PRODUCTION_MODE,
   withCredentials: true,
@@ -41,14 +40,14 @@ axiosInstance.interceptors.response.use(
 
 export const signup = async (data) => {
   console.log("data", data);
-  const response = await axiosInstance.post("auth/register", {
+  const response = await axiosInstance.post("/auth/register", {
     ...data,
   });
   console.log(response);
   return response.data;
 };
 export const login = async (data) => {
-  const response = await axiosInstance.post("auth/login", {
+  const response = await axiosInstance.post("/auth/login", {
     ...data,
   });
   return response.data;
@@ -60,7 +59,7 @@ export const refresh = async () => {
 
 export const getUser = async () => {
   const response = await axiosInstance.get("/getProfile");
-  return response.data;
+  return response.data.data;
 };
 
 export const logoutApi = async () => {
@@ -88,20 +87,20 @@ export const getMyApplications = async (role, params = {}) => {
   try {
     // Map roles to their corresponding API paths
     const rolePaths = {
-      "Lobby Admin": "lobby-admin",
+      "HQ Admin": "hq-admin",
       "Division Admin": "division-admin",
       "Zone Admin": "zone-admin",
       "Super Admin": "super-admin",
     };
 
     // Get the correct API prefix based on the role
-    const rolePath = rolePaths[role] || "lobby-admin"; // default fallback
+    const rolePath = rolePaths[role] || "hq-admin"; // default fallback
 
     // Send page & limit as query params
     const response = await axiosInstance.get(`/${rolePath}/applications`, {
       params, // ✅ this automatically sends ?page=...&limit=...
     });
-
+    console.log("res", response);
     return response.data;
   } catch (error) {
     console.error("Error fetching applications:", error);
@@ -110,13 +109,13 @@ export const getMyApplications = async (role, params = {}) => {
 };
 
 export const getAllMembers = async () => {
-  const response = await axiosInstance.get("/lobby-admin/all-members");
+  const response = await axiosInstance.get("/hq-admin/all-members");
   return response.data;
 };
 
 export const getApplicationStatusCounts = async () => {
   const response = await axiosInstance.get(
-    "/lobby-admin/application-status-counts"
+    "/hq-admin/application-status-counts"
   );
   return response.data.data;
 };
@@ -185,7 +184,7 @@ export const fetchAnnouncementById = async (id) => {
 // Fetch all members with their SFA IDs
 export const fetchMembers = async () => {
   const response = await axiosInstance.get(
-    "lobby-admin/collection-coordinators/members"
+    "hq-admin/collection-coordinators/members"
   );
   return response.data;
 };
@@ -193,7 +192,7 @@ export const fetchMembers = async () => {
 // Assign Collection Admin rights to a member
 export const assignCollectionAdmin = async (memberId) => {
   const response = await axiosInstance.post(
-    "lobby-admin/collection-coordinators/assign",
+    "hq-admin/collection-coordinators/assign",
     { memberId }
   );
   return response.data;
@@ -202,7 +201,7 @@ export const assignCollectionAdmin = async (memberId) => {
 // Revoke Collection Admin rights from a member
 export const revokeCollectionAdmin = async (memberId) => {
   const response = await axiosInstance.post(
-    "lobby-admin/collection-coordinators/revoke",
+    "hq-admin/collection-coordinators/revoke",
     { memberId }
   );
   return response.data;

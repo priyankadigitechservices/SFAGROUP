@@ -4,21 +4,26 @@ const userSchema = mongoose.Schema(
   {
     name: {
       type: String,
-      required: true,
+      required: false,
     },
     email: {
       type: String,
-      required: true,
-      unique: true,
+      required: false,
+      // unique: true,
     },
     dob: {
       type: Date,
-      required: true,
+      required: false,
     },
     phone: {
       type: String,
-      required: true,
-      unique: true,
+      required: false,
+      // unique: true,
+    },
+    gender: {
+      type: String,
+      required: false,
+      default: "not specified",
     },
     password: {
       type: String,
@@ -33,7 +38,7 @@ const userSchema = mongoose.Schema(
         "Master Admin",
         "Zone Admin",
         "Division Admin",
-        "Lobby Admin",
+        "HQ Admin",
         "Collection Coordinator",
         "Collection Member",
         "Member",
@@ -43,11 +48,18 @@ const userSchema = mongoose.Schema(
     division: { type: mongoose.Schema.Types.ObjectId, ref: "Division" },
     railway_zone: { type: mongoose.Schema.Types.ObjectId, ref: "Zone" },
 
-    lobby: { type: mongoose.Schema.Types.ObjectId, ref: "Lobby" },
+    hq: { type: mongoose.Schema.Types.ObjectId, ref: "hq" },
+
+    // Department & SubDepartment references
+    department: { type: mongoose.Schema.Types.ObjectId, ref: "Department" },
+    subDepartment: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "SubDepartment",
+    },
 
     designation: {
       type: String,
-      required: true,
+      required: false,
     },
     sfaId: {
       type: String,
@@ -72,6 +84,10 @@ const userSchema = mongoose.Schema(
     isActive: {
       type: Boolean,
       default: true,
+    },
+    hasAcceptedTnC: {
+      type: Boolean,
+      default: false,
     },
   },
   {

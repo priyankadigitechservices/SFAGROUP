@@ -1,8 +1,9 @@
 const Announcement = require("../Models/announcementSchema");
+const {hq} = require("../Models/headquarterSchema");
 // Public: Get announcements relevant to the current user (for dashboard)
 const getAnnouncementsForUser = async (req, res) => {
   try {
-    const { currentRole, division, zone, lobby } = req.user;
+    const { currentRole, division, zone, hq } = req.user;
     const limit = parseInt(req.query.limit) || 3;
 
     // Build scope match conditions
@@ -11,7 +12,7 @@ const getAnnouncementsForUser = async (req, res) => {
     if (zone) scopeMatch.push({ targetScope: "Zone", targetZone: zone });
     if (division)
       scopeMatch.push({ targetScope: "Division", targetDivision: division });
-    if (lobby) scopeMatch.push({ targetScope: "Lobby", targetLobby: lobby });
+    if (hq) scopeMatch.push({ targetScope: "HQ", targetHQ: hq });
 
     const announcements = await Announcement.find({
       isActive: true,
@@ -22,7 +23,7 @@ const getAnnouncementsForUser = async (req, res) => {
       .limit(limit)
       .populate("createdBy", "name")
       .populate("targetDivision", "name")
-      .populate("targetLobby", "name")
+      .populate("targetHQ", "name")
       .populate("targetZone", "name");
 
     const formatted = announcements.map((a) => ({
@@ -34,7 +35,7 @@ const getAnnouncementsForUser = async (req, res) => {
       priority: a.priority,
       scope: a.targetScope,
       division: a.targetDivision?.name || null,
-      lobby: a.targetLobby?.name || null,
+      hq: a.targetHQ?.name || null,
       zone: a.targetZone?.name || null,
     }));
 
@@ -50,7 +51,7 @@ const getAnnouncementsForUser = async (req, res) => {
 // Public: Get all announcements relevant to user (paginated)
 const getAllAnnouncementsForUser = async (req, res) => {
   try {
-    const { currentRole, division, zone, lobby } = req.user;
+    const { currentRole, division, zone, hq } = req.user;
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 20;
     const skip = (page - 1) * limit;
@@ -59,7 +60,7 @@ const getAllAnnouncementsForUser = async (req, res) => {
     if (zone) scopeMatch.push({ targetScope: "Zone", targetZone: zone });
     if (division)
       scopeMatch.push({ targetScope: "Division", targetDivision: division });
-    if (lobby) scopeMatch.push({ targetScope: "Lobby", targetLobby: lobby });
+    if (hq) scopeMatch.push({ targetScope: "HQ", targetHQ: hq });
 
     const filter = {
       isActive: true,
@@ -74,7 +75,7 @@ const getAllAnnouncementsForUser = async (req, res) => {
       .limit(limit)
       .populate("createdBy", "name")
       .populate("targetDivision", "name")
-      .populate("targetLobby", "name")
+      .populate("targetHQ", "name")
       .populate("targetZone", "name");
 
     const formatted = announcements.map((a) => ({
@@ -86,7 +87,7 @@ const getAllAnnouncementsForUser = async (req, res) => {
       priority: a.priority,
       scope: a.targetScope,
       division: a.targetDivision?.name || null,
-      lobby: a.targetLobby?.name || null,
+      hq: a.targetHQ?.name || null,
       zone: a.targetZone?.name || null,
     }));
 
@@ -104,52 +105,24 @@ const getAllAnnouncementsForUser = async (req, res) => {
 // Public: Get announcement by announcementId (no division-admin restriction)
 const getAnnouncementPublicById = async (req, res) => {
   try {
-    console.log("========== [GET ANNOUNCEMENT PUBLIC BY ID] ==========");
     const { id } = req.params;
-    console.log("📥 Request Params -> announcementId:", id);
 
     // Fetch announcement from DB
     const announcement = await Announcement.findOne({ announcementId: id })
       .populate("createdBy", "name")
       .populate("targetDivision", "name")
-      .populate("targetLobby", "name")
+      .populate("targetHQ", "name")
       .populate("targetZone", "name")
       .lean();
 
     if (!announcement) {
-      console.log("❌ No announcement found for ID:", id);
       return res
         .status(404)
         .json({ success: false, message: "Announcement not found" });
     }
 
-    console.log("✅ Announcement found in DB:");
-    console.log("   ➤ ID:", announcement.announcementId);
-    console.log("   ➤ Title:", announcement.title);
-    console.log("   ➤ Scope:", announcement.targetScope);
-    console.log("   ➤ Is Active:", announcement.isActive);
-    console.log("   ➤ Roles Allowed:", announcement.rolesAllowedToView);
-    console.log("   ➤ Created By:", announcement.createdBy?.name);
-    console.log(
-      "   ➤ Zone:",
-      announcement.targetZone?._id || announcement.targetZone
-    );
-    console.log(
-      "   ➤ Division:",
-      announcement.targetDivision?._id || announcement.targetDivision
-    );
-    console.log(
-      "   ➤ Lobby:",
-      announcement.targetLobby?._id || announcement.targetLobby
-    );
-
     // Check visibility
-    const { currentRole, division, zone, lobby } = req.user || {};
-    console.log("👤 User Context:");
-    console.log("   ➤ Role:", currentRole);
-    console.log("   ➤ Zone:", zone);
-    console.log("   ➤ Division:", division);
-    console.log("   ➤ Lobby:", lobby);
+    const { currentRole, division, zone, hq } = req.user || {};
 
     const isActive = announcement.isActive;
     const isRoleAllowed = announcement.rolesAllowedToView.includes(currentRole);
@@ -164,28 +137,17 @@ const getAnnouncementPublicById = async (req, res) => {
       (announcement.targetDivision?._id?.toString() ||
         announcement.targetDivision?.toString()) === division?.toString();
 
-    const isLobbyMatch =
-      announcement.targetScope === "Lobby" &&
-      (announcement.targetLobby?._id?.toString() ||
-        announcement.targetLobby?.toString()) === lobby?.toString();
-
-    console.log("🔍 Visibility Check Details:");
-    console.log("   ➤ isActive:", isActive);
-    console.log("   ➤ isRoleAllowed:", isRoleAllowed);
-    console.log("   ➤ isGlobal:", isGlobal);
-    console.log("   ➤ isZoneMatch:", isZoneMatch);
-    console.log("   ➤ isDivisionMatch:", isDivisionMatch);
-    console.log("   ➤ isLobbyMatch:", isLobbyMatch);
+    const isHQMatch =
+      announcement.targetScope === "HQ" &&
+      (announcement.targetHQ?._id?.toString() ||
+        announcement.targetHQ?.toString()) === lobby?.toString();
 
     const canView =
       isActive &&
       isRoleAllowed &&
-      (isGlobal || isZoneMatch || isDivisionMatch || isLobbyMatch);
-
-    console.log("📢 Final canView result:", canView);
+      (isGlobal || isZoneMatch || isDivisionMatch ||isHQMatch);
 
     if (!canView) {
-      console.log("🚫 User not authorized to view this announcement.");
       return res.status(403).json({
         success: false,
         message: "Not authorized to view this announcement",
@@ -202,12 +164,10 @@ const getAnnouncementPublicById = async (req, res) => {
       priority: announcement.priority,
       status: announcement.isActive ? "Active" : "Inactive",
       division: announcement.targetDivision?.name || null,
-      lobby: announcement.targetLobby?.name || null,
+      hq: announcement.targetHQ?.name || null,
       zone: announcement.targetZone?.name || null,
       rolesAllowedToView: announcement.rolesAllowedToView || [],
     };
-
-    console.log("✅ Returning formatted announcement:", formattedAnnouncement);
 
     return res
       .status(200)

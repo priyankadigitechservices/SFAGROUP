@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import FormStep1 from "./FormStep1";
 import { Card } from "@/components/ui/card";
 import { FormProvider, useForm } from "react-hook-form";
@@ -9,11 +9,10 @@ import { Check, ChevronRight, Loader2 } from "lucide-react";
 import FormStep2 from "./FormStep2";
 import FormStep3 from "./FormStep3";
 import FinalFormReview from "./FinalFormReview";
-import useSfaFormUpload  from "@/hook/sfaFormUpload";
-import { getUserProfile } from "@/redux/slice/userProfile";
+import useSfaFormUpload from "@/hook/sfaFormUpload";
+import { useLocation } from "react-router-dom";
 
 function MainFormLayout() {
-  const  user  = useSelector(getUserProfile) || {};
   const [currentStep, setCurrentStep] = useState(1);
   const { uploadMutation } = useSfaFormUpload();
 
@@ -76,7 +75,7 @@ function MainFormLayout() {
 
   const methods = useForm({
     defaultValues: {
-      fatherName: user?.name,
+      fatherName: "",
       pfNumber: "",
       hrmsId: "",
       cmsId: "",
@@ -88,10 +87,39 @@ function MainFormLayout() {
         {
           name: "",
           relation: "",
+          percentage: "",
         },
       ],
     },
   });
+
+  const location = useLocation();
+
+  // If navigated here in edit mode, prefill the form with existing data
+  useEffect(() => {
+    const sfa = location.state?.sfaDetails;
+    if (sfa) {
+      const fd = sfa.formData || {};
+      methods.reset({
+        fatherName: fd.fatherName || "",
+        pfNumber: fd.pfNumber || "",
+        hrmsId: fd.hrmsId || "",
+        cmsId: fd.cmsId || "",
+        dateOfBirth: fd.dateOfBirth || "",
+        whatsappNumber: fd.whatsappNumber || "",
+        designation: fd.designation || "",
+        bloodGroup: fd.bloodGroup || "",
+        nominees: Array.isArray(fd.nominees)
+          ? fd.nominees.map((n) => ({
+              name: n.name || "",
+              relation: n.relation || "",
+              percentage: n.percentage || n.sharePercentage || "",
+            }))
+          : [],
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
 
   const onSubmit = async (data) => {
     const formData = new FormData();

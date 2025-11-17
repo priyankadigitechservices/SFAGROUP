@@ -9,12 +9,12 @@ const {
   createDivision,
   updateDivisionStatus,
   deleteDivision,
-  getLobbies,
-  createLobby,
-  updateLobbyStatus,
-  deleteLobby,
+  getHqs,
+  createHQ,
+  updateHQStatus,
+  deleteHQ,
   updateZoneName,
-  updateLobbyDetails,
+  updateHQDetails,
 } = require("../Controller/masterAdminController");
 const { verifyAccessToken } = require("../Middleware/authMiddleware");
 const {
@@ -78,34 +78,34 @@ masterAdminRoute.delete(
 );
 
 masterAdminRoute.get(
-  "/get-lobbies",
+  "/get-hqs",
   verifyAccessToken,
   verifyMasterAdmin,
-  getLobbies
+  getHqs
 );
 masterAdminRoute.post(
-  "/create-lobby",
+  "/create-hq",
   verifyAccessToken,
   verifyMasterAdmin,
-  createLobby
+  createHQ
 );
 masterAdminRoute.put(
-  "/update-lobby/:id",
+  "/update-hq/:id",
   verifyAccessToken,
   verifyMasterAdmin,
-  updateLobbyDetails
+  updateHQDetails
 );
 masterAdminRoute.patch(
-  "/update-lobby/:id/status",
+  "/update-hq/:id/status",
   verifyAccessToken,
   verifyMasterAdmin,
-  updateLobbyStatus
+  updateHQStatus
 );
 masterAdminRoute.delete(
-  "/delete-lobby/:id",
+  "/delete-hq/:id",
   verifyAccessToken,
   verifyMasterAdmin,
-  deleteLobby
+  deleteHQ
 );
 
 module.exports = masterAdminRoute;

@@ -1,6 +1,7 @@
 const { Zone } = require("../Models/zoneSchema");
-const { Lobby } = require("../Models/lobbySchema");
+const { HQ } = require("../Models/headquarterSchema");
 const { Division } = require("../Models/divisionSchema");
+const { designation } = require("../Models/designationSchema");
 
 // =======================
 // 🔹 ZONE CONTROLLERS
@@ -67,13 +68,11 @@ const updateZoneName = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Zone not found" });
 
-    return res
-      .status(200)
-      .json({
-        success: true,
-        message: "Zone updated successfully",
-        zone: updated,
-      });
+    return res.status(200).json({
+      success: true,
+      message: "Zone updated successfully",
+      zone: updated,
+    });
   } catch (err) {
     console.error("Error updating zone:", err);
     return res
@@ -156,29 +155,25 @@ const createDivision = async (req, res) => {
 
     const exists = await Division.findOne({ name, zoneId });
     if (exists)
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "Division already exists in this zone",
-        });
+      return res.status(400).json({
+        success: false,
+        message: "Division already exists in this zone",
+      });
 
     const division = new Division({
       name,
       code,
       description,
-      zone:zoneId,
+      zone: zoneId,
       createdBy: req.user?.id || null,
     });
 
     await division.save();
-    return res
-      .status(201)
-      .json({
-        success: true,
-        message: "Division created successfully",
-        division,
-      });
+    return res.status(201).json({
+      success: true,
+      message: "Division created successfully",
+      division,
+    });
   } catch (err) {
     console.error("Error creating division:", err);
     return res
@@ -202,13 +197,11 @@ const updateDivisionStatus = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Division not found" });
 
-    return res
-      .status(200)
-      .json({
-        success: true,
-        message: "Division status updated",
-        division: updated,
-      });
+    return res.status(200).json({
+      success: true,
+      message: "Division status updated",
+      division: updated,
+    });
   } catch (err) {
     console.error("Error updating division:", err);
     return res
@@ -220,7 +213,6 @@ const updateDivisionStatus = async (req, res) => {
 const deleteDivision = async (req, res) => {
   try {
     const { id } = req.params;
-    console.log(id)
     const deleted = await Division.findByIdAndDelete(id);
     if (!deleted)
       return res
@@ -239,24 +231,24 @@ const deleteDivision = async (req, res) => {
 };
 
 // =======================
-// 🔹 LOBBY CONTROLLERS
+// 🔹 HQ CONTROLLERS
 // =======================
 
-const getLobbies = async (req, res) => {
+const getHqs = async (req, res) => {
   try {
-    const lobbies = await Lobby.find()
+    const Hqs = await HQ.find()
       .populate("division", "name code")
       .sort({ createdAt: -1 });
-    return res.status(200).json({ success: true, lobbies });
+    return res.status(200).json({ success: true, Hqs });
   } catch (err) {
-    console.error("Error fetching lobbies:", err);
+    console.error("Error fetching Hqs:", err);
     return res
       .status(500)
-      .json({ success: false, message: "Error fetching lobbies" });
+      .json({ success: false, message: "Error fetching Hqs" });
   }
 };
 
-const createLobby = async (req, res) => {
+const createHQ = async (req, res) => {
   try {
     const { name, code, description, divisionId } = req.body;
 
@@ -264,44 +256,40 @@ const createLobby = async (req, res) => {
       return res
         .status(400)
         .json({ success: false, message: "Name and divisionId are required" });
-    const exists = await Lobby.findOne({ name, divisionId });
+    const exists = await HQ.findOne({ name, divisionId });
     if (exists)
-      return res
-        .status(400)
-        .json({
-          success: false,
-          message: "Lobby already exists in this divisionId",
-        });
-    const lobby = new Lobby({
+      return res.status(400).json({
+        success: false,
+        message: "HQ already exists in this divisionId",
+      });
+    const hq = new HQ({
       name,
       code,
       description,
-      division:divisionId,
+      division: divisionId,
       createdBy: req.user?.id || null,
     });
 
-    await lobby.save();
+    await hq.save();
     return res
       .status(201)
-      .json({ success: true, message: "Lobby created successfully", lobby });
+      .json({ success: true, message: "HQ created successfully", hq });
   } catch (err) {
-    console.error("Error creating lobby:", err);
+    console.error("Error creating hq:", err);
     return res
       .status(500)
-      .json({ success: false, message: "Error creating lobby" });
+      .json({ success: false, message: "Error creating hq" });
   }
 };
 
-const updateLobbyDetails = async (req, res) => {
+const updateHQDetails = async (req, res) => {
   try {
     const { id } = req.params;
     const { name, code, description, division } = req.body;
 
-    const lobby = await Lobby.findById(id);
-    if (!lobby)
-      return res
-        .status(404)
-        .json({ success: false, message: "Lobby not found" });
+    const hq = await HQ.findById(id);
+    if (!hq)
+      return res.status(404).json({ success: false, message: "HQ not found" });
 
     if (division) {
       const exists = await Division.findById(division);
@@ -309,70 +297,60 @@ const updateLobbyDetails = async (req, res) => {
         return res
           .status(404)
           .json({ success: false, message: "Division not found" });
-      lobby.division = division;
+      hq.division = division;
     }
 
-    if (name) lobby.name = name;
-    if (code) lobby.code = code;
-    if (description) lobby.description = description;
+    if (name) hq.name = name;
+    if (code) hq.code = code;
+    if (description) hq.description = description;
 
-    await lobby.save();
+    await hq.save();
     return res
       .status(200)
-      .json({ success: true, message: "Lobby updated successfully", lobby });
+      .json({ success: true, message: "HQ updated successfully", hq });
   } catch (err) {
-    console.error("Error updating lobby:", err);
+    console.error("Error updating hq:", err);
     return res
       .status(500)
-      .json({ success: false, message: "Error updating lobby" });
+      .json({ success: false, message: "Error updating hq" });
   }
 };
 
-const updateLobbyStatus = async (req, res) => {
+const updateHQStatus = async (req, res) => {
   try {
     const { id } = req.params;
     const { isActive } = req.body;
 
-    const updated = await Lobby.findByIdAndUpdate(
-      id,
-      { isActive },
-      { new: true }
-    );
+    const updated = await HQ.findByIdAndUpdate(id, { isActive }, { new: true });
     if (!updated)
-      return res
-        .status(404)
-        .json({ success: false, message: "Lobby not found" });
+      return res.status(404).json({ success: false, message: "HQ not found" });
 
     return res
       .status(200)
-      .json({ success: true, message: "Lobby status updated", lobby: updated });
+      .json({ success: true, message: "HQ status updated", hq: updated });
   } catch (err) {
-    console.error("Error updating lobby status:", err);
+    console.error("Error updating hq status:", err);
     return res
       .status(500)
-      .json({ success: false, message: "Error updating lobby status" });
+      .json({ success: false, message: "Error updating hq status" });
   }
 };
 
-const deleteLobby = async (req, res) => {
+const deleteHQ = async (req, res) => {
   try {
     const { id } = req.params;
-    console.log(id)
-    const deleted = await Lobby.findByIdAndDelete(id);
-    console.log(deleted)
+    const deleted = await HQ.findByIdAndDelete(id);
     if (!deleted)
-      return res
-        .status(404)
-        .json({ success: false, message: "Lobby not found" });
+      return res.status(404).json({ success: false, message: "HQ not found" });
 
     return res
       .status(200)
-      .json({ success: true, message: "Lobby deleted successfully" });
+      .json({ success: true, message: "HQ deleted successfully" });
   } catch (err) {
-    console.error("Error deleting lobby:", err);
+    console.error("Error deleting hq:", err);
     return res
       .status(500)
-      .json({ success: false, message: "Error deleting lobby" });
+      .json({ success: false, message: "Error deleting hq" });
   }
 };
 
@@ -390,9 +368,9 @@ module.exports = {
   createDivision,
   updateDivisionStatus,
   deleteDivision,
-  getLobbies,
-  createLobby,
-  updateLobbyDetails,
-  updateLobbyStatus,
-  deleteLobby,
+  getHqs,
+  createHQ,
+  updateHQDetails,
+  updateHQStatus,
+  deleteHQ,
 };

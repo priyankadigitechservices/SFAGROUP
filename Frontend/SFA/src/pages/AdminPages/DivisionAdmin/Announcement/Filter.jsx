@@ -93,7 +93,7 @@ import React from "react";
 
               {/* Lobby */}
               <div className="space-y-2">
-                <label className="text-sm font-medium">Lobby</label>
+                <label className="text-sm font-medium">HQ</label>
                 <Select>
                   <SelectTrigger>
                     <SelectValue placeholder="All Lobbies" />

@@ -3,49 +3,52 @@ const { Form } = require("../Models/Forms");
 const { MemberAssignment } = require("../Models/memberSchema");
 
 const mongoose = require("mongoose");
-
 const getLobbyAdminApplications = async (req, res) => {
   try {
-    const { lobby } = req.user;
+    const { hq } = req.user;
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
     const skip = (page - 1) * limit;
 
-    const matchCondition = { "user.lobby": new mongoose.Types.ObjectId(lobby) };
-    const statusField = "$approvalFlow.lobbyAdmin.status";
-    const reviewedAtField = "$approvalFlow.lobbyAdmin.reviewedAt";
-    const noteField = "$approvalFlow.lobbyAdmin.note";
-
-    // --- Apply filters ---
+    const matchCondition = {
+      "user.hq": new mongoose.Types.ObjectId(hq),
+    };
+    // Filters
     const { appId, name, type, status, date } = req.query;
-    if (appId) matchCondition["formId"] = { $regex: appId, $options: "i" };
+
+    if (appId) matchCondition.formId = { $regex: appId, $options: "i" };
     if (name) matchCondition["user.name"] = { $regex: name, $options: "i" };
     if (type && type !== "all")
-      matchCondition["formName"] = { $regex: type, $options: "i" };
+      matchCondition.formName = { $regex: type, $options: "i" };
     if (status && status !== "all")
-      matchCondition[statusField.slice(1)] = status;
+      matchCondition["approvalFlow.hqAdmin.status"] = status;
 
     if (date && date !== "all") {
-      const today = new Date();
       let startDate;
+      const now = new Date();
+
       switch (date) {
         case "today":
-          startDate = new Date(today.setHours(0, 0, 0, 0));
+          startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
           break;
+
         case "week":
-          startDate = new Date(today.setDate(today.getDate() - 7));
+          startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
           break;
+
         case "month":
-          startDate = new Date(today.setMonth(today.getMonth() - 1));
+          startDate = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
           break;
+
         case "year":
-          startDate = new Date(today.setFullYear(today.getFullYear() - 1));
+          startDate = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
           break;
       }
-      if (startDate) matchCondition["createdAt"] = { $gte: startDate };
+
+      if (startDate) matchCondition.createdAt = { $gte: startDate };
     }
 
-    // --- Count total ---
+    // COUNT total
     const totalCountAgg = await Form.aggregate([
       {
         $lookup: {
@@ -59,9 +62,10 @@ const getLobbyAdminApplications = async (req, res) => {
       { $match: matchCondition },
       { $count: "total" },
     ]);
+
     const totalCount = totalCountAgg[0]?.total || 0;
 
-    // --- Fetch data ---
+    // Fetch paginated results
     const applications = await Form.aggregate([
       {
         $lookup: {
@@ -83,20 +87,20 @@ const getLobbyAdminApplications = async (req, res) => {
           createdAt: 1,
           "user.name": 1,
           "user.division": 1,
-          "user.lobby": 1,
+          "user.hq": 1,
           "user.railway_zone": 1,
           formStatus: 1,
           currentStage: 1,
-          adminStatus: statusField,
-          adminReviewedAt: reviewedAtField,
-          adminNote: noteField,
+          adminStatus: "$approvalFlow.hqAdmin.status",
+          adminReviewedAt: "$approvalFlow.hqAdmin.reviewedAt",
+          adminNote: "$approvalFlow.hqAdmin.note",
         },
       },
     ]);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      role: "Lobby Admin",
+      role: "HQ Admin",
       totalCount,
       currentPage: page,
       totalPages: Math.ceil(totalCount / limit),
@@ -104,7 +108,7 @@ const getLobbyAdminApplications = async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching lobby admin applications:", error);
-    res
+    return res
       .status(500)
       .json({ success: false, message: "Failed to fetch applications" });
   }
@@ -117,7 +121,7 @@ const updateLobbyApprovalStatus = async (req, res) => {
     const role = req.user.role;
     const reviewerId = req.user.id;
 
-    if (!role.includes("Lobby Admin")) {
+    if (!role.includes("HQ Admin")) {
       return res.status(403).json({ message: "Access denied. Invalid role." });
     }
 
@@ -126,39 +130,99 @@ const updateLobbyApprovalStatus = async (req, res) => {
       return res.status(404).json({ message: "Form not found" });
     }
 
-    // --- Handle Rejection ---
+    // -------------------------------
+    // GLOBAL RESET WHEN STATUS = PENDING
+    // -------------------------------
+    if (status === "pending") {
+      form.rejectionNote = "";
+      form.approvalFlow.hqAdmin.note = "";
+      form.approvalFlow.hqAdmin.status = "pending";
+      form.approvalFlow.hqAdmin.reviewer = reviewerId;
+      form.approvalFlow.hqAdmin.reviewedAt = new Date();
+
+      form.currentStage = "HQ";
+      form.formStatus = "pending";
+
+      await form.save();
+      return res.status(200).json({
+        success: true,
+        message: "HQ Admin reverted status to pending",
+        form,
+      });
+    }
+
+    // -------------------------------
+    // HANDLE REJECTION BY HQ ADMIN
+    // -------------------------------
     if (status === "rejected") {
-      form.rejectionNote = rejectionNote || "No note provided";
-      form.formStatus = "rejected"; // Final status
-      form.currentStage = "Lobby";
-    } else {
-      form.rejectionNote = ""; // clear global rejection note
+      const rejectionText =
+        rejectionNote || "No note provided";
+
+      // Global rejection note
+      form.rejectionNote = rejectionText;
+
+      // Update HQ stage
+      form.approvalFlow.hqAdmin = {
+        status: "rejected",
+        reviewer: reviewerId,
+        reviewedAt: new Date(),
+        note: rejectionText,
+      };
+
+      // Auto-reject next levels
+      const autoRejectNote =
+        "Cannot proceed further as rejected by HQ Admin";
+
+      form.approvalFlow.divisionAdmin = {
+        status: "rejected",
+        reviewer: null,
+        reviewedAt: new Date(),
+        note: autoRejectNote,
+      };
+
+      form.approvalFlow.zoneAdmin = {
+        status: "rejected",
+        reviewer: null,
+        reviewedAt: new Date(),
+        note: autoRejectNote,
+      };
+
+      form.currentStage = "HQ";
+      form.formStatus = "rejected";
+
+      await form.save();
+      return res.status(200).json({
+        success: true,
+        message: "HQ Admin rejected the form",
+        form,
+      });
     }
 
-    // --- Always update note in approvalFlow ---
-    form.approvalFlow["lobbyAdmin"] = {
-      status,
-      reviewer: reviewerId,
-      reviewedAt: new Date(),
-      note: rejectionNote || "", // could be a remark for Division Admin
-    };
-
-    // --- Handle stage flow ---
+    // -------------------------------
+    // HANDLE APPROVAL
+    // -------------------------------
     if (status === "approved") {
-      form.currentStage = "Division"; // Forward to next level
-      form.formStatus = "pending"; // Form is not fully approved yet
-    } else if (status === "pending") {
-      form.currentStage = "Lobby"; // Stay in same stage
-      form.formStatus = "pending"; // Still in process
+      form.rejectionNote = ""; // clear global rejection
+      form.approvalFlow.hqAdmin = {
+        status: "approved",
+        reviewer: reviewerId,
+        reviewedAt: new Date(),
+        note: rejectionNote || "",
+      };
+
+      form.currentStage = "Division";
+      form.formStatus = "pending";
+
+      await form.save();
+      return res.status(200).json({
+        success: true,
+        message: "HQ Admin approved and forwarded to Division",
+        form,
+      });
     }
 
-    await form.save();
+    return res.status(400).json({ message: "Invalid status provided" });
 
-    return res.status(200).json({
-      success: true,
-      message: "Lobby Admin approval updated successfully",
-      form,
-    });
   } catch (error) {
     console.error("❌ Error in updateLobbyApprovalStatus:", error.message);
     return res.status(500).json({
@@ -375,8 +439,6 @@ const revokeCollectionCoordinatorRights = async (req, res) => {
 
 const assignMembersToCoordinator = async (req, res) => {
   try {
-    console.log(req.body)
-    console.log("req.user",req.user)
     const { coordinatorId, memberIds } = req.body;
     const assignedBy = req.user?.id || req.body.assignedBy; // ✅ ensure we have the admin’s ID
 

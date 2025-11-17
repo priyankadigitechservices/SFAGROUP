@@ -1,7 +1,7 @@
 const { User } = require("../Models/userSchema"); // adjust path if needed
 const { Form } = require("../Models/Forms"); // adjust path if needed
 
-const { Lobby } = require("../Models/lobbySchema");
+const { HQ } = require("../Models/headquarterSchema");
 const mongoose = require("mongoose");
 const Announcement = require("../Models/announcementSchema");
 const { Division } = require("../Models/divisionSchema");
@@ -10,7 +10,6 @@ const { Zone } = require("../Models/zoneSchema");
 const getDivisionDashboardStats = async (req, res) => {
   try {
     // Find all users in the current user's division
-    console.log(req.user.division);
     const members = await User.find({ division: req.user.division });
 
     const totalMembers = members.length;
@@ -18,41 +17,41 @@ const getDivisionDashboardStats = async (req, res) => {
     // Extract user IDs
     const memberIds = members.map((member) => member._id);
 
-    // Filter to only forms where the lobby admin has approved
-    const lobbyApprovedFilter = {
+    // Filter to only forms where the hq admin has approved
+    const hqApprovedFilter = {
       userId: { $in: memberIds },
-      "approvalFlow.lobbyAdmin.status": "approved",
+      "approvalFlow.HqAdmin.status": "approved",
     };
 
-    // Count total applications where lobby admin has approved
-    const totalApplications = await Form.countDocuments(lobbyApprovedFilter);
+    // Count total applications where hq admin has approved
+    const totalApplications = await Form.countDocuments(hqApprovedFilter);
 
-    // Count forms by division admin's status where lobby admin has approved
+    // Count forms by division admin's status where hq admin has approved
     const totalPendingForms = await Form.countDocuments({
-      ...lobbyApprovedFilter,
+      ...hqApprovedFilter,
       "approvalFlow.divisionAdmin.status": "pending",
     });
 
     const totalApprovedForms = await Form.countDocuments({
-      ...lobbyApprovedFilter,
+      ...hqApprovedFilter,
       "approvalFlow.divisionAdmin.status": "approved",
     });
 
     const totalRejectedForms = await Form.countDocuments({
-      ...lobbyApprovedFilter,
+      ...hqApprovedFilter,
       "approvalFlow.divisionAdmin.status": "rejected",
     });
 
-    // Get distinct lobbies among members in this division
-    const lobbies = await User.distinct("lobby", {
+    // Get distinct hqs among members in this division
+    const hqs = await User.distinct("hq", {
       division: req.user.division,
     });
-    const totalLobbies = lobbies.length;
+    const totalHQs = hqs.length;
 
     return res.status(200).json({
       totalMembers,
       totalApplications,
-      totalLobbies,
+      totalHQs,
       totalPendingForms,
       totalApprovedForms,
       totalRejectedForms,
@@ -66,21 +65,20 @@ const getDivisionDashboardStats = async (req, res) => {
   }
 };
 
-const getDivisionLobbies = async (req, res) => {
+const getDivisionHQs = async (req, res) => {
   try {
-    // Find distinct lobby IDs for this division
-    const lobbyIds = await User.distinct("lobby", {
+    // Find distinct hq IDs for this division
+    const hqIds = await User.distinct("hq", {
       division: req.user.division,
     });
-
-    // Fetch lobby details in parallel
-    const lobbyDetails = await Promise.all(
-      lobbyIds.map((id) => Lobby.findById(id).lean())
+    // Fetch hq details in parallel
+    const hqDetails = await Promise.all(
+      hqIds.map((id) => HQ.findById(id).lean())
     );
 
-    return res.status(200).json({ lobbies: lobbyDetails });
+    return res.status(200).json({ hqs: hqDetails });
   } catch (error) {
-    console.error("Error fetching lobbies:", error);
+    console.error("Error fetching hqs:", error);
     return res.status(500).json({
       message: "Server error",
       error: error.message,
@@ -88,16 +86,15 @@ const getDivisionLobbies = async (req, res) => {
   }
 };
 
-const getMembersLobbyWise = async (req, res) => {
+const getMembersHQWise = async (req, res) => {
   try {
     const division = req.user.division;
-    const lobbyName = req.params.lobbyName;
-    const lobby = await Lobby.findById(lobbyName).lean();
-    if (!lobby) {
-      return res.status(404).json({ message: "Lobby not found" });
+    const hqName = req.params.hqName;
+    const hq = await HQ.findById(hqName).lean();
+    if (!hq) {
+      return res.status(404).json({ message: "HQ not found" });
     }
-    console.log(lobby.name, "lobbyNmae");
-    // Extract query parameters with defaults
+      // Extract query parameters with defaults
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
     const sortField = req.query.sortField || "name"; // default sort by name
@@ -107,7 +104,7 @@ const getMembersLobbyWise = async (req, res) => {
     // Build the filter object
     const filterObj = {
       division: division,
-      lobby: lobbyName,
+      hq: hqName,
       name: { $regex: filter, $options: "i" }, // case-insensitive search
     };
 
@@ -143,14 +140,14 @@ const getMembersLobbyWise = async (req, res) => {
     );
 
     return res.status(200).json({
-      lobby: lobby.name,
+      hq: hq.name,
       members: membersWithDetails,
       page,
       totalPages,
       totalItems,
     });
   } catch (error) {
-    console.error("Error fetching lobby members:", error);
+    console.error("Error fetching hq members:", error);
     return res.status(500).json({
       message: "Server error",
       error: error.message,
@@ -158,30 +155,30 @@ const getMembersLobbyWise = async (req, res) => {
   }
 };
 
-const getAllLobbyAdmins = async (req, res) => {
+const getAllHQAdmins = async (req, res) => {
   try {
     const division = req.user.division;
 
-    // Fetch all lobby admins
-    const lobbyAdmins = await User.find(
-      { division: division, role: "Lobby Admin" },
-      "Avatar sfaId name email lobby phone"
+    // Fetch all hq admins
+    const hqAdmins = await User.find(
+      { division: division, role: "HQ Admin" },
+      "Avatar sfaId name email hq phone"
     );
 
-    // Fetch lobby names and attach to each admin
-    const adminsWithLobby = await Promise.all(
-      lobbyAdmins.map(async (admin) => {
-        const lobbyData = await Lobby.findById(admin.lobby, "name"); // only get name
+    // Fetch hq names and attach to each admin
+    const adminsWithHQ = await Promise.all(
+      hqAdmins.map(async (admin) => {
+        const hqData = await HQ.findById(admin.hq, "name"); // only get name
         return {
           ...admin.toObject(),
-          lobbyName: lobbyData ? lobbyData.name : null, // attach lobby name
+          hqName: hqData ? hqData.name : null, // attach hq name
         };
       })
     );
 
-    return res.status(200).json({ lobbyAdmins: adminsWithLobby });
+    return res.status(200).json({ hqAdmins: adminsWithHQ });
   } catch (error) {
-    console.error("Error fetching lobby admins:", error);
+    console.error("Error fetching hq admins:", error);
     return res.status(500).json({
       message: "Server error",
       error: error.message,
@@ -192,16 +189,14 @@ const getAllLobbyAdmins = async (req, res) => {
 const getAllMembers = async (req, res) => {
   try {
     const division = req.user.division;
-    const lobby = req.query.lobby;
+    const hq = req.query.hq;
     const filter = { division: division, role: "Member" };
-    if (lobby) {
-      filter.lobby = lobby;
+    if (hq) {
+      filter.hq = hq;
     }
-    console.log(filter);
-    const members = await User.find(
-      filter,
-      "sfaId name email lobby phone"
-    ).sort({ name: 1 });
+    const members = await User.find(filter, "sfaId name email hq phone").sort({
+      name: 1,
+    });
     return res.status(200).json({ members });
   } catch (error) {
     console.error("Error fetching members:", error);
@@ -212,26 +207,25 @@ const getAllMembers = async (req, res) => {
   }
 };
 
-const assignLobbyAdmin = async (req, res) => {
+const assignHQAdmin = async (req, res) => {
   try {
     const { memberId } = req.params;
-    const { lobbyId } = req.body;
-    console.log(memberId, lobbyId);
-    // Check if the lobby belongs to the division admin's division
-    const lobby = await Lobby.findById(lobbyId);
-    if (!lobby) {
-      return res.status(404).json({ message: "Lobby not found" });
+    const { hqId } = req.body;
+    // Check if the hq belongs to the division admin's division
+    const hq = await HQ.findById(hqId);
+    if (!hq) {
+      return res.status(404).json({ message: "HQ not found" });
     }
     const division = req.user.division;
-    if (lobby.division.toString() !== division) {
+    if (hq.division.toString() !== division) {
       return res
         .status(403)
-        .json({ message: "Unauthorized to assign this lobby" });
+        .json({ message: "Unauthorized to assign this hq" });
     }
-    // Update the user's role and lobby
+    // Update the user's role and hq
     const updatedUser = await User.findOneAndUpdate(
       { _id: memberId, division: division }, // match the user
-      { $addToSet: { role: "Lobby Admin" } }, // add new role without removing existing ones
+      { $addToSet: { role: "HQ Admin" } }, // add new role without removing existing ones
       { new: true } // return the updated document
     );
     if (!updatedUser) {
@@ -241,11 +235,11 @@ const assignLobbyAdmin = async (req, res) => {
     }
 
     return res.status(200).json({
-      message: "Lobby Admin assigned successfully",
+      message: "HQ Admin assigned successfully",
       user: updatedUser,
     });
   } catch (error) {
-    console.error("Error assigning Lobby Admin:", error);
+    console.error("Error assigning HQ Admin:", error);
     return res.status(500).json({
       message: "Server error",
       error: error.message,
@@ -253,14 +247,14 @@ const assignLobbyAdmin = async (req, res) => {
   }
 };
 
-const revokeLobbyAdmin = async (req, res) => {
+const revokeHQAdmin = async (req, res) => {
   try {
     const { adminId } = req.params;
     const division = req.user.division;
-    // Update the user's role by removing "Lobby Admin"
+    // Update the user's role by removing "HQ Admin"
     const updatedUser = await User.findOneAndUpdate(
       { _id: adminId, division: division },
-      { $pull: { role: "Lobby Admin" } }, // remove "Lobby Admin" from role array
+      { $pull: { role: "HQ Admin" } }, // remove "HQ Admin" from role array
       { new: true } // return updated user
     );
     if (!updatedUser) {
@@ -269,11 +263,11 @@ const revokeLobbyAdmin = async (req, res) => {
         .json({ message: "User not found or not in your division" });
     }
     return res.status(200).json({
-      message: "Lobby Admin role revoked successfully",
+      message: "HQ Admin role revoked successfully",
       user: updatedUser,
     });
   } catch (error) {
-    console.error("Error revoking Lobby Admin role:", error);
+    console.error("Error revoking HQ Admin role:", error);
     return res
       .status(500)
       .json({ message: "Server error", error: error.message });
@@ -282,9 +276,8 @@ const revokeLobbyAdmin = async (req, res) => {
 
 const createAnnouncement = async (req, res) => {
   try {
-    const { title, message, priority, rolesAllowedToView, targetLobby, scope } =
+    const { title, message, priority, rolesAllowedToView, targetHQ, scope } =
       req.body;
-
     // Extract user details from token/session
     const { id: userId, zone, division } = req.user;
 
@@ -306,7 +299,7 @@ const createAnnouncement = async (req, res) => {
       createdBy: userId,
       rolesAllowedToView: rolesAllowedToView?.length
         ? rolesAllowedToView
-        : ["Member", "Lobby Admin", "Division Admin"], // default roles
+        : ["Member", "HQ Admin", "Division Admin"], // default roles
       rolesAllowedToCreate: ["Division Admin"],
       priority: priority || "Medium",
       targetScope: scope,
@@ -314,15 +307,14 @@ const createAnnouncement = async (req, res) => {
       targetDivision: new mongoose.Types.ObjectId(division),
     };
 
-    // ✅ If targetLobby is provided, attach it
-    if (targetLobby) {
-      announcementData.targetLobby = new mongoose.Types.ObjectId(targetLobby);
+    // ✅ If targetHQ is provided, attach it
+    if (targetHQ) {
+      announcementData.targetHQ = new mongoose.Types.ObjectId(targetHQ);
     }
 
     // ✅ Create and save
     const newAnnouncement = new Announcement(announcementData);
     await newAnnouncement.save();
-
     res.status(201).json({
       message: "Announcement created successfully",
       announcement: newAnnouncement,
@@ -337,7 +329,7 @@ const getAnnouncements = async (req, res) => {
     const announcements = await Announcement.find({
       createdBy: req.user.id,
     })
-      .populate("targetLobby", "name")
+      .populate("targetHQ", "name")
       .populate("targetDivision", "name")
       .populate("targetZone", "name")
       .populate("createdBy", "name");
@@ -351,8 +343,9 @@ const getAnnouncements = async (req, res) => {
       priority: ann.priority,
       status: ann.isActive ? "Active" : "Inactive",
       division: ann.targetDivision?.name || "N/A",
-      lobby: ann.targetLobby?.name || "N/A",
+      hq: ann.targetHQ?.name || "N/A",
       zone: ann.targetZone?.name || "N/A",
+      rolesAllowedToView: ann.rolesAllowedToView || [],
     }));
 
     return res.status(200).json({
@@ -374,7 +367,7 @@ const getAnnounementById = async (req, res) => {
     const announcement = await Announcement.findOne({ announcementId: id })
       .populate("createdBy", "name") // populate the author's name
       .populate("targetDivision", "name")
-      .populate("targetLobby", "name")
+      .populate("targetHQ", "name")
       .populate("targetZone", "name")
       .lean();
 
@@ -394,7 +387,7 @@ const getAnnounementById = async (req, res) => {
       priority: announcement.priority,
       status: announcement.isActive ? "Active" : "Inactive",
       division: announcement.targetDivision?.name || null,
-      lobby: announcement.targetLobby?.name || null,
+      hq: announcement.targetHQ?.name || null,
       zone: announcement.targetZone?.name || null,
       rolesAllowedToView: announcement.rolesAllowedToView || [],
       rolesAllowedToCreate: announcement.rolesAllowedToCreate || [],
@@ -409,16 +402,13 @@ const getAnnounementById = async (req, res) => {
       .status(500)
       .json({ success: false, message: "Failed to fetch announcement" });
   }
-}; 
-
+};
 
 const deleteAnnouncement = async (req, res) => {
   try {
     const { id } = req.params;
-    console.log(id, "announcementId to delete");
     // Find announcement by ID (you’re using custom announcementId, not _id)
     const announcement = await Announcement.findOne({ announcementId: id });
-    console.log(announcement, "announcement found");
     if (!announcement) {
       return res.status(404).json({
         success: false,
@@ -427,7 +417,7 @@ const deleteAnnouncement = async (req, res) => {
     }
 
     // Ensure only the creator or an admin (Division/Zone/Super Admin) can delete
-    const allowedRoles = ["Division Admin", "Zone Admin", "Super Admin"];
+    const allowedRoles = ["Division Admin", "Zone Admin", "Master Admin"];
     if (
       !allowedRoles.includes(req.user.currentRole) &&
       announcement.createdBy.toString() !== req.user.id
@@ -458,18 +448,22 @@ const deleteAnnouncement = async (req, res) => {
 const updateAnnouncement = async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, message, priority, rolesAllowedToView, targetLobby, scope } =
+    const { title, message, priority, rolesAllowedToView, targetHQ, scope } =
       req.body;
 
     const { id: userId, zone, division } = req.user;
-
     // ✅ Validate ID
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ error: "Invalid announcement ID" });
+    // Find the existing announcement by Mongo _id or by custom announcementId
+    let existingAnnouncement = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      existingAnnouncement = await Announcement.findById(id);
+    } else {
+      // allow passing the custom announcementId (e.g., ANN-2025-011)
+      existingAnnouncement = await Announcement.findOne({ announcementId: id });
     }
-
-    // ✅ Find the existing announcement
-    const existingAnnouncement = await Announcement.findById(id);
+    if (!existingAnnouncement) {
+      return res.status(404).json({ error: "Announcement not found" });
+    }
     if (!existingAnnouncement) {
       return res.status(404).json({ error: "Announcement not found" });
     }
@@ -489,10 +483,8 @@ const updateAnnouncement = async (req, res) => {
     if (rolesAllowedToView?.length)
       existingAnnouncement.rolesAllowedToView = rolesAllowedToView;
     if (scope) existingAnnouncement.targetScope = scope;
-    if (targetLobby)
-      existingAnnouncement.targetLobby = new mongoose.Types.ObjectId(
-        targetLobby
-      );
+    if (targetHQ)
+      existingAnnouncement.targetHQ = new mongoose.Types.ObjectId(targetHQ);
 
     // ✅ Save the updated announcement
     const updatedAnnouncement = await existingAnnouncement.save();
@@ -516,26 +508,31 @@ const getDivisionAdminApplications = async (req, res) => {
 
     const matchCondition = {
       "user.division": new mongoose.Types.ObjectId(division),
-      "approvalFlow.lobbyAdmin.status": "approved", // ✅ Only approved by Lobby Admin
+      "approvalFlow.hqAdmin.status": "approved", // FIXED CASE
     };
 
+    // Dynamic fields
     const statusField = "$approvalFlow.divisionAdmin.status";
     const reviewedAtField = "$approvalFlow.divisionAdmin.reviewedAt";
     const noteField = "$approvalFlow.divisionAdmin.note";
 
-    // ✅ Filters
+    // Filters
     const { appId, name, type, status, date } = req.query;
 
     if (appId) matchCondition["formId"] = { $regex: appId, $options: "i" };
+
     if (name) matchCondition["user.name"] = { $regex: name, $options: "i" };
+
     if (type && type !== "all")
       matchCondition["formName"] = { $regex: type, $options: "i" };
+
     if (status && status !== "all")
       matchCondition["approvalFlow.divisionAdmin.status"] = status;
 
     if (date && date !== "all") {
       const today = new Date();
-      let startDate;
+      let startDate = null;
+
       switch (date) {
         case "today":
           startDate = new Date(today.setHours(0, 0, 0, 0));
@@ -550,10 +547,13 @@ const getDivisionAdminApplications = async (req, res) => {
           startDate = new Date(today.setFullYear(today.getFullYear() - 1));
           break;
       }
+
       if (startDate) matchCondition["createdAt"] = { $gte: startDate };
     }
 
-    // ✅ Total count
+    // ------------------------------
+    // Total Count (with lookup)
+    // ------------------------------
     const totalCountAgg = await Form.aggregate([
       {
         $lookup: {
@@ -567,9 +567,12 @@ const getDivisionAdminApplications = async (req, res) => {
       { $match: matchCondition },
       { $count: "total" },
     ]);
+
     const totalCount = totalCountAgg[0]?.total || 0;
 
-    // ✅ Paginated results
+    // ------------------------------
+    // Paginated Applications
+    // ------------------------------
     const applications = await Form.aggregate([
       {
         $lookup: {
@@ -589,12 +592,14 @@ const getDivisionAdminApplications = async (req, res) => {
           formName: 1,
           formId: 1,
           createdAt: 1,
-          "user.name": 1,
-          "user.division": 1,
-          "user.lobby": 1,
-          "user.railway_zone": 1,
           formStatus: 1,
           currentStage: 1,
+
+          "user.name": 1,
+          "user.division": 1,
+          "user.hq": 1,
+          "user.railway_zone": 1,
+
           adminStatus: statusField,
           adminReviewedAt: reviewedAtField,
           adminNote: noteField,
@@ -612,21 +617,20 @@ const getDivisionAdminApplications = async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching division admin applications:", error);
-    res
-      .status(500)
-      .json({ success: false, message: "Failed to fetch applications" });
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch applications",
+    });
   }
 };
 
 const updateDivisionApprovalStatus = async (req, res) => {
-  console.log("🔄 updateDivisionApprovalStatus API called");
-
   try {
     const { formId } = req.params;
     const { status, rejectionNote } = req.body;
     const role = req.user.role;
     const reviewerId = req.user.id;
-    console.log(role);
+
     if (!role.includes("Division Admin")) {
       return res.status(403).json({ message: "Access denied. Invalid role." });
     }
@@ -636,39 +640,85 @@ const updateDivisionApprovalStatus = async (req, res) => {
       return res.status(404).json({ message: "Form not found" });
     }
 
-    // ✅ Check if Lobby Admin has already approved the form
-    if (form.approvalFlow?.lobbyAdmin?.status !== "approved") {
+    // ✅ Correct key: hqAdmin not HqAdmin
+    if (form.approvalFlow?.hqAdmin?.status !== "approved") {
       return res.status(400).json({
         success: false,
-        message:
-          "Cannot review this form. Lobby Admin has not approved it yet.",
+        message: "Cannot review this form. HQ Admin has not approved it yet.",
       });
     }
 
-    // --- Handle Rejection ---
+    // ---------------------------
+    //   HANDLE REJECTION
+    // ---------------------------
     if (status === "rejected") {
-      form.rejectionNote = rejectionNote || "No note provided";
-      form.formStatus = "rejected"; // Final status
+      const finalNote = rejectionNote || "No note provided by Division Admin";
+
+      // Global note
+      form.rejectionNote = finalNote;
+      form.formStatus = "rejected";
       form.currentStage = "Division";
-    } else {
-      form.rejectionNote = ""; // Clear rejection note if re-approved
+
+      // Division Admin flow
+      form.approvalFlow.divisionAdmin = {
+        status: "rejected",
+        reviewer: reviewerId,
+        reviewedAt: new Date(),
+        note: finalNote,
+      };
+
+      // Zone Admin should be marked rejected automatically
+      form.approvalFlow.zoneAdmin = {
+        status: "rejected",
+        reviewer: null,
+        reviewedAt: new Date(),
+        note: "Cannot proceed further as rejected by Division Admin",
+      };
     }
 
-    // --- Always update Division Admin approval flow ---
-    form.approvalFlow["divisionAdmin"] = {
-      status,
-      reviewer: reviewerId,
-      reviewedAt: new Date(),
-      note: rejectionNote || "",
-    };
-
-    // --- Handle stage transition ---
-    if (status === "approved") {
-      form.currentStage = "Zone"; // Forward to Zone Admin next
-      form.formStatus = "pending"; // Still in process until Zone approves
-    } else if (status === "pending") {
-      form.currentStage = "Division"; // Stay at same stage
+    // ---------------------------
+    //   HANDLE PENDING RESET
+    // ---------------------------
+    else if (status === "pending") {
+      form.rejectionNote = ""; // Reset global rejection note
       form.formStatus = "pending";
+      form.currentStage = "Division";
+
+      // Reset Division Admin flow
+      form.approvalFlow.divisionAdmin = {
+        status: "pending",
+        reviewer: reviewerId,
+        reviewedAt: new Date(),
+        note: "",
+      };
+
+      // Reset Zone Admin back to pending
+      form.approvalFlow.zoneAdmin = {
+        status: "pending",
+        reviewer: null,
+        reviewedAt: null,
+        note: "",
+      };
+    }
+
+    // ---------------------------
+    //   HANDLE APPROVAL
+    // ---------------------------
+    else if (status === "approved") {
+      form.rejectionNote = "";
+      form.formStatus = "pending";
+      form.currentStage = "Zone";
+
+      form.approvalFlow.divisionAdmin = {
+        status: "approved",
+        reviewer: reviewerId,
+        reviewedAt: new Date(),
+        note: rejectionNote || "",
+      };
+
+      // Zone should now handle workflow
+      form.approvalFlow.zoneAdmin.status = "pending";
+      form.approvalFlow.zoneAdmin.note = "";
     }
 
     await form.save();
@@ -687,15 +737,14 @@ const updateDivisionApprovalStatus = async (req, res) => {
   }
 };
 
-
 module.exports = {
   getDivisionDashboardStats,
-  getDivisionLobbies,
-  getMembersLobbyWise,
-  getAllLobbyAdmins,
+  getDivisionHQs,
+  getMembersHQWise,
+  getAllHQAdmins,
   getAllMembers,
-  assignLobbyAdmin,
-  revokeLobbyAdmin,
+  assignHQAdmin,
+  revokeHQAdmin,
   createAnnouncement,
   getAnnouncements,
   getAnnounementById,

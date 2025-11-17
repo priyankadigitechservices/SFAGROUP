@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SFA Group Join Terms | नियम व शर्तें</title>
+<style>
+  body {
+    font-family: "Segoe UI", "Noto Sans Devanagari", sans-serif;
+    background: #f0f4f8;
+    text-align: center;
+    padding: 50px;
+  }
+
+  h2 {
+    color: #003366;
+  }
+
+  button {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 12px 26px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  button:hover {
+    background-color: #0056b3;
+  }
+
+  button:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+  }
+
+  /* Modal styling */
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 10;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.6);
+  }
+
+  .modal-content {
+    background-color: white;
+    margin: 4% auto;
+    padding: 25px;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 800px;
+    text-align: left;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+    position: relative;
+  }
+
+  h3 {
+    color: #003366;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  .lang-toggle {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+  }
+
+  .lang-toggle select {
+    padding: 6px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    background: #f8f8f8;
+    cursor: pointer;
+  }
+
+  .terms p {
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+
+  .modal-footer {
+    margin-top: 20px;
+    text-align: center;
+  }
+
+  .modal-footer button {
+    margin: 5px;
+  }
+
+</style>
+</head>
+<body>
+
+<h2>Join SFA Group</h2>
+<p>Please read and accept the Terms & Conditions before proceeding.</p>
+<button id="openModalBtn">📄 Read SFA Terms</button>
+
+<div class="modal" id="termsModal">
+  <div class="modal-content">
+    <div class="lang-toggle">
+      <label for="languageSelect">🌐 Language:</label>
+      <select id="languageSelect">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+    </div>
+
+    <h3 id="modalTitle">SFA Group Rules & Terms</h3>
+    <div class="terms" id="termsText">
+      <!-- English version (default) -->
+      <div id="terms-en">
+        <p><b>1️⃣ Mandatory Support & Membership Rules:</b><br>
+        If any SFA member faces death, removal from service, dismissal, or any serious case requiring assistance,
+        the support contribution decided by SFA shall be mandatory for all members.</p>
+
+        <p><b>2️⃣ Payment of Support Amount:</b><br>
+        If any member fails to pay the mandatory support amount within the month, their SFA membership will be terminated immediately and no future assistance will be granted.</p>
+
+        <p><b>3️⃣ Eligibility for Assistance:</b><br>
+        A member becomes eligible for SFA assistance only after contributing for at least one year (except in death cases).</p>
+
+        <p><b>4️⃣ Rejoining (RE-JOIN):</b><br>
+        Requests for rejoining will be considered only after 2 years.</p>
+
+        <p><b>5️⃣ SICK / ABSENT Status:</b><br>
+        Membership under SICK/ABSENT condition is strictly prohibited. If found in such condition, no assistance will be provided.</p>
+
+        <p><b>6️⃣ Disputes & Differences:</b><br>
+        Any dispute will be resolved collectively among members.
+        No member has the right to challenge SFA matters in court.</p>
+
+        <p><b>7️⃣ Amendments to Rules:</b><br>
+        SFA reserves the right to modify rules from time to time, effective immediately upon announcement.</p>
+
+        <p><b>🔸 Note:</b><br>
+        After receiving your SFA ID, submit your support contribution only to your designated collection member.</p>
+      </div>
+
+      <!-- Hindi version -->
+      <div id="terms-hi" style="display:none;">
+        <p><b>1️⃣ SFA अनिवार्य सहयोग एवं सदस्यता नियम:</b><br>
+        यदि किसी SFA सदस्य को मृत्यु (Death Case), सेवा से निष्कासन (Removal), बर्खास्तगी (Dismissal)
+        या अन्य किसी गंभीर मामले में सहायता की आवश्यकता होती है, तो SFA द्वारा निर्धारित सहयोग राशि
+        सभी सदस्यों के लिए अनिवार्य होगी।</p>
+
+        <p><b>2️⃣ सहयोग राशि का भुगतान:</b><br>
+        यदि कोई सदस्य उसी माह में अनिवार्य सहयोग राशि का भुगतान नहीं करता है,
+        तो उसकी सदस्यता तुरंत निरस्त कर दी जाएगी और भविष्य में उसे SFA से कोई सहायता नहीं मिलेगी।</p>
+
+        <p><b>3️⃣ सहायता के योग्य होने की अवधि:</b><br>
+        एक वर्ष तक लगातार सहयोग राशि देने के बाद ही कोई सदस्य सहायता के योग्य होगा
+        (DEATH CASE को छोड़कर)।</p>
+
+        <p><b>4️⃣ पुनः सदस्यता (RE-JOIN):</b><br>
+        RE-JOIN अनुरोध आने पर 2 वर्ष बाद ही सदस्यता देने हेतु विचार किया जाएगा।</p>
+
+        <p><b>5️⃣ SICK / ABSENT स्थिति:</b><br>
+        SICK / ABSENT अवस्था में SFA की सदस्यता लेना पूर्णतः प्रतिबंधित है। जाँच में पाए जाने पर सहायता नहीं दी जाएगी।</p>
+
+        <p><b>6️⃣ मतभेद एवं विवाद:</b><br>
+        किसी भी प्रकार का मतभेद होने पर सामूहिक विचार-विमर्श द्वारा निस्तारण किया जाएगा।
+        यह न्यायालय का विषय नहीं होगा और न ही सदस्य को न्यायालय में चुनौती देने का अधिकार होगा।</p>
+
+        <p><b>7️⃣ नियमों में संशोधन:</b><br>
+        समय-समय पर SFA समूह में नियमों में संशोधन किया जा सकता है और वे तत्काल प्रभाव से लागू होंगे।</p>
+
+        <p><b>🔸 नोट:</b><br>
+        SFA ID मिलने के बाद ही संबंधित लॉबी के कलेक्शन मेंबर को सहयोग राशि दें।</p>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button id="readBtn">✅ I Have Read</button>
+      <button id="acceptBtn" disabled>✔ Accept & Proceed</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const modal = document.getElementById('termsModal');
+const openBtn = document.getElementById('openModalBtn');
+const readBtn = document.getElementById('readBtn');
+const acceptBtn = document.getElementById('acceptBtn');
+const langSelect = document.getElementById('languageSelect');
+const termsEn = document.getElementById('terms-en');
+const termsHi = document.getElementById('terms-hi');
+const modalTitle = document.getElementById('modalTitle');
+
+// open modal
+openBtn.onclick = () => {
+  modal.style.display = "block";
+  document.body.style.overflow = "hidden";
+};
+
+// language switcher
+langSelect.onchange = () => {
+  if (langSelect.value === "hi") {
+    termsEn.style.display = "none";
+    termsHi.style.display = "block";
+    modalTitle.textContent = "SFA समूह के नियम व शर्तें";
+    readBtn.textContent = "✅ मैंने पढ़ लिया";
+    acceptBtn.textContent = "✔ शर्तें स्वीकार करें और आगे बढ़ें";
+  } else {
+    termsEn.style.display = "block";
+    termsHi.style.display = "none";
+    modalTitle.textContent = "SFA Group Rules & Terms";
+    readBtn.textContent = "✅ I Have Read";
+    acceptBtn.textContent = "✔ Accept & Proceed";
+  }
+};
+
+// enable accept after reading
+readBtn.onclick = () => {
+  acceptBtn.disabled = false;
+  readBtn.style.backgroundColor = "#28a745";
+};
+
+// proceed to form
+acceptBtn.onclick = () => {
+  window.location.href = "https://docs.google.com/forms/d/XXXXXXXXXXXXXXX/viewform"; // 🔗 Replace with your actual Google Form URL
+};
+
+// close modal when clicking outside
+window.onclick = (event) => {
+  if (event.target == modal) {
+    modal.style.display = "none";
+    document.body.style.overflow = "auto";
+  }
+};
+</script>
+
+</body>
+</html>

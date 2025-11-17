@@ -1,5 +1,4 @@
 const mongoose = require("mongoose");
-
 const nomineeSchema = new mongoose.Schema(
   {
     name: { type: String, default: "Not defined" },
@@ -14,36 +13,34 @@ const sfaSchema = mongoose.Schema(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "user",
+      ref: "User",
       required: true,
     },
-    email: {
-      type: String,
-      required: false, // only needed temporarily for migration
-      default: null,
-    },
-    formName: {
-      type: String,
-      required: true,
-      default: "SFA Details Form",
-    },
-    formId: {
-      type: String,
-      required: true,
-      default: "No ID",
-    },
+
+    email: { type: String, default: null },
+
+    isActive: { type: Boolean, default: true },
+
+    isVerified: { type: Boolean, default: false },
+
+    formName: { type: String, required: true, default: "SFA Details Form" },
+
+    formId: { type: String, required: true, default: "No ID" },
+
     formStatus: {
       type: String,
       enum: ["pending", "approved", "rejected"],
       default: "pending",
     },
+
     currentStage: {
       type: String,
-      enum: ["Lobby", "Division", "Zone", "Completed"],
-      default: "Lobby",
+      enum: ["HQ", "Division", "Zone", "Completed"],
+      default: "HQ",
     },
+
     approvalFlow: {
-      lobbyAdmin: {
+      hqAdmin: {
         status: {
           type: String,
           enum: ["pending", "approved", "rejected"],
@@ -51,12 +48,13 @@ const sfaSchema = mongoose.Schema(
         },
         reviewer: {
           type: mongoose.Schema.Types.ObjectId,
-          ref: "user",
+          ref: "User",
           default: null,
         },
         reviewedAt: { type: Date, default: null },
         note: { type: String, default: "" },
       },
+
       divisionAdmin: {
         status: {
           type: String,
@@ -65,12 +63,13 @@ const sfaSchema = mongoose.Schema(
         },
         reviewer: {
           type: mongoose.Schema.Types.ObjectId,
-          ref: "user",
+          ref: "User",
           default: null,
         },
         reviewedAt: { type: Date, default: null },
         note: { type: String, default: "" },
       },
+
       zoneAdmin: {
         status: {
           type: String,
@@ -79,14 +78,16 @@ const sfaSchema = mongoose.Schema(
         },
         reviewer: {
           type: mongoose.Schema.Types.ObjectId,
-          ref: "user",
+          ref: "User",
           default: null,
         },
         reviewedAt: { type: Date, default: null },
         note: { type: String, default: "" },
       },
     },
+
     rejectionNote: { type: String, default: "" },
+
     formData: {
       fatherName: { type: String, default: "Not defined" },
       pfNumber: { type: String, default: "Not defined" },

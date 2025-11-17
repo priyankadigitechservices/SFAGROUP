@@ -21,7 +21,7 @@ export default function CollectionCoordinator() {
   const { data: members } = useQuery({
     queryKey: ["members"],
     queryFn: async () => {
-      const res = await axiosInstance.get("/lobby-admin/all-members");
+      const res = await axiosInstance.get("/hq-admin/all-members");
       return res.data.members;
     },
   });
@@ -35,7 +35,7 @@ export default function CollectionCoordinator() {
     queryKey: ["collectionCoordinators"],
     queryFn: async () => {
       const res = await axiosInstance.get(
-        "/lobby-admin/get-collection-coordinators"
+        "/hq-admin/get-collection-coordinators"
       );
       return res.data.coordinators;
     },
@@ -47,7 +47,7 @@ const assignMutation = useMutation({
   mutationFn: async (memberId) => {
     console.log(memberId);
     const res = await axiosInstance.patch(
-      `/lobby-admin/collection-coordinators/${memberId}/assign`
+      `/hq-admin/collection-coordinators/${memberId}/assign`
     );
     return res.data; // always return data so onSuccess gets it
   },
@@ -75,7 +75,7 @@ const assignMutation = useMutation({
   const revokeMutation = useMutation({
     mutationFn: async (memberId) => {
       await axiosInstance.patch(
-        `/lobby-admin/collection-coordinators/${memberId}/revoke`
+        `/hq-admin/collection-coordinators/${memberId}/revoke`
       );
     },
     onSuccess: () => {

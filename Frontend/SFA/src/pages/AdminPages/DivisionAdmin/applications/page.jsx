@@ -65,7 +65,7 @@ export default function DivisionalApplicationsPage() {
       };
 
       const res = await getDivisionAllApplications(role, query);
-
+      console.log(res)  
       setApplications(res.applications || []);
       setTotalPages(res.totalPages || 1);
     } catch (err) {

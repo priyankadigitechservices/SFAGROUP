@@ -110,7 +110,7 @@ function FinalFormReview() {
                     <div className="flex justify-between">
                       <span className="text-gray-500">Share:</span>
                       <span className="font-medium">
-                        {nominee?.sharePercentage || 0}%
+                        {nominee?.percentage || 0}%
                       </span>
                     </div>
                   </div>

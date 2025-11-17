@@ -4,12 +4,12 @@ const { verifyAccessToken } = require("../Middleware/authMiddleware");
 const { verifyDivisionAdmin } = require("../Middleware/veerifydivisionAdmin");
 
 const {
-  getDivisionLobbies,
+  getDivisionHQs,
   getDivisionDashboardStats,
-  getMembersLobbyWise,
-  getAllLobbyAdmins,
-  assignLobbyAdmin,
-  revokeLobbyAdmin,
+  getMembersHQWise,
+  getAllHQAdmins,
+  assignHQAdmin,
+  revokeHQAdmin,
   createAnnouncement,
   getAllMembers,
   getAnnouncements,
@@ -30,25 +30,25 @@ divisionAdminRouter.get(
 
 // Example API route in Express.js
 divisionAdminRouter.get(
-  "/lobbies",
+  "/hqs",
   verifyAccessToken,
   verifyDivisionAdmin,
-  getDivisionLobbies
+  getDivisionHQs
 );
 
 // GET route to fetch members with pagination, sorting, and filtering
 divisionAdminRouter.get(
-  "/lobby/:lobbyName/members",
+  "/hq/:hqName/members",
   verifyAccessToken,
   verifyDivisionAdmin,
-  getMembersLobbyWise
+  getMembersHQWise
 );
 
 divisionAdminRouter.get(
-  "/all-lobby-admins",
+  "/all-hq-admins",
   verifyAccessToken,
   verifyDivisionAdmin,
-  getAllLobbyAdmins
+  getAllHQAdmins
 );
 
 divisionAdminRouter.get(
@@ -59,17 +59,17 @@ divisionAdminRouter.get(
 );
 
 divisionAdminRouter.patch(
-  "/lobby-admins/:memberId/assign",
+  "/hq-admin/:memberId/assign",
   verifyAccessToken,
   verifyDivisionAdmin,
-  assignLobbyAdmin
+  assignHQAdmin
 );
 
 divisionAdminRouter.patch(
-  "/lobby-admins/:adminId/revoke",
+  "/hq-admin/:adminId/revoke",
   verifyAccessToken,
   verifyDivisionAdmin,
-  revokeLobbyAdmin
+  revokeHQAdmin
 );
 
 divisionAdminRouter.post(
@@ -119,6 +119,5 @@ divisionAdminRouter.put(
   verifyDivisionAdmin,
   updateDivisionApprovalStatus
 );
-
 
 module.exports = divisionAdminRouter;

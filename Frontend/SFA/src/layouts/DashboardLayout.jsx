@@ -35,10 +35,11 @@ export default function DashboardLayout() {
     queryKey: ["userProfile"],
     queryFn: async () => {
       const response = await axiosInstance.get("/getProfile");
+      console.log("object",response)
       return response.data.data;
     },
   });
-
+console.log(user)
   React.useEffect(() => {
     if (user) {
       dispatch(setUserProfile(user));
@@ -82,7 +83,7 @@ export default function DashboardLayout() {
         </div>
       </SidebarProvider>
     );
-
+console.log(isLoading)
   if (error) return <div>Error loading user info</div>;
 
   return (

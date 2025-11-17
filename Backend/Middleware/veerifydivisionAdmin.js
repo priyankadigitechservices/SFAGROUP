@@ -1,7 +1,6 @@
 
 
 async function verifyDivisionAdmin(req, res, next) {
-  console.log("verify division admin middleware called");
   if (!req.user || req.user.currentRole !== "Division Admin") {
     return res
       .status(403)

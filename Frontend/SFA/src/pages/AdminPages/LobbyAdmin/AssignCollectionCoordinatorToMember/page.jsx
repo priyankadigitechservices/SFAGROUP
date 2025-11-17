@@ -31,7 +31,7 @@ export default function AssignCollectionCoordinatorToMember() {
     queryKey: ["collectionCoordinators"],
     queryFn: async () => {
       const res = await axiosInstance.get(
-        "/lobby-admin/get-collection-coordinators"
+        "/hq-admin/get-collection-coordinators"
       );
       return res.data.coordinators;
     },
@@ -42,7 +42,7 @@ export default function AssignCollectionCoordinatorToMember() {
     queryKey: ["members"],
     queryFn: async () => {
       const res = await axiosInstance.get(
-        "/lobby-admin/all-unassigned-members-with-collection-coordinator"
+        "/hq-admin/all-unassigned-members-with-collection-coordinator"
       );
       return res.data.members;
     },
@@ -51,7 +51,7 @@ export default function AssignCollectionCoordinatorToMember() {
   // ✅ Assign mutation
   const assignMutation = useMutation({
     mutationFn: async ({ coordinatorId, memberIds }) => {
-      await axiosInstance.post("/lobby-admin/assign-members-to-coordinator", {
+      await axiosInstance.post("/hq-admin/assign-members-to-coordinator", {
         coordinatorId,
         memberIds,
       });
@@ -69,7 +69,7 @@ export default function AssignCollectionCoordinatorToMember() {
   // ❌ Unassign mutation
   const unassignMutation = useMutation({
     mutationFn: async (memberId) => {
-      await axiosInstance.post("/lobby-admin/unassign-member", { memberId });
+      await axiosInstance.post("/hq-admin/unassign-member", { memberId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries(["collectionCoordinators"]);

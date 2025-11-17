@@ -38,13 +38,13 @@ export default function LobbyMembersPage() {
         filter: filterText,
       });
       const res = await axiosInstance.get(
-        `/division-admin/lobby/${lobbyName}/members?${params}`
+        `/division-admin/hq/${lobbyName}/members?${params}`
       );
       return res.data;
     },
     keepPreviousData: true,
   });
-
+console.log(data)
   const updateSearchParams = (updates) => {
     const newParams = new URLSearchParams(searchParams);
     for (const key in updates) {

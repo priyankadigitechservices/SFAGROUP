@@ -1,25 +1,25 @@
 const { User } = require("../Models/userSchema");
-const { SFADetails } = require("../Models/sfaSchema");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 const { Payment } = require("../Models/paymentSchema");
 const { Form } = require("../Models/Forms");
 const FormReferenceNumberGenerator = require("../utils/FormReferenceNumberGenerator");
 require("dotenv").config();
-const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 const { generateInvoiceNumber } = require("../utils/generateInvoice");
 const { Zone } = require("../Models/zoneSchema");
-const { Lobby } = require("../Models/lobbySchema");
+const { HQ } = require("../Models/headquarterSchema");
 const { Division } = require("../Models/divisionSchema");
 
 const getProfile = async (req, res, next) => {
-  console.log("show profile called");
   const user = req.user;
   let userData = await User.findById(user.id).lean(); // .lean() used to return a plain JS object
   if (userData) {
     const railway_zone = await Zone.findById(userData.railway_zone).lean();
     userData.railway_zone = railway_zone ? railway_zone.name : null;
-    const lobby = await Lobby.findById(userData.lobby).lean();
-    userData.lobby = lobby ? lobby.name : null;
+
+    const hq = await HQ.findById(userData.hq).lean();
+
+    userData.hq = hq ? hq.name : null;
+
     const division = await Division.findById(userData.division).lean();
     userData.division = division ? division : null;
   }
@@ -28,7 +28,6 @@ const getProfile = async (req, res, next) => {
     delete userData.refreshToken;
     delete userData.password;
   }
-  console.log(userData);
   return res.json({
     success: "data fetched successfully",
     data: userData,
@@ -36,103 +35,108 @@ const getProfile = async (req, res, next) => {
 };
 
 const sfaFormSubmission = async (req, res, next) => {
-  const uploadPromises = [];
-  const {
-    pfNumber = "Not defined",
-    hrmsId = "Not defined",
-    cmsId = "Not defined",
-    dateOfBirth = "Not defined",
-    formName = "No Name Provided",
-    fatherName = "Not defined",
-    bloodGroup = "Not defined",
-    nominees,
-  } = req.body;
-
-  // Access files from req.files
-  const passportPhoto = req.files.passportPhoto?.[0];
-  const hrmsScreenshot = req.files.hrmsScreenshot?.[0];
-  const chalakDalScreenshot = req.files.chalakDalScreenshot?.[0];
-
-  // Uploading to Cloudinary if file exists
-  if (passportPhoto) {
-    uploadPromises.push(uploadToCloudinary(passportPhoto.buffer));
-  } else {
-    uploadPromises.push(Promise.resolve({ secure_url: "no-pic-available" }));
-  }
-
-  if (hrmsScreenshot) {
-    uploadPromises.push(uploadToCloudinary(hrmsScreenshot.buffer));
-  } else {
-    uploadPromises.push(Promise.resolve({ secure_url: "no-hrms-screenshot" }));
-  }
-
-  if (chalakDalScreenshot) {
-    uploadPromises.push(uploadToCloudinary(chalakDalScreenshot.buffer));
-  } else {
-    uploadPromises.push(
-      Promise.resolve({ secure_url: "no-chalakdal-screenshot" })
-    );
-  }
-
-  // Wait for all uploads (or default values) to resolve
-  const uploadedImages = await Promise.all(uploadPromises);
-  const imageUrls = uploadedImages.map((file) => file.secure_url);
-
-  // Parse nominees from JSON string if needed
-  const parsedNominees =
-    typeof nominees === "string" ? JSON.parse(nominees) : nominees || [];
-
-  // Save to MongoDB
-  const newSFA = new Form({
-    userId: req.user.id,
-    formId: FormReferenceNumberGenerator("SFA"),
-    formStatus: "pending",
-    formName,
-    formData: {
-      fatherName,
-      pfNumber,
-      hrmsId,
-      cmsId,
-      bloodGroup,
-      passportPhoto: imageUrls[0],
-      hrmsScreenshot: imageUrls[1],
-      chalakDalScreenshot: imageUrls[2],
-      nominees: parsedNominees,
-      currentStage: "Lobby",
-    },
-  });
-
-  await newSFA.save();
-
-  res.status(201).json({
-    success: true,
-    message: "SFA Form submitted successfully",
-    data: newSFA,
-  });
-};
-
-const getSfaDetails = async (req, res, next) => {
   try {
-    const userId = req.user.id;
-    const SFADetails = await Form.find({ userId }).sort({ createdAt: -1 });
+    const uploadPromises = [];
+    const {
+      pfNumber = "Not defined",
+      hrmsId = "Not defined",
+      cmsId = "Not defined",
+      dateOfBirth = "Not defined",
+      formName = "No Name Provided",
+      fatherName = "Not defined",
+      bloodGroup = "Not defined",
+      nominees,
+    } = req.body;
 
-    return res.status(200).json({
+    // Access files from req.files
+    const passportPhoto = req.files?.passportPhoto?.[0];
+    const hrmsScreenshot = req.files?.hrmsScreenshot?.[0];
+    const chalakDalScreenshot = req.files?.chalakDalScreenshot?.[0];
+
+    // Uploading to Cloudinary if file exists (or use defaults)
+    if (passportPhoto) {
+      uploadPromises.push(uploadToCloudinary(passportPhoto.buffer));
+    } else {
+      uploadPromises.push(Promise.resolve({ secure_url: "no-pic-available" }));
+    }
+
+    if (hrmsScreenshot) {
+      uploadPromises.push(uploadToCloudinary(hrmsScreenshot.buffer));
+    } else {
+      uploadPromises.push(
+        Promise.resolve({ secure_url: "no-hrms-screenshot" })
+      );
+    }
+
+    if (chalakDalScreenshot) {
+      uploadPromises.push(uploadToCloudinary(chalakDalScreenshot.buffer));
+    } else {
+      uploadPromises.push(
+        Promise.resolve({ secure_url: "no-chalakdal-screenshot" })
+      );
+    }
+
+    // Wait for all uploads (or default values) to resolve
+    const uploadedImages = await Promise.all(uploadPromises);
+    const imageUrls = uploadedImages.map((file) => file.secure_url);
+
+    // Parse nominees from JSON string if needed
+    const parsedNominees =
+      typeof nominees === "string" ? JSON.parse(nominees) : nominees || [];
+
+    // Before saving a new form, mark any existing active forms for this
+    // user as inactive. This allows users to "update" their SFA details by
+    // submitting a new form which becomes the active one.
+    try {
+      await Form.updateMany(
+        { userId: req.user.id, isActive: true },
+        { isActive: false }
+      );
+    } catch (e) {
+      console.warn("Failed to mark existing SFA forms inactive:", e.message);
+    }
+
+    // Save to MongoDB (new form will be active by default)
+    const newSFA = new Form({
+      userId: req.user.id,
+      formId: FormReferenceNumberGenerator("SFA"),
+      formStatus: "pending",
+      isActive: true,
+      formName,
+      formData: {
+        fatherName,
+        pfNumber,
+        hrmsId,
+        cmsId,
+        bloodGroup,
+        dateOfBirth,
+        passportPhoto: imageUrls[0],
+        hrmsScreenshot: imageUrls[1],
+        chalakDalScreenshot: imageUrls[2],
+        nominees: parsedNominees,
+        currentStage: "HQ",
+      },
+    });
+
+    await newSFA.save();
+
+    return res.status(201).json({
       success: true,
-      SFADetails: SFADetails[0],
+      message: "SFA Form submitted successfully",
+      data: newSFA,
     });
   } catch (error) {
-    console.error("Error fetching SFA Details:", error.message);
+    console.error("Error in sfaFormSubmission:", error);
     return res.status(500).json({
       success: false,
-      message: "Server Error while fetching SFA Details.",
+      message: "Server Error while submitting SFA form.",
     });
   }
 };
 
 const isSFAMember = async (req, res) => {
   try {
-    const userId = req.user.id; // ✅ assuming req.user is set by your auth middleware
-    console.log(userId);
+    const userId = req.user.id; 
     const sfaDetails = await Form.findOne({ userId });
 
     if (!sfaDetails) {
@@ -156,9 +160,24 @@ const isSFAMember = async (req, res) => {
   }
 };
 
+const getSfaDetails = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const SFADetails = await Form.find({ userId }).sort({ createdAt: -1 });
+    return res
+      .status(200)
+      .json({ success: true, SFADetails: SFADetails[0] || null });
+  } catch (error) {
+    console.error("Error fetching SFA Details:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Server Error while fetching SFA Details.",
+    });
+  }
+};
+
 // const Payment = require("../Models/paymentSchema");
 const paymentHistory = async (req, res, next) => {
-  console.log("📡 Payment API called");
 
   try {
     const userId = req.user.id; // From auth middleware
@@ -176,7 +195,6 @@ const paymentHistory = async (req, res, next) => {
         "amount modeOfPay dateOfPay collectionMonth collectionYear remark collectionType beneficiaries collectedBy"
       )
       .sort({ dateOfPay: -1 }); // Newest first
-    console.log(payments);
     return res.status(200).json({
       success: true,
       payments,
@@ -211,9 +229,7 @@ const allForms = async (req, res, next) => {
 };
 
 const formDetails = async (req, res) => {
-  console.log("form details api called");
   try {
-    // console.log(req.user.id);
     const form = await Form.findOne({
       formId: req.params.formId,
       // userId: (req.user.id),
@@ -231,7 +247,6 @@ const formDetails = async (req, res) => {
   }
 };
 const updateRejectionNote = async (req, res) => {
-  console.log("update rejection note api called");
   try {
     const { formId } = req.params;
     const { rejectionNote } = req.body;

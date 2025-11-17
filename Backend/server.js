@@ -31,7 +31,7 @@ app.get("/testing", (req, res) => {
 
 app.use("/api", authRoutes);
 app.use("/api", memberRoutes);
-app.use("/api/lobby-admin", lobbyRoutes);
+app.use("/api/hq-admin", lobbyRoutes);
 app.use("/api/division-admin", divisionAdminRouter);
 app.use("/api/public", publicRoutes);
 app.use("/api/master-admin", masterAdminRoute);

@@ -10,8 +10,9 @@ export default function LobbiesPage() {
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ["lobbies"],
     queryFn: async () => {
-      const res = await axiosInstance.get("/division-admin/lobbies");
-      return res.data.lobbies;
+      const res = await axiosInstance.get("/division-admin/hqs");
+      console.log(res.data)
+      return res.data.hqs;
     },
   });
 

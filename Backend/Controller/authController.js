@@ -1,7 +1,8 @@
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const { User } = require("../Models/userSchema");
-const { Form } = require("../Models/Forms");
+const { department } = require("../Models/departmentSchema");
+const { subDepartment } = require("../Models/subDepartmentSchema");
 const {
   generateAccessToken,
   generateRefreshToken,
@@ -9,9 +10,7 @@ const {
 const { ValidationError } = require("../customErrors/validationError");
 const { BadRequestError } = require("../customErrors/badRequest");
 const { ConflictError } = require("../customErrors/conflictError");
-const { Lobby } = require("../Models/lobbySchema");
-const { Division } = require("../Models/divisionSchema");
-const { Zone } = require("../Models/zoneSchema");
+
 require("dotenv").config();
 
 // Helper to validate roles
@@ -19,7 +18,7 @@ const validRoles = [
   "Master Admin",
   "Railway Admin",
   "Division Admin",
-  "Lobby Admin",
+  "HQ Admin",
   "Collection Coordinator",
   "Member",
 ];
@@ -32,17 +31,21 @@ function validateRoles(roles) {
 
 // Login
 
-const cookieSecure = process.env.DEVELOPMENT_COOKIE_SECURE === "true";
-const cookieSameSite = process.env.NODE_ENV === "production" ? "None" : "Lax";
+// In production cookies must be Secure; allow override via DEVELOPMENT_COOKIE_SECURE for testing.
+const cookieSecure =
+  process.env.DEVELOPMENT_COOKIE_SECURE === "true" ||
+  process.env.NODE_ENV === "production";
+const cookieSameSite = process.env.NODE_ENV === "production" ? "none" : "lax";
 
 const login = async (req, res, next) => {
   try {
-    const { email, password, selectedRole } = req.body;
-    if (!email || !password || !selectedRole) {
+    // const { email, password, selectedRole } = req.body;
+    const { sfaId, password, selectedRole } = req.body;
+    if (!sfaId || !password || !selectedRole) {
       return next(new ValidationError("Missing required fields", 400));
     }
 
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ sfaId });
     if (!existingUser) {
       return next(
         new BadRequestError("User does not exist. Please register.", 400)
@@ -70,20 +73,22 @@ const login = async (req, res, next) => {
     existingUser.refreshToken = refreshToken;
     await existingUser.save();
     // Set cookies
+
+    // Use environment-aware cookie settings so cookies are accepted in
+    // cross-site production deployments (frontend on Vercel, API on Render).
     res
       .cookie("refreshToken", refreshToken, {
         httpOnly: true,
-        secure: true,
-        sameSite: "None",
-        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+        secure: cookieSecure, // true in production when configured
+        sameSite: cookieSameSite, // 'None' in production, 'Lax' locally
+        maxAge: 7 * 24 * 60 * 60 * 1000,
       })
       .cookie("accessToken", accessToken, {
         httpOnly: true,
-        secure: true,
-        sameSite: "None",
-        maxAge: 1 * 60 * 1000, // 2 minutes
+        secure: cookieSecure,
+        sameSite: cookieSameSite,
+        maxAge: 2 * 60 * 1000, // 2 minutes
       });
-
     return res.status(200).json({
       message: "Login successful",
       data: {
@@ -107,13 +112,53 @@ async function register(req, res, next) {
     phone,
     division,
     zone,
-    lobby,
+    hq,
     dob,
     designation,
+    hasAcceptedTnC,
+    department: departmentId,
+    subDepartment: subDepartmentId,
   } = req.body;
 
   if (!email || !password) {
     return next(new BadRequestError("Missing required fields", 400));
+  }
+
+  // Terms & Conditions must be accepted by user
+  if (!hasAcceptedTnC) {
+    return next(
+      new ValidationError(
+        "You must accept the Terms & Conditions to register",
+        400
+      )
+    );
+  }
+
+  // Validate department & subDepartment if provided
+  if (departmentId) {
+    const deptExists = await department.findById(departmentId);
+    if (!deptExists) {
+      return next(new ValidationError("Invalid department selected", 400));
+    }
+  }
+
+  if (subDepartmentId) {
+    const subDeptExists = await subDepartment.findById(subDepartmentId);
+    if (!subDeptExists) {
+      return next(new ValidationError("Invalid subDepartment selected", 400));
+    }
+    // if department provided, ensure subDepartment belongs to it
+    if (
+      departmentId &&
+      subDeptExists.departmentID.toString() !== departmentId
+    ) {
+      return next(
+        new ValidationError(
+          "Selected subDepartment does not belong to the department",
+          400
+        )
+      );
+    }
   }
 
   const existingUser = await User.findOne({
@@ -143,9 +188,12 @@ async function register(req, res, next) {
     password: encryptedPassword,
     division,
     railway_zone: zone,
-    lobby,
+    hq,
+    department: departmentId || null,
+    subDepartment: subDepartmentId || null,
     designation,
     role: assignedRoles,
+    hasAcceptedTnC: true,
   });
 
   await newUser.save();

@@ -53,7 +53,7 @@ export default function MyApplication() {
             <TableRow key={index}>
               <TableCell>
                 <Link
-                  to={`/dashboard/form-details/${form.formId}`}
+                  to={`/member/form-details/${form.formId}`}
                   // href={`/form/details/${form.id}`}
                   target="_blank"
                   className="text-blue-600 hover:underline"

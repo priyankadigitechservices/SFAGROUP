@@ -7,12 +7,14 @@ const {
 } = require("../Controller/authController");
 const { verifyAccessToken } = require("../Middleware/authMiddleware");
 const { showProfile } = require("../Controller/memberController");
-const { getAllUsers } = require("../Controller/adminController");
 const { verifyAdmin } = require("../Middleware/verifyAdmin");
 
 const { Zone } = require("../Models/zoneSchema");
 const { Division } = require("../Models/divisionSchema");
-const { Lobby } = require("../Models/lobbySchema");
+const { HQ } = require("../Models/headquarterSchema");
+const { designation } = require("../Models/designationSchema");
+const { department } = require("../Models/departmentSchema");
+const { subDepartment } = require("../Models/subDepartmentSchema");
 
 const authRoutes = Router();
 
@@ -21,20 +23,23 @@ authRoutes.post("/auth/login", login);
 // authRoutes.get("/getProfile", verifyAccessToken, showProfile);
 authRoutes.post("/auth/register", register);
 authRoutes.post("/auth/refresh", refresh);
-authRoutes.post("/auth/logout", logout); // I must add verifyAccessToken middleware here if needed
-
-authRoutes.get(
-  "/admin/getAllUsers",
-  verifyAccessToken,
-  verifyAdmin,
-  getAllUsers
-);
-
+authRoutes.post("/auth/logout", verifyAccessToken, logout);
 // Zones
 authRoutes.get("/auth/zones", async (req, res, next) => {
   try {
     const zones = await Zone.find({ isActive: true }).select("_id name code");
     res.json(zones);
+  } catch (error) {
+    next(error);
+  }
+});
+
+authRoutes.get("/auth/designations", async (req, res, next) => {
+  try {
+    const designations = await designation
+      .find({ isActive: true })
+      .select("_id name code");
+    res.json(designations);
   } catch (error) {
     next(error);
   }
@@ -53,18 +58,41 @@ authRoutes.get("/auth/divisions/:zoneId", async (req, res, next) => {
   }
 });
 
-// Lobbies by division
-authRoutes.get("/auth/lobbies/:divisionId", async (req, res, next) => {
+// hq by division
+authRoutes.get("/auth/hqs/:divisionId", async (req, res, next) => {
   try {
-    const lobbies = await Lobby.find({
+    const hq = await HQ.find({
       division: req.params.divisionId,
       isActive: true,
     }).select("_id name code");
-    res.json(lobbies);
+    res.json(hq);
   } catch (error) {
     next(error);
   }
 });
 
+// Departments
+authRoutes.get("/auth/departments", async (req, res, next) => {
+  try {
+    const depts = await department
+      .find({ isActive: true })
+      .select("_id name code");
+    res.json(depts);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// SubDepartments by department
+authRoutes.get("/auth/subDepartments/:departmentId", async (req, res, next) => {
+  try {
+    const subs = await subDepartment
+      .find({ departmentID: req.params.departmentId, isActive: true })
+      .select("_id name code departmentID");
+    res.json(subs);
+  } catch (error) {
+    next(error);
+  }
+});
 
 module.exports = authRoutes;

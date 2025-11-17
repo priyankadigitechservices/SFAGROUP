@@ -1,11 +1,10 @@
 const mongoose = require("mongoose");
 
-const lobbySchema = new mongoose.Schema(
+const departmentSchema = new mongoose.Schema(
   {
     name: {
       type: String,
       required: false,
-      unique: true, // if lobby names should be unique
       trim: true,
     },
     code: {
@@ -18,22 +17,21 @@ const lobbySchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
-    division: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Division", // assuming you have a Division model
-      required: true,
-    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User", // Division Admin who created it
+      ref: "User", // Railway Admin or Super Admin
       required: true,
     },
     isActive: {
       type: Boolean,
       default: true,
     },
+    priority: {
+      type: Number,
+      default: 0,
+    },
   },
   { timestamps: true }
 );
 
-module.exports.Lobby = mongoose.model("Lobby", lobbySchema);
+module.exports.department = mongoose.model("Department", departmentSchema);

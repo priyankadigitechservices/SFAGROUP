@@ -8,7 +8,7 @@ function generateAccessToken({ existingUser, selectedRole }) {
     role: existingUser.role, // Only if needed
     division: existingUser.division,
     currentRole: selectedRole,
-    lobby: existingUser.lobby,
+    hq: existingUser.hq,
     zone: existingUser.railway_zone,
   };
   // console.log(payload)

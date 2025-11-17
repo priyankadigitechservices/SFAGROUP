@@ -16,41 +16,39 @@ export default function LobbyAdminStaffPage() {
   const [selectedAdmin, setSelectedAdmin] = useState(null);
   const [assignModalOpen, setAssignModalOpen] = useState(false);
   const [selectedMember, setSelectedMember] = useState("");
-  const [selectedLobby, setSelectedLobby] = useState("");
+  const [selectedHQ, setSelectedHQ] = useState("");
 
   const { data, error, isLoading } = useQuery({
     queryKey: ["lobbyAdmins"],
     queryFn: async () => {
-      const res = await axiosInstance.get("/division-admin/all-lobby-admins");
+      const res = await axiosInstance.get("/division-admin/all-hq-admins");
       return res.data;
     },
   });
 
   const { data: members } = useQuery({
-    queryKey: ["members", selectedLobby],
+    queryKey: ["members", selectedHQ],
     queryFn: async () => {
-      const searchQuery = new URLSearchParams({ lobby: selectedLobby });
+      const searchQuery = new URLSearchParams({ lobby: selectedHQ });
       const res = await axiosInstance.get(
         `/division-admin/all-members?${searchQuery.toString()}`
       );
       return res.data;
     },
-    enabled: !!selectedLobby,
+    enabled: !!selectedHQ,
   });
 
-  const { data: lobbies } = useQuery({
+  const { data: hqs } = useQuery({
     queryKey: ["lobbies"],
     queryFn: async () => {
-      const res = await axiosInstance.get("/division-admin/lobbies");
-      return res.data.lobbies;
+      const res = await axiosInstance.get("/division-admin/hqs");
+      return res.data.hqs;
     },
   });
 
   const revokeMutation = useMutation({
     mutationFn: async (adminId) => {
-      await axiosInstance.patch(
-        `/division-admin/lobby-admins/${adminId}/revoke`
-      );
+      await axiosInstance.patch(`/division-admin/hq-admin/${adminId}/revoke`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries(["lobbyAdmins"]);
@@ -58,19 +56,17 @@ export default function LobbyAdminStaffPage() {
   });
 
   const assignMutation = useMutation({
-    mutationFn: async ({ memberId, lobbyId }) => {
-      await axiosInstance.patch(
-        `/division-admin/lobby-admins/${memberId}/assign`,
-        {
-          lobbyId,
-        }
-      );
+    mutationFn: async ({ memberId, hqId }) => {
+      console.log(memberId, hqId);
+      await axiosInstance.patch(`/division-admin/hq-admin/${memberId}/assign`, {
+        hqId,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries(["lobbyAdmins"]);
       setAssignModalOpen(false);
       setSelectedMember("");
-      setSelectedLobby("");
+      setSelectedHQ("");
     },
   });
 
@@ -113,7 +109,7 @@ export default function LobbyAdminStaffPage() {
                 Phone
               </th>
               <th className="px-6 py-3 text-left font-medium text-gray-700">
-                Lobby
+                HQ
               </th>
               <th className="px-6 py-3 text-left font-medium text-gray-700">
                 Actions
@@ -121,7 +117,7 @@ export default function LobbyAdminStaffPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {data?.lobbyAdmins?.map((admin) => (
+            {data?.hqAdmins?.map((admin) => (
               <tr key={admin._id} className="hover:bg-gray-50">
                 <td className="px-6 py-4">
                   <img
@@ -134,7 +130,7 @@ export default function LobbyAdminStaffPage() {
                 <td className="px-6 py-4">{admin.name}</td>
                 <td className="px-6 py-4">{admin.email}</td>
                 <td className="px-6 py-4">{admin.phone}</td>
-                <td className="px-6 py-4">{admin.lobbyName || "N/A"}</td>
+                <td className="px-6 py-4">{admin.hqName || "N/A"}</td>
                 <td className="px-6 py-4 flex gap-2">
                   <button
                     onClick={() => setSelectedAdmin(admin)}
@@ -192,16 +188,16 @@ export default function LobbyAdminStaffPage() {
                     Select Lobby
                   </label>
                   <Select
-                    value={selectedLobby}
-                    onValueChange={(val) => setSelectedLobby(val)}
+                    value={selectedHQ}
+                    onValueChange={(val) => setSelectedHQ(val)}
                   >
                     <SelectTrigger className="w-full">
                       <SelectValue placeholder="-- Select Lobby --" />
                     </SelectTrigger>
                     <SelectContent className={"max-h-60 overflow-y-auto"}>
-                      {lobbies?.map((lobby, i) => (
-                        <SelectItem key={i} value={lobby._id}>
-                          {typeof lobby === "string" ? lobby : lobby.name}
+                      {hqs?.map((hq, i) => (
+                        <SelectItem key={i} value={hq._id}>
+                          {typeof hq === "string" ? hq : hq.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -240,12 +236,10 @@ export default function LobbyAdminStaffPage() {
                   </button>
                   <button
                     disabled={
-                      !selectedMember ||
-                      !selectedLobby ||
-                      assignMutation.isLoading
+                      !selectedMember || !selectedHQ || assignMutation.isLoading
                     }
                     onClick={() => {
-                      if (!selectedMember || !selectedLobby) return;
+                      if (!selectedMember || !selectedHQ) return;
 
                       const confirmed = window.confirm(
                         "Are you sure you want to assign this member as Lobby Admin?"
@@ -254,12 +248,12 @@ export default function LobbyAdminStaffPage() {
                       if (confirmed) {
                         assignMutation.mutate({
                           memberId: selectedMember,
-                          lobbyId: selectedLobby,
+                          hqId: selectedHQ,
                         });
                       }
                     }}
                     className={`px-4 py-2 rounded-md text-white transition ${
-                      !selectedMember || !selectedLobby
+                      !selectedMember || !selectedHQ
                         ? "bg-blue-300 cursor-not-allowed"
                         : "bg-blue-600 hover:bg-blue-700"
                     }`}
@@ -267,6 +261,68 @@ export default function LobbyAdminStaffPage() {
                     {assignMutation.isLoading ? "Assigning..." : "Assign"}
                   </button>
                 </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {/* View Admin Profile Modal */}
+      <AnimatePresence>
+        {selectedAdmin && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black bg-opacity-40 flex justify-center items-center px-4"
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white max-w-md w-full rounded-xl shadow-xl p-6 relative"
+            >
+              <button
+                onClick={() => setSelectedAdmin(null)}
+                className="absolute top-3 right-3 text-gray-400 hover:text-gray-600"
+              >
+                <FiX size={20} />
+              </button>
+
+              <h2 className="text-xl font-semibold text-gray-800 mb-4">
+                Lobby Admin Profile
+              </h2>
+
+              <div className="flex flex-col items-center gap-3">
+                <img
+                  src={selectedAdmin.Avatar || "/default-avatar.png"}
+                  className="w-20 h-20 object-cover rounded-full border"
+                />
+
+                <p className="text-lg font-semibold">{selectedAdmin.name}</p>
+                <p className="text-sm text-gray-600">
+                  SFA ID: {selectedAdmin.sfaId}
+                </p>
+              </div>
+
+              <div className="mt-4 space-y-2 text-sm">
+                <p>
+                  <strong>Email:</strong> {selectedAdmin.email}
+                </p>
+                <p>
+                  <strong>Phone:</strong> {selectedAdmin.phone}
+                </p>
+                <p>
+                  <strong>HQ:</strong> {selectedAdmin.hqName || "N/A"}
+                </p>
+              </div>
+
+              <div className="mt-6 text-right">
+                <button
+                  onClick={() => setSelectedAdmin(null)}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                >
+                  Close
+                </button>
               </div>
             </motion.div>
           </motion.div>

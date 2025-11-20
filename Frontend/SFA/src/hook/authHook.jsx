@@ -3,7 +3,7 @@ import { logoutApi, login, signup } from "@/services/api/api";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import {loginSuccess, logout} from "../redux/slice/authSlice";
+import { loginSuccess, logout } from "../redux/slice/authSlice";
 
 const useAuth = () => {
   const navigate = useNavigate();
@@ -26,8 +26,8 @@ const useAuth = () => {
       return data; // contains roles, currentRole
     },
     onSuccess: (data) => {
-      const currentRole = data.data.currentRole
-      console.log(currentRole)
+      const currentRole = data.data.currentRole;
+      console.log(currentRole);
       dispatch(loginSuccess(data.data));
       // Redirect based on selected role
       switch (currentRole) {
@@ -44,11 +44,10 @@ const useAuth = () => {
           navigate("/zone-admin/dashboard");
           break;
         case "Collection Admin":
-          navigate("/collection-admin/dashboard");  
+          navigate("/collection-admin/dashboard");
           break;
         case "Master Admin":
-          console.log("object")
-          navigate("/master-admin/dashboard");  
+          navigate("/master-admin/dashboard");
           break;
         default:
           navigate("/unauthorized");
@@ -56,15 +55,12 @@ const useAuth = () => {
       toast.success("Login successful");
     },
     onError: (error) => {
-      console.log(error)
+      console.log(error);
       if (!error.response) {
-        console.log(error.response);
         toast.error("Server is unreachable. Please try again later.");
       } else {
         toast.error(error.response.data.message || "Login failed");
-        console.log(error.response.data.message);
       }
-      console.log(error.response.data.message);
     },
   });
 
@@ -73,7 +69,7 @@ const useAuth = () => {
     onSuccess: () => {
       navigate("/success");
       toast.success("registration successful");
-    }, 
+    },
     onError: (error) => {
       console.log("gsgs");
       if (!error.response) {
@@ -85,6 +81,5 @@ const useAuth = () => {
 
   return { logoutMutation, loginMutation, signupMutation };
 };
-
 
 export default useAuth;

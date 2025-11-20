@@ -5,7 +5,7 @@ export default function Header() {
  
 
   return (
-    <header className="bg-white  py-2 px-6 flex items-center justify-between">
+    <header className="bg-gradient-to-r from-white to-blue-400  py-2 px-6 flex items-center justify-between">
       <button className="flex items-center gap-2 cursor-pointer rounded-full">
         <img src="SFA-Logo.png" alt="SFA Logo" className="w-14 object-cover" />
         {/* <h3>SFA Group</h3> */}

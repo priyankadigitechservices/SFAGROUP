@@ -40,12 +40,11 @@ export default function CollectionCoordinator() {
       return res.data.coordinators;
     },
   });
-  console.log(coordinators);
+
 
   // Mutation to assign collection coordinator role
 const assignMutation = useMutation({
   mutationFn: async (memberId) => {
-    console.log(memberId);
     const res = await axiosInstance.patch(
       `/hq-admin/collection-coordinators/${memberId}/assign`
     );
@@ -57,7 +56,6 @@ const assignMutation = useMutation({
     setAssignModalOpen(false);
     setSelectedMember("");
     toast.success("Collection Coordinator assigned successfully!");
-    console.log(data);
   },
 
   onError: (error) => {

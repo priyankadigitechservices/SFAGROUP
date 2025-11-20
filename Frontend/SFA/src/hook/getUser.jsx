@@ -1,11 +1,11 @@
 import { getUser } from "@/services/api/api";
 import { useQuery } from "@tanstack/react-query";
-import { useDispatch } from "react-redux";
+// import { useDispatch } from "react-redux";
 // import { setUser } from "../redux/slice/userSlice";
-import { setUserProfile } from "@/redux/slice/userProfile";
+// import { setUserProfile } from "@/redux/slice/userProfile";
 
 const useUser = () => {
-  const dispatch = useDispatch();
+  // const dispatch = useDispatch();
   const query = useQuery({
     queryKey: ["user"],
     queryFn: getUser,
@@ -13,9 +13,9 @@ const useUser = () => {
     cacheTime: 300000, // 5 minutes
     refetchOnMount: true,
     refetchOnWindowFocus: true,
-    onSuccess: (data) => {
-      console.log("useUser dispach on Success ");
-    },
+    // onSuccess: (data) => {
+    //   console.log("useUser dispach on Success ");
+    // },
     onError: (error) => {
       console.error("Failed to fetch user profile", error);
     },

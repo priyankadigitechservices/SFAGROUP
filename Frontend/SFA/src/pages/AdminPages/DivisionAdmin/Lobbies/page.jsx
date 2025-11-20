@@ -11,7 +11,6 @@ export default function LobbiesPage() {
     queryKey: ["lobbies"],
     queryFn: async () => {
       const res = await axiosInstance.get("/division-admin/hqs");
-      console.log(res.data)
       return res.data.hqs;
     },
   });

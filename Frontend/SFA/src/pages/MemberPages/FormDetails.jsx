@@ -40,7 +40,6 @@ export default function FormDetails() {
       try {
         const res = await axiosInstance.get(`/form-details/${id}`);
         const formData = res.data;
-        console.log(formData);
 
         setForm(formData);
 
@@ -51,7 +50,6 @@ export default function FormDetails() {
           setValue("rejectionNote", formData.approvalFlow[key]?.note || "");
         }
       } catch (err) {
-        console.error("Error fetching form:", err);
         toast.error("Failed to load form details");
       }
     };

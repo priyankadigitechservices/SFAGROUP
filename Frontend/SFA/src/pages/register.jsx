@@ -11,9 +11,10 @@ import TnC from "./TnC";
 import { CalendarIcon, AlertCircle } from "lucide-react";
 import {
   Popover,
-  PopoverContent,
   PopoverTrigger,
-} from "@radix-ui/react-popover";
+  PopoverContent,
+} from "@/components/ui/popover";
+
 import {
   Card,
   CardContent,
@@ -176,24 +177,24 @@ export default function Register() {
     setValue("subDepartment", "");
   }, [selectedDepartment, setValue]);
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50 py-12">
-      <Card className="w-full max-w-3xl mx-auto shadow-2xl rounded-2xl overflow-hidden">
-        <CardHeader className="text-center bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-6">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50 pt-24 pb-20 sm:pt-20 sm:pb-16 md:py-12">
+      <Card className="w-full max-w-3xl mx-auto shadow-2xl rounded-2xl overflow-hidden px-4 sm:px-6">
+        <CardHeader className="text-center bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-4 sm:p-6">
           <div className="flex justify-center mb-2">
             <Train className="w-10 h-10 text-white" />
           </div>
-          <CardTitle className="text-2xl font-bold text-white">
+          <CardTitle className="text-lg sm:text-xl md:text-2xl font-bold text-white">
             Join SFA
           </CardTitle>
-          <CardDescription className="text-blue-100">
+          <CardDescription className="text-sm sm:text-base text-blue-100">
             Enter your details to create an account
           </CardDescription>
         </CardHeader>
-
-        <CardContent className="p-8 bg-white">
+        <CardContent className="p-6 sm:p-8 bg-white">
           <form
             onSubmit={handleSubmit(onSubmit)}
-            className="grid grid-cols-1 md:grid-cols-2 gap-6"
+            className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 gap-4"
+
             noValidate
           >
             <div className="col-span-2">
@@ -210,8 +211,10 @@ export default function Register() {
               )}
             </div>
             {/* Name */}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="name">Name</Label>
+            <div className="w-full mb-4">
+              <Label htmlFor="name" className="text-sm sm:text-base">
+                Name
+              </Label>
               <Input
                 id="name"
                 {...register("Name", {
@@ -219,6 +222,7 @@ export default function Register() {
                   maxLength: 20,
                 })}
                 placeholder="Enter your name"
+                className="w-full"
               />
               {errors.Name && (
                 <p className="text-red-500 text-sm">{errors.Name.message}</p>
@@ -226,8 +230,10 @@ export default function Register() {
             </div>
 
             {/* Email */}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="email">Email</Label>
+            <div className="w-full mb-4">
+              <Label htmlFor="email" className="text-sm sm:text-base">
+                Email
+              </Label>
               <Input
                 type="email"
                 {...register("email", {
@@ -238,6 +244,7 @@ export default function Register() {
                   },
                 })}
                 placeholder="Enter your email"
+                className="w-full"
               />
               {errors.email && (
                 <p className="text-red-500 text-sm">{errors.email.message}</p>
@@ -249,14 +256,16 @@ export default function Register() {
               name="dob"
               rules={{ required: "Date of Birth is required" }}
               render={({ field }) => (
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="dob">Date of Birth</Label>
+                <div className="w-full mb-4">
+                  <Label htmlFor="dob" className="text-sm sm:text-base">
+                    Date of Birth
+                  </Label>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
                         variant={"outline"}
                         className={cn(
-                          "w-[240px] justify-start text-left font-normal",
+                          "w-full md:w-[240px] justify-start text-left font-normal",
                           !field.value && "text-muted-foreground"
                         )}
                       >
@@ -277,7 +286,7 @@ export default function Register() {
                           onValueChange={(value) => setMonth(Number(value))}
                           value={month.toString()}
                         >
-                          <SelectTrigger className="w-[120px]">
+                          <SelectTrigger className="w-full md:w-[120px]">
                             <SelectValue placeholder="Month" />
                           </SelectTrigger>
                           <SelectContent className="max-h-[200px] overflow-y-auto">
@@ -295,7 +304,7 @@ export default function Register() {
                           onValueChange={(value) => setYear(value)}
                           value={year.toString()}
                         >
-                          <SelectTrigger className="w-[120px]">
+                          <SelectTrigger className="w-full md:w-[120px]">
                             <SelectValue placeholder="Year" />
                           </SelectTrigger>
                           <SelectContent className="max-h-[200px] overflow-y-auto">
@@ -334,10 +343,12 @@ export default function Register() {
             />
 
             {/* Phone Number with +91 */}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="phone">Phone Number</Label>
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-sm text-gray-700">
+            <div className="w-full mb-4">
+              <Label htmlFor="phone" className="text-sm sm:text-base">
+                Phone Number
+              </Label>
+              <div className="flex items-center gap-2 w-full">
+                <span className="w-16 sm:w-20 text-center px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-sm text-gray-700">
                   +91
                 </span>
                 <Input
@@ -351,7 +362,7 @@ export default function Register() {
                     },
                   })}
                   placeholder="Enter 10-digit phone number"
-                  className="flex-1"
+                  className="flex-1 w-full"
                 />
               </div>
               {errors.phone && (
@@ -360,8 +371,10 @@ export default function Register() {
             </div>
 
             {/* Password */}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="password">Password</Label>
+            <div className="w-full mb-4">
+              <Label htmlFor="password" className="text-sm sm:text-base">
+                Password
+              </Label>
               <Input
                 id="password"
                 type="password"
@@ -375,6 +388,7 @@ export default function Register() {
                   },
                 })}
                 placeholder="Enter your password"
+                className="w-full"
               />
               {errors.password && (
                 <p className="text-red-500 text-sm">
@@ -384,8 +398,10 @@ export default function Register() {
             </div>
 
             {/* Confirm Password */}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
+            <div className="w-full mb-4">
+              <Label htmlFor="confirmPassword" className="text-sm sm:text-base">
+                Confirm Password
+              </Label>
               <Input
                 id="confirmPassword"
                 type="password"
@@ -395,6 +411,7 @@ export default function Register() {
                     value === watch("password") || "Passwords do not match",
                 })}
                 placeholder="Re-enter your password"
+                className="w-full"
               />
               {errors.confirmPassword && (
                 <p className="text-red-500 text-sm">
@@ -409,10 +426,10 @@ export default function Register() {
               control={control}
               rules={{ required: "Railway zone is required" }}
               render={({ field }) => (
-                <div className="flex flex-col gap-2">
-                  <Label>Railway Zone</Label>
+                <div className="w-full mb-4">
+                  <Label className="text-sm sm:text-base">Railway Zone</Label>
                   <Select onValueChange={field.onChange} value={field.value}>
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue
                         placeholder={
                           zonesLoading ? "Loading zones..." : "Select Zone"
@@ -452,14 +469,14 @@ export default function Register() {
               control={control}
               rules={{ required: "Division is required" }}
               render={({ field }) => (
-                <div className="flex flex-col gap-2">
-                  <Label>Division</Label>
+                <div className="w-full mb-4">
+                  <Label className="text-sm sm:text-base">Division</Label>
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
                     disabled={!selectedZone || divisionsLoading}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue
                         placeholder={
                           !selectedZone
@@ -505,14 +522,14 @@ export default function Register() {
               control={control}
               rules={{ required: "HQ is required" }}
               render={({ field }) => (
-                <div className=" flex flex-col gap-2">
-                  <Label>Headquarter</Label>
-                  <Select 
+                <div className="w-full mb-4">
+                  <Label className="text-sm sm:text-base">Headquarter</Label>
+                  <Select
                     onValueChange={field.onChange}
                     value={field.value}
                     disabled={!selectedDivision || hqsLoading}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue
                         placeholder={
                           !selectedDivision
@@ -557,10 +574,10 @@ export default function Register() {
               control={control}
               rules={{ required: "Department is required" }}
               render={({ field }) => (
-                <div className="flex flex-col gap-2">
-                  <Label>Department</Label>
+                <div className="w-full mb-4">
+                  <Label className="text-sm sm:text-base">Department</Label>
                   <Select onValueChange={field.onChange} value={field.value}>
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue
                         placeholder={
                           departmentsLoading
@@ -602,14 +619,14 @@ export default function Register() {
               control={control}
               rules={{ required: "SubDepartment is required" }}
               render={({ field }) => (
-                <div className="flex flex-col gap-2">
-                  <Label>SubDepartment</Label>
+                <div className="w-full mb-4">
+                  <Label className="text-sm sm:text-base">SubDepartment</Label>
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
                     disabled={!selectedDepartment || subDepartmentsLoading}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue
                         placeholder={
                           !selectedDepartment
@@ -653,15 +670,15 @@ export default function Register() {
               control={control}
               rules={{ required: "Designation is required" }}
               render={({ field }) => (
-                <div className="flex flex-col gap-2">
-                  <Label>Designation</Label>
+                <div className="w-full mb-4">
+                  <Label className="text-sm sm:text-base">Designation</Label>
                   <Select
                     onValueChange={(value) => {
                       field.onChange(value);
                     }}
                     value={field.value || ""}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue placeholder="Select Designation" />
                     </SelectTrigger>
                     <SelectContent className="max-h-48">
@@ -710,27 +727,29 @@ export default function Register() {
               </p>
             )}
             {/* Submit Button */}
-            {signupMutation.isPending ? (
-              <button
-                disabled
-                type="submit"
-                className="w-full md:w-1/2 bg-blue-500 hover:bg-blue-600 transition-colors rounded-md p-2 text-white font-bold"
-              >
-                Creating Account ...
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={!watch("hasAcceptedTnC")}
-                className={`w-full md:w-1/2 transition-colors rounded-md p-2 text-white font-bold ${
-                  !watch("hasAcceptedTnC")
-                    ? "bg-gray-400 cursor-not-allowed"
-                    : "bg-blue-500 hover:bg-blue-600"
-                }`}
-              >
-                Create Account
-              </button>
-            )}
+            <div className="col-span-2 flex justify-center mt-2">
+              {signupMutation.isPending ? (
+                <button
+                  disabled
+                  type="submit"
+                  className="w-full sm:w-80 md:w-1/2 bg-blue-500 hover:bg-blue-600 transition-colors rounded-md p-2 text-white font-bold"
+                >
+                  Creating Account ...
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!watch("hasAcceptedTnC")}
+                  className={`w-full sm:w-80 md:w-1/2 transition-colors rounded-md p-2 text-white font-bold ${
+                    !watch("hasAcceptedTnC")
+                      ? "bg-gray-400 cursor-not-allowed"
+                      : "bg-blue-500 hover:bg-blue-600"
+                  }`}
+                >
+                  Create Account
+                </button>
+              )}
+            </div>
           </form>
         </CardContent>
 

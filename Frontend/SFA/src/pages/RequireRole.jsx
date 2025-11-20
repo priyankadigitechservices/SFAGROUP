@@ -4,9 +4,7 @@ import { useSelector } from "react-redux";
 import { selectAuth } from "@/redux/slice/authSlice";
 
 export default function RequireRole({ allowedRoles }) {
-  console.log("adfassf")
   const currentRole = useSelector(selectAuth).currentRole;
-  console.log(currentRole, allowedRoles)
 
   if (!currentRole) {
     return <Navigate to="/" replace />;

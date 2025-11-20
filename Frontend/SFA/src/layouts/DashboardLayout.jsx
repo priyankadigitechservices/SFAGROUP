@@ -30,16 +30,18 @@ const breadcrumbMap = {
 export default function DashboardLayout() {
   const dispatch = useDispatch();
   const location = useLocation();
-  console.log("dashboard Layout")
-  const { data: user, isLoading, error } = useQuery({
+  console.log("dashboard Layout");
+  const {
+    data: user,
+    isLoading,
+    error,
+  } = useQuery({
     queryKey: ["userProfile"],
     queryFn: async () => {
       const response = await axiosInstance.get("/getProfile");
-      console.log("object",response)
       return response.data.data;
     },
   });
-console.log(user)
   React.useEffect(() => {
     if (user) {
       dispatch(setUserProfile(user));
@@ -69,7 +71,12 @@ console.log(user)
             {/* Breadcrumb Skeleton */}
             <div className="flex items-center gap-2 p-4 bg-gray-50">
               {breadcrumbs.map((_, index) => (
-                <Skeleton key={index} width={100} height={20} className="mr-2" />
+                <Skeleton
+                  key={index}
+                  width={100}
+                  height={20}
+                  className="mr-2"
+                />
               ))}
             </div>
 
@@ -83,7 +90,6 @@ console.log(user)
         </div>
       </SidebarProvider>
     );
-console.log(isLoading)
   if (error) return <div>Error loading user info</div>;
 
   return (

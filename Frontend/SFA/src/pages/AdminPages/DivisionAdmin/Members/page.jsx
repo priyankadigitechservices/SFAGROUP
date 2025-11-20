@@ -44,7 +44,6 @@ export default function LobbyMembersPage() {
     },
     keepPreviousData: true,
   });
-console.log(data)
   const updateSearchParams = (updates) => {
     const newParams = new URLSearchParams(searchParams);
     for (const key in updates) {

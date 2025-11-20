@@ -7,7 +7,8 @@ const axiosInstance = axios.create({
   withCredentials: true, // send cookies with every request
 });
 
-// axios Interceptor to handle 401 errors and refresh token
+// axios Interceptor to handle 401 errors and refresh tokenj
+
 const axiosRefresh = axios.create({
   baseURL: import.meta.env.VITE_PRODUCTION_MODE,
   withCredentials: true,
@@ -39,11 +40,9 @@ axiosInstance.interceptors.response.use(
 );
 
 export const signup = async (data) => {
-  console.log("data", data);
   const response = await axiosInstance.post("/auth/register", {
     ...data,
   });
-  console.log(response);
   return response.data;
 };
 export const login = async (data) => {
@@ -100,7 +99,6 @@ export const getMyApplications = async (role, params = {}) => {
     const response = await axiosInstance.get(`/${rolePath}/applications`, {
       params, // ✅ this automatically sends ?page=...&limit=...
     });
-    console.log("res", response);
     return response.data;
   } catch (error) {
     console.error("Error fetching applications:", error);

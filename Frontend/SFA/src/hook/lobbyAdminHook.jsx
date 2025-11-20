@@ -9,7 +9,7 @@ const useLobbyAdminHook = () => {
       // Handle success (e.g., update state or show a success
     },
     onError: (error) => {
-      console.error("❌ Fetch all members error", error);
+      console.error("Fetch all members error", error);
       // Handle error (e.g., show error message)
     },
   });

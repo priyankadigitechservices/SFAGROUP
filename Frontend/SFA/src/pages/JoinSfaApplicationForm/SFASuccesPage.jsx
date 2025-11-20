@@ -30,7 +30,6 @@ export default function SFASuccessPage() {
   });
 
   const queryClient = useQueryClient();
-  console.log(user);
   React.useEffect(() => {
     // Only run cache updates if we have a user available
     if (!user) return;

@@ -53,7 +53,6 @@ export default function DivisionAnnouncementsPage() {
       }
     },
   });
-  console.log(announcements)
   const handleEdit = (announcement) => setEditAnn(announcement);
 
   // ✅ DELETE announcement handler

@@ -94,6 +94,7 @@ const sfaSchema = mongoose.Schema(
       hrmsId: { type: String, default: "Not defined" },
       cmsId: { type: String, default: "Not defined" },
       bloodGroup: { type: String, default: "Not defined" },
+      whatsappNumber:{type: String, default: "Not defined" },
       passportPhoto: { type: String, default: "no-pic-available" },
       hrmsScreenshot: { type: String, default: "no-hrms-screenshot" },
       chalakDalScreenshot: { type: String, default: "no-chalakdal-screenshot" },

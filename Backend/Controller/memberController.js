@@ -8,6 +8,7 @@ const { generateInvoiceNumber } = require("../utils/generateInvoice");
 const { Zone } = require("../Models/zoneSchema");
 const { HQ } = require("../Models/headquarterSchema");
 const { Division } = require("../Models/divisionSchema");
+const { designation } = require("../Models/designationSchema");
 
 const getProfile = async (req, res, next) => {
   const user = req.user;
@@ -15,9 +16,9 @@ const getProfile = async (req, res, next) => {
   if (userData) {
     const railway_zone = await Zone.findById(userData.railway_zone).lean();
     userData.railway_zone = railway_zone ? railway_zone.name : null;
-
+    const user_designation = await designation.findById(userData.designation).lean();
     const hq = await HQ.findById(userData.hq).lean();
-
+    userData.designation = user_designation ? user_designation.name : null;
     userData.hq = hq ? hq.name : null;
 
     const division = await Division.findById(userData.division).lean();
@@ -136,7 +137,7 @@ const sfaFormSubmission = async (req, res, next) => {
 
 const isSFAMember = async (req, res) => {
   try {
-    const userId = req.user.id; 
+    const userId = req.user.id;
     const sfaDetails = await Form.findOne({ userId });
 
     if (!sfaDetails) {
@@ -178,7 +179,6 @@ const getSfaDetails = async (req, res) => {
 
 // const Payment = require("../Models/paymentSchema");
 const paymentHistory = async (req, res, next) => {
-
   try {
     const userId = req.user.id; // From auth middleware
 

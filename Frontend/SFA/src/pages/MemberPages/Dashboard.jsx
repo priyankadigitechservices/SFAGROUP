@@ -16,7 +16,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 function Dashboard() {
   const user = useSelector((state) => state.user.data);
   const role = useSelector((state) => state.auth.currentRole);
-  console.log("dashboard")
   // Fetch SFA membership status
   const {
     data: isSFAMember,
@@ -79,7 +78,6 @@ function Dashboard() {
   });
 
   const joinDuration = getDetailedJoinDuration(user.createdAt);
-
   return (
     <div className="container w-full mx-auto">
       <div className="grid gap-6 [grid-template-columns:repeat(auto-fit,minmax(250px,1fr))] items-stretch">

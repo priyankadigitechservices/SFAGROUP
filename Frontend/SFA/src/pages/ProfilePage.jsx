@@ -41,7 +41,6 @@ import useUser from "@/hook/getUser";
 export function ProfileContent() {
   const queryClient = useQueryClient();
   const { data: user, isFetching } = useUser();
-  console.log(user)
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const {
@@ -57,7 +56,6 @@ export function ProfileContent() {
     },
     enabled: !!user,
   });
-console.log(sfaDetails)
   const [openEdit, setOpenEdit] = React.useState(false);
   const [newEmail, setNewEmail] = React.useState(user?.email || "");
   const [otp, setOtp] = React.useState("");

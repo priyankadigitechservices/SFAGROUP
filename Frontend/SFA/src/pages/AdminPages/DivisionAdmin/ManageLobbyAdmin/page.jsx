@@ -57,7 +57,6 @@ export default function LobbyAdminStaffPage() {
 
   const assignMutation = useMutation({
     mutationFn: async ({ memberId, hqId }) => {
-      console.log(memberId, hqId);
       await axiosInstance.patch(`/division-admin/hq-admin/${memberId}/assign`, {
         hqId,
       });

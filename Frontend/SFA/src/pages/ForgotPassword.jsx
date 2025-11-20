@@ -29,7 +29,6 @@ export default function ForgotPasswordForm() {
     setSuccess(false);
 
     try {
-      console.log(email)
       const res = await axiosInstance.post("/otp/send-reset-otp", { email });
       setSuccess(true);
 

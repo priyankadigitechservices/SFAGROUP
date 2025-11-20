@@ -21,11 +21,7 @@ export function Header({ userName }) {
   const currentRole = useSelector((state) => state.auth.currentRole);
   const { logoutMutation } = useAuth();
   const [notificationCount] = useState(3);
-  const userInitials = userName // use this initals logic to get the initials of the user
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
+  const userInitials = userName.split(" ").map((n) => n[0]).join("").toUpperCase();
 
   return (
     <header className="sticky top-0 z-30 flex h-18 items-center justify-between border-b bg-white px-4 md:px-6 py-10">

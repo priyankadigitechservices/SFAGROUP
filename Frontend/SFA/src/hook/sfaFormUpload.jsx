@@ -17,13 +17,12 @@ const useSfaFormUpload = () => {
         await refetchUser(); // ✅ refresh user profile after upload
         navigate("/member/sfa/success/page");
       } catch (error) {
-        console.warn("⚠️ Failed to refresh user profile", error);
         toast.warn("Profile not updated. Please refresh manually.");
         navigate("/member/sfa/success/page"); // fallback
       }
     },
     onError: (error) => {
-      console.error("❌ Upload error", error);
+      // console.error("❌ Upload error", error);
       if (!error.response) {
         toast.error("Server is unreachable. Please try again later.");
       } else if (error.request?.status === 401) {

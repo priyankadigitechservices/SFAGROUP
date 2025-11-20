@@ -193,8 +193,7 @@ export default function Register() {
         <CardContent className="p-6 sm:p-8 bg-white">
           <form
             onSubmit={handleSubmit(onSubmit)}
-            className="grid grid-cols-1 sm:grid-cols-1 md:grid-cols-2 gap-4"
-
+            className="flex flex-col md:grid md:grid-cols-2 gap-4"
             noValidate
           >
             <div className="col-span-2">
@@ -286,7 +285,7 @@ export default function Register() {
                           onValueChange={(value) => setMonth(Number(value))}
                           value={month.toString()}
                         >
-                          <SelectTrigger className="w-full md:w-[120px]">
+                          <SelectTrigger className="w-full block md:w-[120px]">
                             <SelectValue placeholder="Month" />
                           </SelectTrigger>
                           <SelectContent className="max-h-[200px] overflow-y-auto">
@@ -304,7 +303,7 @@ export default function Register() {
                           onValueChange={(value) => setYear(value)}
                           value={year.toString()}
                         >
-                          <SelectTrigger className="w-full md:w-[120px]">
+                          <SelectTrigger className="w-full block md:w-[120px]">
                             <SelectValue placeholder="Year" />
                           </SelectTrigger>
                           <SelectContent className="max-h-[200px] overflow-y-auto">
@@ -429,7 +428,7 @@ export default function Register() {
                 <div className="w-full mb-4">
                   <Label className="text-sm sm:text-base">Railway Zone</Label>
                   <Select onValueChange={field.onChange} value={field.value}>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger className="w-full block">
                       <SelectValue
                         placeholder={
                           zonesLoading ? "Loading zones..." : "Select Zone"
@@ -476,7 +475,7 @@ export default function Register() {
                     value={field.value}
                     disabled={!selectedZone || divisionsLoading}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger className="w-full block">
                       <SelectValue
                         placeholder={
                           !selectedZone
@@ -529,7 +528,7 @@ export default function Register() {
                     value={field.value}
                     disabled={!selectedDivision || hqsLoading}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger className="w-full block">
                       <SelectValue
                         placeholder={
                           !selectedDivision
@@ -577,7 +576,7 @@ export default function Register() {
                 <div className="w-full mb-4">
                   <Label className="text-sm sm:text-base">Department</Label>
                   <Select onValueChange={field.onChange} value={field.value}>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger className="w-full block">
                       <SelectValue
                         placeholder={
                           departmentsLoading

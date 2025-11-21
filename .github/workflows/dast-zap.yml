@@ -1,0 +1,26 @@
+name: DAST - OWASP ZAP baseline
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * 0"
+
+jobs:
+  zap-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.6.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          target: '${{ vars.DAST_TARGET_URL || env.DAST_TARGET_URL || "https://example.com" }}'
+          rules_file_name: ""
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: "owasp-zap-report.html"

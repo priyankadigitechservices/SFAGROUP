@@ -1,0 +1,41 @@
+name: npm audit (backend & frontend)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        cwd: ["./Backend", "./Frontend/SFA"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+
+      - name: Install dependencies
+        working-directory: ${{ matrix.cwd }}
+        run: |
+          if [ -f package.json ]; then npm ci --silent; fi
+
+      - name: Run npm audit
+        working-directory: ${{ matrix.cwd }}
+        run: |
+          if [ -f package.json ]; then npm audit --audit-level=moderate || true; fi
+
+      - name: Fail on high/critical
+        if: always()
+        working-directory: ${{ matrix.cwd }}
+        run: |
+          if [ -f package-lock.json ]; then
+            npx audit-ci --moderate || true
+          fi

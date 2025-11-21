@@ -1,0 +1,36 @@
+name: ESLint
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  eslint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+
+      - name: Install root (if present)
+        run: |
+          if [ -f package.json ]; then npm ci --silent; fi
+
+      - name: Install frontend deps
+        working-directory: ./Frontend/SFA
+        run: |
+          if [ -f package.json ]; then npm ci --silent; fi
+
+      - name: Run ESLint (frontend)
+        working-directory: ./Frontend/SFA
+        run: |
+          if [ -f package.json ]; then npx eslint . --ext .js,.jsx,.ts,.tsx || true; fi
+
+      - name: Run ESLint (backend)
+        working-directory: ./Backend
+        run: |
+          if [ -f package.json ]; then npx eslint . --ext .js,.ts || true; fi

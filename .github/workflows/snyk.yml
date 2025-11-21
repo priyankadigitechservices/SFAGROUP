@@ -1,0 +1,32 @@
+name: Snyk vulnerability scan (optional)
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+jobs:
+  snyk:
+    runs-on: ubuntu-latest
+    if: ${{ secrets.SNYK_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+
+      - name: Install deps (frontend)
+        working-directory: ./Frontend/SFA
+        run: if [ -f package.json ]; then npm ci --silent; fi
+
+      - name: Install deps (backend)
+        working-directory: ./Backend
+        run: if [ -f package.json ]; then npm ci --silent; fi
+
+      - name: Run Snyk test (frontend)
+        uses: snyk/actions/node@master
+        with:
+          command: test
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}

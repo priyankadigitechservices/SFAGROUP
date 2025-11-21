@@ -1,4 +1,7 @@
 /Frontend/SFA/node_modules
 /Backend/node_modules
 /Backend/.env
+/Backend/tests/
+/Backend/test_output.txt
+*.log
 /Frontend/SFA/.env

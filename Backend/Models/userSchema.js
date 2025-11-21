@@ -64,7 +64,7 @@ const userSchema = mongoose.Schema(
     sfaId: {
       type: String,
       unique: true,
-      default: null,
+      sparse: true,
     },
     assignedMembers: [
       {

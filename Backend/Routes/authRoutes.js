@@ -16,12 +16,13 @@ const { designation } = require("../Models/designationSchema");
 const { department } = require("../Models/departmentSchema");
 const { subDepartment } = require("../Models/subDepartmentSchema");
 
-const authRoutes = Router();
+const validateRequest = require("../Middleware/validateRequest");
+const { loginSchema, registerSchema } = require("../utils/validationSchemas");
 
-authRoutes.post("/auth/login", login);
-// authRoutes.post('/auth/super-admin/login',superAdminLogin)
-// authRoutes.get("/getProfile", verifyAccessToken, showProfile);
-authRoutes.post("/auth/register", register);
+const authRoutes = Router();
+authRoutes.post("/auth/login", validateRequest(loginSchema), login);
+
+authRoutes.post("/auth/register", validateRequest(registerSchema), register);
 authRoutes.post("/auth/refresh", refresh);
 authRoutes.post("/auth/logout", verifyAccessToken, logout);
 // Zones

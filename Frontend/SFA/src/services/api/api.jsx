@@ -1,16 +1,16 @@
 import axios from "axios";
-// import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-// import('dotenv')
+
+const baseURL = import.meta.env.VITE_PRODUCTION_MODE;
+
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_PRODUCTION_MODE, // your backend URL
-  withCredentials: true, // send cookies with every request
+  baseURL,
+  withCredentials: true,
 });
 
-// axios Interceptor to handle 401 errors and refresh tokenj
-
+// Separate instance for refresh token to avoid interceptor loops
 const axiosRefresh = axios.create({
-  baseURL: import.meta.env.VITE_PRODUCTION_MODE,
+  baseURL,
   withCredentials: true,
 });
 
@@ -83,7 +83,6 @@ export const paymentData = async () => {
 
 // api.js or wherever you define your API functions
 export const getMyApplications = async (role, params = {}) => {
-  try {
     // Map roles to their corresponding API paths
     const rolePaths = {
       "HQ Admin": "hq-admin",
@@ -100,10 +99,6 @@ export const getMyApplications = async (role, params = {}) => {
       params, // ✅ this automatically sends ?page=...&limit=...
     });
     return response.data;
-  } catch (error) {
-    console.error("Error fetching applications:", error);
-    throw error;
-  }
 };
 
 export const getAllMembers = async () => {
@@ -121,17 +116,12 @@ export const getApplicationStatusCounts = async () => {
 // __________________ Division Admin APIs _______________________
 
 export const getDivisionAllApplications = async (role, params = {}) => {
-  try {
     // Send page & limit as query params
     const response = await axiosInstance.get(`/division-admin/applications`, {
       params, // ✅ this automatically sends ?page=...&limit=...
     });
 
     return response.data;
-  } catch (error) {
-    console.error("Error fetching applications:", error);
-    throw error;
-  }
 };
 
 export const getDivisionDashboardStats = async () => {

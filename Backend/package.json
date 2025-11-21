@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "jest",
     "start": "node server.js",
     "run": "nodemon server.js"
   },
@@ -22,7 +22,11 @@
     "csvtojson": "^2.0.10",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
+    "express-mongo-sanitize": "^2.2.0",
     "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "hpp": "^0.2.3",
+    "joi": "^18.0.2",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.13.2",
     "multer": "^1.4.5-lts.2",
@@ -31,9 +35,13 @@
     "razorpay": "^2.9.6",
     "socket.io": "^4.8.1",
     "streamifier": "^0.1.1",
-    "stripe": "^18.1.0"
+    "stripe": "^18.1.0",
+    "winston": "^3.18.3",
+    "xss-clean": "^0.1.4"
   },
   "devDependencies": {
-    "crypto": "^1.0.1"
+    "crypto": "^1.0.1",
+    "jest": "^30.2.0",
+    "supertest": "^7.1.4"
   }
 }

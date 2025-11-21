@@ -15,6 +15,11 @@ const divisionAdminRouter = require("./Routes/divisionAdminRoutes");
 const publicRoutes = require("./Routes/publicRoutes");
 const masterAdminRoute = require("./Routes/masterAdminRoutes");
 const { otpRouter } = require("./Routes/otpRoutes");
+const { mongoSanitize } = require('./Middleware/security');
+// const xss = require('xss-clean'); // Incompatible with Express 5
+const hpp = require('hpp');
+const rateLimit = require('express-rate-limit');
+const logger = require('./utils/logger');
 
 app.use(cookieParser());
 
@@ -39,17 +44,31 @@ if (process.env.NODE_ENV === "production") {
   );
 }
 
-app.use(express.json());
+app.use(express.json({ limit: '10kb' })); 
+
+// Data sanitization against NoSQL query injection
+app.use(mongoSanitize);
+
+// Data sanitization against XSS
+// app.use(xss()); // Disabled due to Express 5 incompatibility, relying on Helmet and client-side sanitization
+
+// Prevent parameter pollution
+app.use(hpp());
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // Limit each IP to 100 requests per windowMs
+  message: 'Too many requests from this IP, please try again in 15 minutes'
+});
+app.use('/api', limiter);
+
 app.use(
   cors({
     origin: ["http://localhost:5173", "https://sfa-zntd.vercel.app"],
     credentials: true,
   })
 );
-
-app.get("/testing", (req, res) => {
-  return res.send("Hi, Api is Active");
-});
 
 app.use("/api", authRoutes);
 app.use("/api", memberRoutes);
@@ -60,8 +79,13 @@ app.use("/api/master-admin", masterAdminRoute);
 app.use("/api/otp", otpRouter);
 app.use(error);
 
-server.listen(process.env.PORT || 4000, () => {
-  console.log("Server started on port: " + process.env.PORT);
-});
-db();
-CloudinaryConnect();
+if (process.env.NODE_ENV !== 'test') {
+  server.listen(process.env.PORT || 4000, () => {
+    console.log("Server started on port: " + process.env.PORT);
+    logger.info(`Server started on port: ${process.env.PORT}`);
+  });
+  db();
+  CloudinaryConnect();
+}
+
+module.exports = app;

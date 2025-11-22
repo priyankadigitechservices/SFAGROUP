@@ -305,50 +305,131 @@ const getApplicationStatusCounts = async (req, res) => {
 
 const getAllUnassignedMembersWithCollectionCoordinator = async (req, res) => {
   try {
+    const hq = req.user.hq;
+
     const assignedMemberIds = await MemberAssignment.find().distinct("member");
-    const unassignedMembers = await User.find({
-      role: "Member",
-      _id: { $nin: assignedMemberIds },
+
+    const members = await User.aggregate([
+      {
+        $match: {
+          role: "Member",
+          hq: new mongoose.Types.ObjectId(hq),
+          _id: { $nin: assignedMemberIds.map(id => new mongoose.Types.ObjectId(id)) }
+        }
+      },
+
+      // Lookup active form for CMS ID
+      {
+        $lookup: {
+          from: "forms",
+          localField: "_id",
+          foreignField: "userId",
+          as: "form",
+          pipeline: [
+            { $match: { isActive: true } },
+            { $project: { "formData.cmsId": 1 } }
+          ]
+        }
+      },
+
+      // Extract cmsId
+      {
+        $addFields: {
+          cmsId: { $arrayElemAt: ["$form.formData.cmsId", 0] }
+        }
+      },
+
+      // Final projection
+      {
+        $project: {
+          name: 1,
+          email: 1,
+          sfaId: 1,
+          avatar: 1,
+          division: 1,
+          hq: 1,
+          cmsId: 1
+        }
+      }
+    ]);
+
+    res.status(200).json({
+      success: true,
+      members
     });
 
-    res.status(200).json({ members: unassignedMembers });
   } catch (error) {
-    console.error("Error fetching members:", error);
-    res.status(500).json({ message: "Error fetching members" });
+    console.error("Error fetching unassigned members:", error);
+    res.status(500).json({
+      success: false,
+      message: "Server error while fetching unassigned members"
+    });
   }
 };
+
 
 const getCollectionCoordinators = async (req, res) => {
   try {
-    const coordinators = await User.find({ role: "Collection Coordinator" });
+    const hq = req.user.hq;
 
-    const assignments = await MemberAssignment.find()
-      .populate("coordinator", "name email sfaId division lobby")
-      .populate("member", "name email sfaId division lobby");
+    const coordinators = await User.aggregate([
+      {
+        $match: {
+          role: "Collection Coordinator",
+          hq: new mongoose.Types.ObjectId(hq),
+        },
+      },
 
-    // Group members by coordinator
-    const coordinatorMap = {};
-    assignments.forEach((a) => {
-      if (!coordinatorMap[a.coordinator._id]) {
-        coordinatorMap[a.coordinator._id] = {
-          coordinator: a.coordinator,
-          members: [],
-        };
-      }
-      coordinatorMap[a.coordinator._id].members.push(a.member);
+      // Lookup active SFA form
+      {
+        $lookup: {
+          from: "forms",
+          localField: "_id",
+          foreignField: "userId",
+          as: "form",
+          pipeline: [
+            { $match: { isActive: true } },
+            { $project: { "formData.cmsId": 1, _id: 0 } },
+          ],
+        },
+      },
+
+      // Flatten array → single object
+      {
+        $addFields: {
+          cmsId: { $arrayElemAt: ["$form.formData.cmsId", 0] },
+        },
+      },
+
+      // Cleanup unwanted fields
+      {
+        $project: {
+          name: 1,
+          email: 1,
+          sfaId: 1,
+          avatar: 1,
+          division: 1,
+          hq: 1,
+          cmsId: 1,
+        },
+      },
+    ]);
+
+    res.status(200).json({
+      success: true,
+      coordinators,
     });
 
-    const result = coordinators.map((c) => ({
-      ...c.toObject(),
-      assignedMembers: coordinatorMap[c._id]?.members || [],
-    }));
-
-    res.status(200).json({ coordinators: result });
   } catch (error) {
     console.error("Error fetching coordinators:", error);
-    res.status(500).json({ message: "Error fetching coordinators" });
+    res.status(500).json({
+      success: false,
+      message: "Error fetching coordinators",
+    });
   }
 };
+
+
 /**
  * POST /collection-coordinators/assign
  * Assign Collection Coordinator rights to a member
@@ -391,28 +472,31 @@ const assignCollectionCoordinatorRights = async (req, res) => {
     });
   }
 };
-
 /**
  * POST /collection-coordinators/revoke
- * Revoke Collection Coordinator rights
+ * Revoke Collection Coordinator rights AND unassign all members under him
  */
 const revokeCollectionCoordinatorRights = async (req, res) => {
   try {
     const { memberId } = req.params;
 
     if (!memberId) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Member ID required" });
+      return res.status(400).json({
+        success: false,
+        message: "Member ID required",
+      });
     }
 
+    // Step 1: find the user
     const user = await User.findById(memberId);
     if (!user) {
-      return res
-        .status(404)
-        .json({ success: false, message: "User not found" });
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
     }
 
+    // Step 2: ensure user is a CC
     if (!user.role.includes("Collection Coordinator")) {
       return res.status(400).json({
         success: false,
@@ -420,14 +504,21 @@ const revokeCollectionCoordinatorRights = async (req, res) => {
       });
     }
 
-    user.role = user.role.filter((role) => role !== "Collection Coordinator");
+    // Step 3: remove the CC role
+    user.role = user.role.filter((r) => r !== "Collection Coordinator");
     await user.save();
+
+    // Step 4: remove all assignments under this coordinator
+    const removedAssignments = await MemberAssignment.deleteMany({
+      coordinator: memberId,
+    });
 
     res.status(200).json({
       success: true,
-      message: "Collection Coordinator rights revoked successfully",
+      message: `Collection Coordinator rights revoked. ${removedAssignments.deletedCount} member(s) unassigned.`,
       user,
     });
+
   } catch (error) {
     console.error("Error revoking collection coordinator:", error);
     res.status(500).json({
@@ -437,63 +528,240 @@ const revokeCollectionCoordinatorRights = async (req, res) => {
   }
 };
 
+
 const assignMembersToCoordinator = async (req, res) => {
   try {
     const { coordinatorId, memberIds } = req.body;
-    const assignedBy = req.user?.id || req.body.assignedBy; // ✅ ensure we have the admin’s ID
+    const assignedBy = req.user.id;
 
     if (!assignedBy) {
       return res.status(400).json({
-        message: "AssignedBy (Lobby Admin) ID is required.",
+        success: false,
+        message: "AssignedBy (Admin ID) is required.",
+      });
+    }
+
+    // Fetch coordinator and validate HQ
+    const coordinator = await User.findById(coordinatorId).select("hq");
+    if (!coordinator) {
+      return res.status(404).json({
+        success: false,
+        message: "Coordinator not found"
       });
     }
 
     const assignments = [];
 
     for (const memberId of memberIds) {
+      const member = await User.findById(memberId).select("hq");
+
+      if (!member) continue;
+
+      // ❌ Different HQ — skip
+      if (String(member.hq) !== String(coordinator.hq)) continue;
+
+      // ❌ Prevent duplicate assignment
+      const exists = await MemberAssignment.findOne({
+        coordinator: coordinatorId,
+        member: memberId,
+      });
+
+      if (exists) continue;
+
+      // ✔ Create assignment
       const assignment = await MemberAssignment.create({
         coordinator: coordinatorId,
         member: memberId,
-        assignedBy, // ✅ now included
-      });
-
-      // Update user references too
-      await User.findByIdAndUpdate(coordinatorId, {
-        $addToSet: { assignedMembers: memberId },
-      });
-
-      await User.findByIdAndUpdate(memberId, {
-        assignedCoordinator: coordinatorId,
+        assignedBy,
       });
 
       assignments.push(assignment);
     }
 
     res.status(200).json({
+      success: true,
       message: "Members successfully assigned to coordinator.",
       assignments,
     });
+
   } catch (error) {
     console.error("Error assigning members:", error);
-    res.status(500).json({ message: "Error assigning members", error });
+    res.status(500).json({ 
+      success: false, 
+      message: "Error assigning members" 
+    });
   }
 };
-const unassignMemberFromCollectionCoordinator = (removeMemberAssignment =
-  async (req, res) => {
-    try {
-      const { memberId, coordinatorId } = req.body;
 
-      await MemberAssignment.findOneAndDelete({
-        member: memberId,
-        coordinator: coordinatorId,
+
+const unassignMemberFromCollectionCoordinator = async (req, res) => {
+  try {
+    const { memberId } = req.body;
+    const hq = req.user.hq;
+
+    if (!memberId) {
+      return res.status(400).json({
+        success: false,
+        message: "memberId is required",
+      });
+    }
+
+    // Step 1: find the assignment (we do not need coordinatorId)
+    const assignment = await MemberAssignment.findOne({ member: memberId })
+      .populate({
+        path: "coordinator",
+        match: { hq: hq },  // ensure coordinator belongs to same HQ
+        select: "_id hq",
+      })
+      .populate({
+        path: "member",
+        match: { hq: hq },  // ensure member belongs to same HQ
+        select: "_id hq",
       });
 
-      res.status(200).json({ message: "Assignment removed successfully" });
-    } catch (error) {
-      console.error("Error removing assignment:", error);
-      res.status(500).json({ message: "Error removing assignment" });
+    // Step 2: prevent removing assignments outside the same HQ
+    if (!assignment || !assignment.coordinator || !assignment.member) {
+      return res.status(404).json({
+        success: false,
+        message: "Assignment not found or HQ mismatch",
+      });
     }
-  });
+
+    // Step 3: delete assignment
+    await MemberAssignment.deleteOne({ _id: assignment._id });
+
+    res.status(200).json({
+      success: true,
+      message: "Assignment removed successfully",
+    });
+
+  } catch (error) {
+    console.error("Error removing assignment:", error);
+    res.status(500).json({ 
+      success: false, 
+      message: "Error removing assignment" 
+    });
+  }
+};
+
+
+const getAllCoordinatorAssignments = async (req, res) => {
+  try {
+    const hq = req.user.hq;
+
+    const data = await MemberAssignment.aggregate([
+      // Match all assignments
+      { $match: {} },
+
+      // 1️⃣ Lookup coordinator details
+      {
+        $lookup: {
+          from: "users",
+          localField: "coordinator",
+          foreignField: "_id",
+          as: "coordinator",
+        },
+      },
+      { $unwind: "$coordinator" },
+
+      // 2️⃣ Filter by coordinator HQ
+      {
+        $match: {
+          "coordinator.hq": new mongoose.Types.ObjectId(hq),
+        },
+      },
+
+      // 3️⃣ Lookup member details
+      {
+        $lookup: {
+          from: "users",
+          localField: "member",
+          foreignField: "_id",
+          as: "member",
+        },
+      },
+      { $unwind: "$member" },
+
+      // 4️⃣ Filter by member HQ
+      {
+        $match: {
+          "member.hq": new mongoose.Types.ObjectId(hq),
+        },
+      },
+
+      // 5️⃣ Lookup coordinator CMS ID
+      {
+        $lookup: {
+          from: "forms",
+          localField: "coordinator._id",
+          foreignField: "userId",
+          as: "coordForm",
+          pipeline: [
+            { $match: { isActive: true } },
+            { $project: { "formData.cmsId": 1 } },
+          ],
+        },
+      },
+      {
+        $addFields: {
+          "coordinator.cmsId": { $arrayElemAt: ["$coordForm.formData.cmsId", 0] },
+        },
+      },
+
+      // 6️⃣ Lookup member CMS ID
+      {
+        $lookup: {
+          from: "forms",
+          localField: "member._id",
+          foreignField: "userId",
+          as: "memberForm",
+          pipeline: [
+            { $match: { isActive: true } },
+            { $project: { "formData.cmsId": 1 } },
+          ],
+        },
+      },
+      {
+        $addFields: {
+          "member.cmsId": { $arrayElemAt: ["$memberForm.formData.cmsId", 0] },
+        },
+      },
+
+      // 7️⃣ Group by coordinator
+      {
+        $group: {
+          _id: "$coordinator._id",
+          coordinator: { $first: "$coordinator" },
+          assignedMembers: { $push: "$member" },
+        },
+      },
+
+      // 8️⃣ Cleanup fields
+      {
+        $project: {
+          "coordinator.password": 0,
+          "coordinator.refreshToken": 0,
+          "assignedMembers.password": 0,
+          "assignedMembers.refreshToken": 0,
+        },
+      },
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      totalCoordinators: data.length,
+      data,
+    });
+
+  } catch (error) {
+    console.error("Error fetching coordinator assignments:", error);
+    res.status(500).json({
+      success: false,
+      message: "Server error while fetching assignments",
+    });
+  }
+};
+
 
 module.exports = {
   getLobbyAdminApplications,
@@ -506,4 +774,5 @@ module.exports = {
   assignMembersToCoordinator,
   getAllUnassignedMembersWithCollectionCoordinator,
   unassignMemberFromCollectionCoordinator,
+  getAllCoordinatorAssignments,
 };

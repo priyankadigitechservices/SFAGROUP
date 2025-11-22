@@ -14,7 +14,6 @@ import { MdAnnouncement, MdPayments } from "react-icons/md";
 import { Wallet, User, TrendingUp, Calendar } from "lucide-react";
 
 import { getDetailedJoinDuration } from "@/utils/dateUtils";
-import SFAInfo from "../SFAInfo";
 import AnnouncementsPreview from "@/components/AnnouncementsPreview";
 import { PaymentsChart } from "../chart";
 import { useQuery } from "@tanstack/react-query";
@@ -27,6 +26,7 @@ import { getBeneficiaryCollections } from "@/services/api/beneficiaryCollection.
 
 function Dashboard() {
   const user = useSelector((state) => state.user.data);
+  console.log(user)
   const role = useSelector((state) => state.auth.currentRole);
 
   // Fetch SFA membership status
@@ -131,7 +131,11 @@ function Dashboard() {
             </h1>
             <p className="text-blue-100 flex items-center gap-2">
               <FaUserTie className="w-4 h-4" />
-              {role}
+              {user?.sfaId}
+            </p>
+            <p className="text-blue-100 flex items-center gap-2">
+              <FaUserTie className="w-4 h-4" />
+              {user?.cmsId}
             </p>
           </div>
           <div className="flex items-center gap-3 bg-white/20 backdrop-blur-sm rounded-xl p-4">
@@ -405,11 +409,6 @@ function Dashboard() {
           </Card>
         </section>
       ) : null}
-
-      {/* Info Section */}
-      <section className="w-full rounded-2xl shadow-xl bg-white dark:bg-gray-800 overflow-hidden hover:shadow-2xl transition-all duration-500 animate-slideUp" style={{ animationDelay: "0.6s" }}>
-        <SFAInfo />
-      </section>
 
       <style>{`
         @keyframes slideUp {

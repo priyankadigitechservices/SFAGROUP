@@ -29,7 +29,7 @@ const userSchema = mongoose.Schema(
       type: String,
       required: true,
     },
-    Avatar: {
+    avatar: {
       type: String,
     },
     role: {
@@ -40,10 +40,9 @@ const userSchema = mongoose.Schema(
         "Division Admin",
         "HQ Admin",
         "Collection Coordinator",
-        "Collection Admin",
         "Member",
       ],
-      default: "Member",
+      default: ["Member"],
     },
     division: { type: mongoose.Schema.Types.ObjectId, ref: "Division" },
     railway_zone: { type: mongoose.Schema.Types.ObjectId, ref: "Zone" },
@@ -65,17 +64,6 @@ const userSchema = mongoose.Schema(
       type: String,
       unique: true,
       sparse: true,
-    },
-    assignedMembers: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User", // Members assigned to this coordinator
-      },
-    ],
-    assignedCoordinator: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User", // Coordinator assigned to this member
-      default: null,
     },
     refreshToken: {
       type: String,

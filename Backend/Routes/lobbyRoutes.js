@@ -17,6 +17,7 @@ const {
   assignMembersToCoordinator,
   getAllUnassignedMembersWithCollectionCoordinator,
   unassignMemberFromCollectionCoordinator,
+  getAllCoordinatorAssignments,
 } = require("../Controller/lobbyAdminController");
 const { verifyLobbyAdmin } = require("../Middleware/verifyLobbyAdmin");
 
@@ -80,5 +81,7 @@ lobbyRoutes.post(
   verifyAccessToken,
   unassignMemberFromCollectionCoordinator
 );
+
+lobbyRoutes.get("/all-coordinator-assignments",verifyAccessToken, getAllCoordinatorAssignments);
 
 module.exports = lobbyRoutes;

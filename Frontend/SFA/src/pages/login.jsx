@@ -100,7 +100,7 @@ export default function LoginForm() {
                       {errors.selectedRole.message}
                     </p>
                   )}
-                </div>
+                </div> 
 
                 <div className="space-y-1">
                   <Label htmlFor="email" className="text-xs sm:text-sm md:text-base">

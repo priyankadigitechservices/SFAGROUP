@@ -52,31 +52,31 @@ export default function DashboardLayout() {
     return (
       <SidebarProvider>
         <div className="flex min-h-screen">
-          {/* Sidebar Skeleton */}
-          <div className="w-64 p-4 bg-gray-100">
+          {/* Sidebar Skeleton - Hidden on mobile */}
+          <div className="hidden md:block md:w-64 p-4 bg-gray-100">
             <Skeleton height={40} className="mb-4" />
             <Skeleton height={30} className="mb-2" count={6} />
           </div>
 
           {/* Main content skeleton */}
-          <SidebarInset className="flex-1 flex flex-col">
+          <SidebarInset className="flex-1 flex flex-col w-full">
             {/* Header Skeleton */}
             <div className="p-4 bg-gray-50">
-              <Skeleton width={200} height={30} />
+              <Skeleton width="60%" height={30} />
             </div>
 
             {/* Breadcrumb Skeleton */}
             <div className="flex items-center gap-2 p-4 bg-gray-50">
-              {breadcrumbs.map((_, index) => (
-                <Skeleton key={index} width={100} height={20} className="mr-2" />
-              ))}
+              <Skeleton width="20%" height={20} className="mr-2" />
+              <Skeleton width="15%" height={20} className="mr-2" />
+              <Skeleton width="25%" height={20} />
             </div>
 
             {/* Outlet / page content skeleton */}
             <div className="flex-1 flex flex-col gap-6 p-6 pt-0">
-              <Skeleton height={250} className="mb-4" />
-              <Skeleton height={250} className="mb-4" />
-              <Skeleton height={250} />
+              <Skeleton height={250} className="mb-4" borderRadius="0.75rem" />
+              <Skeleton height={250} className="mb-4" borderRadius="0.75rem" />
+              <Skeleton height={250} borderRadius="0.75rem" />
             </div>
           </SidebarInset>
         </div>

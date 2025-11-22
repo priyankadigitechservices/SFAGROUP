@@ -50,15 +50,15 @@ export default function DivisionDashboard() {
       description: "Total registered members",
     },
     {
-      title: "Total Lobies",
-      value: applicationStats.totalLobbies,
+      title: "Total HQ",
+      value: applicationStats.totalHQ,
       change: "+2",
       changeType: "positive",
       icon: Building,
       description: "Active railway divisions",
     },
     {
-      title: "Fund Allocation",
+      title: "Fund Collected",
       value: "₹4.8Cr",
       change: "+12.5%",
       changeType: "positive",

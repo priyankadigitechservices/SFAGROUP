@@ -30,7 +30,6 @@ const breadcrumbMap = {
 export default function DashboardLayout() {
   const dispatch = useDispatch();
   const location = useLocation();
-  console.log("dashboard Layout");
   const {
     data: user,
     isLoading,
@@ -54,18 +53,19 @@ export default function DashboardLayout() {
   if (isLoading)
     return (
       <SidebarProvider>
-        <div className="flex min-h-screen">
+        <div className="flex min-h-screen w-full">
           {/* Sidebar Skeleton */}
-          <div className="w-64 p-4 bg-gray-100">
+          <div className="hidden md:block w-64 p-4 bg-gray-100">
             <Skeleton height={40} className="mb-4" />
             <Skeleton height={30} className="mb-2" count={6} />
           </div>
 
           {/* Main content skeleton */}
-          <SidebarInset className="flex-1 flex flex-col">
+          <SidebarInset className="flex-1 flex flex-col w-full">
             {/* Header Skeleton */}
-            <div className="p-4 bg-gray-50">
+            <div className="p-4 bg-gray-50 flex justify-between items-center">
               <Skeleton width={200} height={30} />
+              <Skeleton circle width={40} height={40} />
             </div>
 
             {/* Breadcrumb Skeleton */}
@@ -73,7 +73,7 @@ export default function DashboardLayout() {
               {breadcrumbs.map((_, index) => (
                 <Skeleton
                   key={index}
-                  width={100}
+                  width={80}
                   height={20}
                   className="mr-2"
                 />
@@ -81,10 +81,13 @@ export default function DashboardLayout() {
             </div>
 
             {/* Outlet / page content skeleton */}
-            <div className="flex-1 flex flex-col gap-6 p-6 pt-0">
-              <Skeleton height={250} className="mb-4" />
-              <Skeleton height={250} className="mb-4" />
-              <Skeleton height={250} />
+            <div className="flex-1 flex flex-col gap-6 p-6 pt-0 w-full">
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <Skeleton height={150} />
+                <Skeleton height={150} />
+                <Skeleton height={150} />
+              </div>
+              <Skeleton height={300} className="w-full" />
             </div>
           </SidebarInset>
         </div>

@@ -36,7 +36,7 @@ export default function SFASuccessPage() {
 
     // Merge into existing verifySfaMember cache (if present) and mark success
     try {
-      queryClient.setQueryData(["verifySfaMember"], (old) => ({
+      queryClient.setQueryData(["verifySfaMember", user?._id], (old) => ({
         ...(old || {}),
         success: true,
         message: "SFA form submitted",
@@ -45,7 +45,7 @@ export default function SFASuccessPage() {
       // ignore
     }
     // Invalidate related queries so dependent pages refetch updated data
-    queryClient.invalidateQueries(["verifySfaMember"]);
+    queryClient.invalidateQueries(["verifySfaMember", user?._id]);
     queryClient.invalidateQueries(["user"]);
     queryClient.invalidateQueries(["sfaMemberDetails", user._id]);
   }, [queryClient, user]);

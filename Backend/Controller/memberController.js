@@ -9,6 +9,7 @@ const { Zone } = require("../Models/zoneSchema");
 const { HQ } = require("../Models/headquarterSchema");
 const { Division } = require("../Models/divisionSchema");
 const { designation } = require("../Models/designationSchema");
+const { Collection } = require("../Models/collectionSchema");
 
 const getProfile = async (req, res, next) => {
   const user = req.user;
@@ -134,24 +135,27 @@ const sfaFormSubmission = async (req, res, next) => {
     });
   }
 };
-
 const isSFAMember = async (req, res) => {
   try {
     const userId = req.user.id;
-    const sfaDetails = await Form.findOne({ userId });
+    console.log("userId", userId);
+    // Find only active SFA form
+    const sfaDetails = await Form.findOne({ userId, isActive: true });
+    console.log("sfaDetails above if stmt", sfaDetails);
 
     if (!sfaDetails) {
+      console.log("sfaDetails if stmt", sfaDetails);
       return res.status(200).json({
         success: false,
         message:
           "You are not an SFA member. Please submit the SFA application form.",
       });
     }
-
+    console.log("sfaDetails", sfaDetails);
     return res.status(200).json({
       success: true,
-      message: "User is an SFA member.",
-      data: sfaDetails, // optional: return details if frontend needs it
+      message: "User is an active SFA member.",
+      data: sfaDetails,
     });
   } catch (err) {
     return res.status(500).json({
@@ -160,6 +164,7 @@ const isSFAMember = async (req, res) => {
     });
   }
 };
+
 
 const getSfaDetails = async (req, res) => {
   try {
@@ -272,6 +277,87 @@ const updateRejectionNote = async (req, res) => {
   }
 };
 
+const withdrawApplication = async (req, res) => {
+  try {
+    const { formId } = req.params;
+    const { withdrawalNote } = req.body;
+
+    // Find Form
+    const form = await Form.findOne({ formId });
+
+    if (!form) {
+      return res.status(404).json({ message: "Form not found" });
+    }
+
+    // Update basic withdrawal fields
+    form.isWithdrawn = true;
+    form.withdrawalNote = withdrawalNote || "User requested withdrawal";
+    form.formStatus = "withdrawn";
+    form.updatedAt = new Date();
+    form.isActive = false;
+    form.currentStage = "Withdrawn";
+
+    // Update pending approvals
+    const admins = ["hqAdmin", "divisionAdmin", "zoneAdmin"];
+
+    admins.forEach((admin) => {
+      if (form.approvalFlow[admin].status === "pending") {
+        form.approvalFlow[admin].note = "Withdrawn by user";
+        form.approvalFlow[admin].reviewedAt = new Date();
+      }
+    });
+
+    await form.save();
+
+    res.json({
+      message: "Form withdrawn successfully",
+      form,
+    });
+
+  } catch (error) {
+    console.error("Error withdrawing form:", error);
+    res.status(500).json({ message: "Failed to withdraw form" });
+  }
+};
+// Get list of members for whom collection has been initiated (for Division Admin)
+// Get list of members for whom collection has been initiated (for Division Admin)
+const getMembersWithCollectionInitiated = async (req, res) => {
+  try {
+    const divisionId = req.user.division; // Division Admin’s division
+
+    // Find all ACTIVE collections for THIS division
+    const collections = await Collection.find({
+      division: divisionId,
+      status: "active",
+    })
+      .populate({
+        path: "beneficiaryId",
+        select:
+          "name email Avatar hrmsId cmsId sfaId designation", // ⬅️ HERE
+        populate: {
+          path: "designation", // only if designation is ObjectId ref
+          select: "name code",
+        },
+      })
+      .populate({
+        path: "initiatedBy",
+        select: "name",
+      })
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      collections,
+    });
+  } catch (error) {
+    console.error("Error fetching members with initiated collections:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while fetching data.",
+    });
+  }
+};
+
 module.exports = {
   getProfile,
   sfaFormSubmission,
@@ -280,5 +366,7 @@ module.exports = {
   allForms,
   formDetails,
   updateRejectionNote,
+  withdrawApplication,
   isSFAMember,
+  getMembersWithCollectionInitiated,
 };

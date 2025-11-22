@@ -18,6 +18,11 @@ const {
   updateAnnouncement,
   getDivisionAdminApplications,
   updateDivisionApprovalStatus,
+  getDivisionMembers,
+  initiateCollection,
+  getCollections,
+  editAmount,
+  scrapCollection,
 } = require("../Controller/divisionAdminController");
 
 // GET route to fetch total members, total applications, total lobbies, and form statuses for the division
@@ -119,5 +124,14 @@ divisionAdminRouter.put(
   verifyDivisionAdmin,
   updateDivisionApprovalStatus
 );
+
+
+
+
+divisionAdminRouter.get("/collection/division-members", verifyAccessToken, verifyDivisionAdmin, getDivisionMembers);
+divisionAdminRouter.post("/collection/initiate", verifyAccessToken, verifyDivisionAdmin, initiateCollection);
+divisionAdminRouter.get("/collection/all", verifyAccessToken, verifyDivisionAdmin, getCollections);
+divisionAdminRouter.post("/collection/edit-amount", verifyAccessToken, verifyDivisionAdmin, editAmount);
+divisionAdminRouter.post("/collection/scrap", verifyAccessToken, verifyDivisionAdmin, scrapCollection);
 
 module.exports = divisionAdminRouter;

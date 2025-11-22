@@ -1,12 +1,21 @@
 import {
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
 } from "@/components/ui/sidebar";
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ChevronRight } from "lucide-react"; // Assuming you're using Lucide for the icon
-import { cn } from "@/lib/utils"; // Assuming this is a classnames utility
+import { ChevronRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 
 export function NavMain({ navItems }) {
   const location = useLocation();
@@ -27,64 +36,72 @@ export function NavMain({ navItems }) {
 
   return (
     <SidebarGroup>
-      {/* <SidebarGroupLabel>Railway SFA Panel</SidebarGroupLabel> */}
       <SidebarMenu className="space-y-1">
         {navItems.map((item) => (
-          <div key={item.title} className="space-y-1">
+          <SidebarMenuItem key={item.title}>
             {item.submenu ? (
-              <>
-                <button
-                  onClick={() => toggleSubmenu(item.title)}
-                  className={cn(
-                    "flex items-center w-full px-3 py-2 text-sm font-medium rounded-md group",
-                    isActive(item.href)
-                      ? "bg-blue-50 text-blue-700"
-                      : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
-                  )}
-                >
-                  <item.icon className="mr-3 h-5 w-5 flex-shrink-0" />
-                  <span className="flex-1 text-left">{item.title}</span>
-                  <ChevronRight
+              <Collapsible
+                open={expandedItems[item.title]}
+                onOpenChange={() => toggleSubmenu(item.title)}
+              >
+                <CollapsibleTrigger asChild>
+                  <SidebarMenuButton
                     className={cn(
-                      "h-4 w-4 transition-transform",
-                      expandedItems[item.title] ? "rotate-90" : ""
+                      "w-full transition-all duration-200",
+                      isActive(item.href)
+                        ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/40"
+                        : "hover:bg-gray-100 dark:hover:bg-gray-800"
                     )}
-                  />
-                </button>
-                {expandedItems[item.title] && (
-                  <div className="ml-6 space-y-1 mt-1">
+                  >
+                    <item.icon className="h-5 w-5 flex-shrink-0" />
+                    <span className="flex-1 text-left">{item.title}</span>
+                    <ChevronRight
+                      className={cn(
+                        "h-4 w-4 transition-transform duration-200",
+                        expandedItems[item.title] ? "rotate-90" : ""
+                      )}
+                    />
+                  </SidebarMenuButton>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <SidebarMenuSub className="ml-0 border-l-2 border-gray-200 dark:border-gray-700 pl-4 mt-1">
                     {item.submenu.map((subItem) => (
-                      <Link
-                        key={subItem.title}
-                        to={subItem.href} // ✅ changed href to to
-                        className={cn(
-                          "flex items-center px-3 py-2 text-sm font-medium rounded-md",
-                          isActive(subItem.href)
-                            ? "bg-blue-50 text-blue-700"
-                            : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                        )}
-                      >
-                        <span className="ml-1">{subItem.title}</span>
-                      </Link>
+                      <SidebarMenuSubItem key={subItem.title}>
+                        <SidebarMenuSubButton
+                          asChild
+                          className={cn(
+                            "transition-all duration-200",
+                            isActive(subItem.href)
+                              ? "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 font-medium"
+                              : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-100"
+                          )}
+                        >
+                          <Link to={subItem.href}>
+                            <span>{subItem.title}</span>
+                          </Link>
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
                     ))}
-                  </div>
-                )}
-              </>
+                  </SidebarMenuSub>
+                </CollapsibleContent>
+              </Collapsible>
             ) : (
-              <Link
-                to={item.href} // ✅ changed href to to
+              <SidebarMenuButton
+                asChild
                 className={cn(
-                  "flex items-center px-3 py-2 text-sm font-medium rounded-md",
+                  "transition-all duration-200",
                   isActive(item.href)
-                    ? "bg-blue-50 text-blue-700"
-                    : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                    ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/40 font-medium"
+                    : "hover:bg-gray-100 dark:hover:bg-gray-800"
                 )}
               >
-                <item.icon className="mr-3 h-5 w-5 flex-shrink-0" />
-                <span>{item.title}</span>
-              </Link>
+                <Link to={item.href}>
+                  <item.icon className="h-5 w-5 flex-shrink-0" />
+                  <span>{item.title}</span>
+                </Link>
+              </SidebarMenuButton>
             )}
-          </div>
+          </SidebarMenuItem>
         ))}
       </SidebarMenu>
     </SidebarGroup>

@@ -6,6 +6,7 @@ const mongoose = require("mongoose");
 const Announcement = require("../Models/announcementSchema");
 const { Division } = require("../Models/divisionSchema");
 const { Zone } = require("../Models/zoneSchema");
+const { Collection } = require("../Models/collectionSchema");
 
 const getDivisionDashboardStats = async (req, res) => {
   try {
@@ -206,6 +207,95 @@ const getAllMembers = async (req, res) => {
     });
   }
 };
+
+// Collection controller starts
+// Get all division members for (beneficiaries)
+const getDivisionMembers = async (req, res) => {
+  try {
+    const division = req.user.division;
+
+    const members = await User.find({ division, role: "Member" })
+      .select("_id name email hrmsId cmsId profilePhoto");
+
+    return res.status(200).json({ success: true, members });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// Initiate new collection
+const initiateCollection = async (req, res) => {
+  try {
+    const { beneficiaryId, amount } = req.body;
+
+    const collection = await Collection.create({
+      beneficiaryId,
+      amount,
+      division: req.user.division,
+      initiatedBy: req.user.id,
+    });
+
+    return res.status(201).json({ success: true, collection });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// Get active collections
+const getCollections = async (req, res) => {
+  try {
+    const division = req.user.division;
+
+    const data = await Collection.find({ division }).populate("beneficiaryId");
+
+    return res.status(200).json({ success: true, data });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// Edit amount
+const editAmount = async (req, res) => {
+  try {
+    const { collectionId, newAmount } = req.body;
+
+    const col = await Collection.findById(collectionId);
+
+    col.versionHistory.push({
+      oldAmount: col.amount,
+      newAmount,
+      changedAt: new Date(),
+      changedBy: req.user.id,
+    });
+
+    col.amount = newAmount;
+    await col.save();
+
+    return res.status(200).json({ success: true, col });
+  } catch {
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// Scrap collection
+const scrapCollection = async (req, res) => {
+  try {
+    const { collectionId, reason } = req.body;
+
+    await Collection.findByIdAndUpdate(collectionId, {
+      status: "scrapped",
+      reason,
+    });
+
+    return res.status(200).json({ success: true });
+  } catch {
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+
+// collection controller ends
+
 
 const assignHQAdmin = async (req, res) => {
   try {
@@ -752,4 +842,9 @@ module.exports = {
   updateAnnouncement,
   getDivisionAdminApplications,
   updateDivisionApprovalStatus,
+  getDivisionMembers,
+  initiateCollection,
+  getCollections,
+  editAmount,
+  scrapCollection,
 };

@@ -83,6 +83,7 @@ export const paymentData = async () => {
 
 // api.js or wherever you define your API functions
 export const getMyApplications = async (role, params = {}) => {
+  try {
     // Map roles to their corresponding API paths
     const rolePaths = {
       "HQ Admin": "hq-admin",
@@ -99,6 +100,9 @@ export const getMyApplications = async (role, params = {}) => {
       params, // ✅ this automatically sends ?page=...&limit=...
     });
     return response.data;
+  } catch (error) {
+    throw error;
+  }
 };
 
 export const getAllMembers = async () => {

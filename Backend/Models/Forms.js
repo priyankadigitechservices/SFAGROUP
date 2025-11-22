@@ -26,16 +26,17 @@ const sfaSchema = mongoose.Schema(
     formName: { type: String, required: true, default: "SFA Details Form" },
 
     formId: { type: String, required: true, default: "No ID" },
-
+    withdrawalNote: { type: String, default: "" },
+    isWithdrawn: { type: Boolean, default: false },
     formStatus: {
       type: String,
-      enum: ["pending", "approved", "rejected"],
+      enum: ["pending", "approved", "rejected","withdrawn"],
       default: "pending",
     },
 
     currentStage: {
       type: String,
-      enum: ["HQ", "Division", "Zone", "Completed"],
+      enum: ["HQ", "Division", "Zone", "Completed","Withdrawn"],
       default: "HQ",
     },
 

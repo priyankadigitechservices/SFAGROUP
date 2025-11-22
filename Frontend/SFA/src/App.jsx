@@ -68,6 +68,7 @@ import ManageZones from "./pages/AdminPages/MasterAdmin/ManageZones";
 import ManageLobbies from "./pages/AdminPages/MasterAdmin/ManageLobbies";
 import ManageDivisions from "./pages/AdminPages/MasterAdmin/ManageDivisions";
 import ResetPasswordForm from "./pages/ResetPasswordForm";
+import ManageCollection from "./pages/AdminPages/DivisionAdmin/ManageCollection/ManageCollection";
 
 export default function App() {
   return (
@@ -167,6 +168,7 @@ export default function App() {
           <Route path="dashboard" element={<DivisionDashboard />} />
           <Route path="lobbies" element={<LobbiesPage />} />
           <Route path="myprofile" element={<ProfileContent />} />
+          <Route path="manage-collections" element={<ManageCollection />} />
           <Route path="applications" element={<DivisionalApplicationsPage />} />
           <Route
             path="applications/application/:id"

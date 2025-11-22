@@ -1,4 +1,4 @@
-import { useLocation } from "react-router-dom"; // import * as React from "react";
+import { useLocation } from "react-router-dom";
 import {
   Bot,
   Settings,
@@ -6,12 +6,12 @@ import {
   BadgeIndianRupee,
   FileText,
   Users,
-  BarChart,
+  BarChart3,
   Building,
   DollarSign,
-  BarChart3,
   Bell,
   Shield,
+  Wallet,
 } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -25,8 +25,6 @@ import {
 } from "@/components/ui/sidebar";
 
 import { useSelector } from "react-redux";
-
-// Sample data for Member menu
 
 export function AppSidebar() {
   const location = useLocation();
@@ -117,9 +115,14 @@ export function AppSidebar() {
         icon: Building,
       },
       {
-        title: "Manage Lobby Admin Staff",
+        title: "Lobby Admin Staff",
         href: "/division-admin/manage/lobby-admin-staff",
         icon: Users,
+      },
+      {
+        title: "Manage Collections",
+        href: "/division-admin/manage-collections",
+        icon: Wallet,
       },
       {
         title: "Fund Management",
@@ -182,29 +185,33 @@ export function AppSidebar() {
         icon: Shield,
       },
       {
+        title: "Collection Coordinators",
+        href: "/lobby-admin/assign-collection-coordinator",
+        icon: Users,
+        submenu: [
+          {
+            title: "Assign Role",
+            href: "/lobby-admin/assign-collection-coordinator",
+          },
+          {
+            title: "Assign Members",
+            href: "/lobby-admin/assign-member-to-collection-coordinator",
+          },
+        ],
+      },
+      {
         title: "Announcements",
         href: "/lobby-admin/announcements",
         icon: Bell,
-      },
-      {
-        title: "ALL Announcements",
-        href: "/lobby-admin/all-announcements",
-        icon: Bell,
+        submenu: [
+          { title: "Create", href: "/lobby-admin/announcements" },
+          { title: "All Announcements", href: "/lobby-admin/all-announcements" },
+        ],
       },
       {
         title: "Reports",
         href: "/lobby-admin/reports",
         icon: BarChart3,
-      },
-      {
-        title: "Assign Collection Coordinator Role",
-        href: "/lobby-admin/assign-collection-coordinator",
-        icon: Users,
-      },
-      {
-        title: "Assign Member to Collection Coordinator",
-        href: "/lobby-admin/assign-member-to-collection-coordinator",
-        icon: Users,
       },
     ];
   } else if (isCollectionMember) {
@@ -217,17 +224,12 @@ export function AppSidebar() {
       {
         title: "Collections",
         href: "/collection-admin/collections",
-        icon: FileText,
+        icon: Wallet,
       },
       {
-        title: "Manage Assigned Member List",
+        title: "Assigned Members",
         href: "/collection-admin/assigned-members",
         icon: Users,
-      },
-      {
-        title: "ALL Announcements",
-        href: "/collection-admin/all-announcements",
-        icon: Bell,
       },
       {
         title: "Payment Records",
@@ -235,7 +237,12 @@ export function AppSidebar() {
         icon: BadgeIndianRupee,
       },
       {
-        title: "Assign Collection Member",
+        title: "Announcements",
+        href: "/collection-admin/all-announcements",
+        icon: Bell,
+      },
+      {
+        title: "Assign Member",
         href: "/collection-admin/assign-member",
         icon: Users,
       },
@@ -250,17 +257,17 @@ export function AppSidebar() {
       {
         title: "Manage Zones",
         href: "/master-admin/manage-zones",
-        icon: FileText,
+        icon: Building,
+      },
+      {
+        title: "Manage Divisions",
+        href: "/master-admin/manage-divisions",
+        icon: Building,
       },
       {
         title: "Manage Lobbies",
         href: "/master-admin/manage-lobbies",
         icon: Users,
-      },
-      {
-        title: "Manage Divisions",
-        href: "/master-admin/manage-divisions",
-        icon: Bell,
       },
       {
         title: "Payment Records",
@@ -281,7 +288,12 @@ export function AppSidebar() {
         icon: FileText,
       },
       {
-        title: "All Announcements",
+        title: "Payments",
+        href: "/member/payments",
+        icon: BadgeIndianRupee,
+      },
+      {
+        title: "Announcements",
         href: "/member/all-announcements",
         icon: Bell,
       },
@@ -291,11 +303,6 @@ export function AppSidebar() {
         icon: Bot,
       },
       {
-        title: "Payments",
-        href: "/member/payments",
-        icon: BadgeIndianRupee,
-      },
-      {
         title: "Settings",
         href: "/member/settings",
         icon: Settings,
@@ -303,28 +310,34 @@ export function AppSidebar() {
     ];
   }
 
-  // Combine member and admin nav items dynamically based on user role
-  // const navItems =
-  //   user?.role === "Lobby Admin" ? [...memberNav, ...adminNav] : memberNav;
   const user = useSelector((state) => state.user.data);
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="h-16 flex items-center  border-b border-gray-200">
-          <div className="flex items-center gap-4">
-            <div className="bg-blue-500 p-2 rounded-full">
-              <LayoutDashboard className="h-5 w-5 text-white" />
+        <div className="h-16 flex items-center justify-center px-4 border-b border-gray-200 dark:border-gray-800 group-data-[collapsible=icon]:px-2">
+          <div className="flex items-center gap-3 group-data-[collapsible=icon]:gap-0">
+            <div className="relative flex-shrink-0">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl blur-sm opacity-50 group-data-[collapsible=icon]:blur-md"></div>
+              <div className="relative bg-gradient-to-br from-blue-600 to-indigo-600 p-2.5 rounded-xl shadow-lg">
+                <LayoutDashboard className="h-5 w-5 text-white" />
+              </div>
             </div>
-            <span className="font-bold text-xl tracking-wide">SFA Group</span>
+            <div className="group-data-[collapsible=icon]:hidden overflow-hidden">
+              <span className="font-bold text-xl bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent whitespace-nowrap">
+                SFA Group
+              </span>
+              <p className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                Management System
+              </p>
+            </div>
           </div>
         </div>
       </SidebarHeader>
-      <SidebarContent>
-        {/* Pass the dynamic nav items to NavMain */}
+      <SidebarContent className="px-2 py-4">
         <NavMain navItems={navItems} />
       </SidebarContent>
-      <SidebarFooter>
+      <SidebarFooter className="border-t border-gray-200 dark:border-gray-800 p-2">
         <NavUser user={user} />
       </SidebarFooter>
       <SidebarRail />

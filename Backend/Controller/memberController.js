@@ -138,20 +138,16 @@ const sfaFormSubmission = async (req, res, next) => {
 const isSFAMember = async (req, res) => {
   try {
     const userId = req.user.id;
-    console.log("userId", userId);
     // Find only active SFA form
     const sfaDetails = await Form.findOne({ userId, isActive: true });
-    console.log("sfaDetails above if stmt", sfaDetails);
 
     if (!sfaDetails) {
-      console.log("sfaDetails if stmt", sfaDetails);
       return res.status(200).json({
         success: false,
         message:
           "You are not an SFA member. Please submit the SFA application form.",
       });
     }
-    console.log("sfaDetails", sfaDetails);
     return res.status(200).json({
       success: true,
       message: "User is an active SFA member.",

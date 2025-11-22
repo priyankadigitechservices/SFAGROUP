@@ -59,10 +59,6 @@ const SFAProtectedRoute = () => {
     staleTime: 0,          // always fresh
   });
 
-  console.log("data", data);
-  console.log("isLoading", isLoading);
-  console.log("error", error);
-
   // Show loader skeleton while user or API is loading
   if (!user || isLoading) {
     return <DashboardSkeleton />;

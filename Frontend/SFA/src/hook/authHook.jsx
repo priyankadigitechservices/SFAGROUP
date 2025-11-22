@@ -27,7 +27,6 @@ const useAuth = () => {
     },
     onSuccess: (data) => {
       const currentRole = data.data.currentRole;
-      console.log(currentRole);
       dispatch(loginSuccess(data.data));
       // Redirect based on selected role
       switch (currentRole) {
@@ -71,7 +70,6 @@ const useAuth = () => {
       toast.success("registration successful");
     },
     onError: (error) => {
-      console.log("gsgs");
       if (!error.response) {
         console.error("Network/server error:", error.message);
       }

@@ -26,7 +26,6 @@ import { getBeneficiaryCollections } from "@/services/api/beneficiaryCollection.
 
 function Dashboard() {
   const user = useSelector((state) => state.user.data);
-  console.log(user)
   const role = useSelector((state) => state.auth.currentRole);
 
   // Fetch SFA membership status

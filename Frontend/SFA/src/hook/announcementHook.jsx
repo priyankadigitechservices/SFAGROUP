@@ -5,8 +5,8 @@ const useAnnouncement = () => {
   const queryClient = useQueryClient();
   const createAnnouncementMutation = useMutation({
     mutationFn: createAnnouncement,
-    onSuccess: (data) => {
-      console.log("Announcement created successfully:", data);
+    onSuccess: () => {
+      console.log("Announcement created successfully:");
       // Optionally, you can invalidate and refetch queries here
 
       queryClient.invalidateQueries(["divisionAnnouncements"]);

@@ -2,7 +2,6 @@ const streamifier = require("streamifier");
 const cloudinary = require("cloudinary").v2;
 
 const uploadToCloudinary = (fileBuffer) => {
-  // console.log(fileBuffer);
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {

@@ -78,7 +78,7 @@ export default function ManageCollection() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">
-                    Total Beneficiaries
+                    Total Members
                   </p>
                   {membersLoading ? (
                     <Skeleton width={60} height={32} />

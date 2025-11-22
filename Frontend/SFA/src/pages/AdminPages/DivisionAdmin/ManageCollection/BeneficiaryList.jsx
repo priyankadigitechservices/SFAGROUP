@@ -94,7 +94,7 @@ export default function BeneficiaryList({ members, isLoading }) {
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
               <Users className="w-6 h-6 text-blue-600" />
-              Division Beneficiaries
+              Select Beneficiaries
             </h2>
             <span className="text-sm text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-3 py-1 rounded-full">
               {filteredMembers.length} {filteredMembers.length === 1 ? "member" : "members"}

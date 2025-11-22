@@ -1,17 +1,11 @@
 const Router = require("express");
 
-const sfaForm = require("../Controller/memberController").sfaForm;
-
-const { upload } = require("../Middleware/upload");
-
-const { verifyAccessToken } = require("../Middleware/authMiddleware");
 const {
   getLobbyAdminApplications,
   updateLobbyApprovalStatus,
   getAllMembers,
   getApplicationStatusCounts,
   getCollectionCoordinators,
-  getLobbyMembers,
   assignCollectionCoordinatorRights,
   revokeCollectionCoordinatorRights,
   assignMembersToCoordinator,
@@ -19,17 +13,27 @@ const {
   unassignMemberFromCollectionCoordinator,
   getAllCoordinatorAssignments,
 } = require("../Controller/lobbyAdminController");
+
+const { verifyAccessToken } = require("../Middleware/authMiddleware");
 const { verifyLobbyAdmin } = require("../Middleware/verifyLobbyAdmin");
 
 const lobbyRoutes = Router();
 
-// lobbyRoutes.get("/getProfile", verifyAccessToken, showProfile);
+/* -----------------------------------------------------------
+   🔒 ALL ROUTES MUST BE PROTECTED BY:
+     1. verifyAccessToken
+     2. verifyLobbyAdmin
+------------------------------------------------------------ */
+
+// View applications
 lobbyRoutes.get(
   "/applications",
   verifyAccessToken,
   verifyLobbyAdmin,
   getLobbyAdminApplications
 );
+
+// Update application status
 lobbyRoutes.put(
   "/form-details/:formId/note",
   verifyAccessToken,
@@ -37,8 +41,15 @@ lobbyRoutes.put(
   updateLobbyApprovalStatus
 );
 
-lobbyRoutes.get("/all-members", verifyAccessToken, getAllMembers);
+// Get all lobby members
+lobbyRoutes.get(
+  "/all-members",
+  verifyAccessToken,
+  verifyLobbyAdmin,        // 🔥 FIXED: previously missing
+  getAllMembers
+);
 
+// get status counts
 lobbyRoutes.get(
   "/application-status-counts",
   verifyAccessToken,
@@ -46,42 +57,60 @@ lobbyRoutes.get(
   getApplicationStatusCounts
 );
 
+// Fetch unassigned members
 lobbyRoutes.get(
   "/all-unassigned-members-with-collection-coordinator",
   verifyAccessToken,
+  verifyLobbyAdmin,
   getAllUnassignedMembersWithCollectionCoordinator
 );
 
+// Fetch coordinators
 lobbyRoutes.get(
   "/get-collection-coordinators",
   verifyAccessToken,
+  verifyLobbyAdmin,
   getCollectionCoordinators
 );
 
+// Assign coordinator rights
 lobbyRoutes.patch(
   "/collection-coordinators/:memberId/assign",
   verifyAccessToken,
+  verifyLobbyAdmin,
   assignCollectionCoordinatorRights
 );
 
+// Revoke coordinator role
 lobbyRoutes.patch(
   "/collection-coordinators/:memberId/revoke",
   verifyAccessToken,
+  verifyLobbyAdmin,
   revokeCollectionCoordinatorRights
 );
 
+// Assign members to coordinator
 lobbyRoutes.post(
   "/assign-members-to-coordinator",
   verifyAccessToken,
+  verifyLobbyAdmin,
   assignMembersToCoordinator
 );
 
+// Unassign member
 lobbyRoutes.post(
   "/unassign-member",
   verifyAccessToken,
+  verifyLobbyAdmin,
   unassignMemberFromCollectionCoordinator
 );
 
-lobbyRoutes.get("/all-coordinator-assignments",verifyAccessToken, getAllCoordinatorAssignments);
+// View assignments
+lobbyRoutes.get(
+  "/all-coordinator-assignments",
+  verifyAccessToken,
+  verifyLobbyAdmin, 
+  getAllCoordinatorAssignments
+);
 
 module.exports = lobbyRoutes;

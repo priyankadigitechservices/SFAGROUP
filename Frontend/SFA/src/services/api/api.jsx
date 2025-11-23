@@ -1,7 +1,7 @@
 import axios from "axios";
 import { toast } from "react-toastify";
 
-const baseURL = import.meta.env.VITE_DEVELOPMENT_MODE;
+const baseURL = import.meta.env.VITE_PRODUCTION_MODE;
 
 const axiosInstance = axios.create({
   baseURL,

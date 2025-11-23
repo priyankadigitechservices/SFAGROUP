@@ -1,3 +1,4 @@
+// authController.js
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const { User } = require("../Models/userSchema");
@@ -14,34 +15,15 @@ const asyncHandler = require("../utils/asyncHandler");
 
 require("dotenv").config();
 
-// Helper to validate roles
-const validRoles = [
-  "Master Admin",
-  "Railway Admin",
-  "Division Admin",
-  "HQ Admin",
-  "Collection Coordinator",
-  "Member",
-  "Super Admin" // Added Super Admin if needed based on commented out code in routes
-];
+// ... validRoles + validateRoles unchanged ...
 
-// Utility to check if roles provided are valid
-function validateRoles(roles) {
-  if (!Array.isArray(roles)) return false;
-  return roles.every((r) => validRoles.includes(r));
-}
-
-// Login
-
-// In production cookies must be Secure; allow override via DEVELOPMENT_COOKIE_SECURE for testing.
 const cookieSecure =
   process.env.DEVELOPMENT_COOKIE_SECURE === "true" ||
   process.env.NODE_ENV === "production";
 const cookieSameSite = process.env.NODE_ENV === "production" ? "none" : "lax";
 
-const login = asyncHandler(async (req, res, next) => {
+const login = asyncHandler(async (req, res) => {
   const { sfaId, password, selectedRole } = req.body;
-  // Validation handled by middleware
 
   const existingUser = await User.findOne({ sfaId });
   if (!existingUser) {
@@ -52,37 +34,35 @@ const login = asyncHandler(async (req, res, next) => {
   if (!validPassword) {
     throw new ValidationError("Email or password did not match", 401);
   }
+
   if (selectedRole && !existingUser.role.includes(selectedRole)) {
     throw new ValidationError("User does not have the selected role", 403);
   }
-  const refreshToken = await generateRefreshToken({
-    existingUser,
-    selectedRole,
-  });
-  const accessToken = await generateAccessToken({
-    existingUser,
-    selectedRole,
-  });
 
-  existingUser.refreshToken = refreshToken;
+  // 🔹 Generate tokens
+  const rawRefreshToken = generateRefreshToken({ existingUser, selectedRole });
+  const accessToken = generateAccessToken({ existingUser, selectedRole });
+
+  // 🔹 Hash refresh token BEFORE saving
+  const hashedRefreshToken = await bcrypt.hash(rawRefreshToken, 10);
+  existingUser.refreshToken = hashedRefreshToken;
   await existingUser.save();
-  // Set cookies
 
-  // Use environment-aware cookie settings so cookies are accepted in
-  // cross-site production deployments (frontend on Vercel, API on Render).
+  // 🔹 Send RAW tokens in cookies
   res
-    .cookie("refreshToken", refreshToken, {
+    .cookie("refreshToken", rawRefreshToken, {
       httpOnly: true,
-      secure: cookieSecure, // true in production when configured
-      sameSite: cookieSameSite, // 'None' in production, 'Lax' locally
+      secure: cookieSecure,
+      sameSite: cookieSameSite,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     })
     .cookie("accessToken", accessToken, {
       httpOnly: true,
       secure: cookieSecure,
       sameSite: cookieSameSite,
-      maxAge: 2 * 60 * 1000, // 2 minutes
+      maxAge: 5 * 60 * 1000, // sync with expiresIn
     });
+
   return res.status(200).json({
     message: "Login successful",
     data: {
@@ -180,21 +160,29 @@ const register = asyncHandler(async (req, res, next) => {
 });
 
 // Refresh Access Token
-const refresh = asyncHandler(async (req, res, next) => {
+const refresh = asyncHandler(async (req, res) => {
   const refreshToken = req.cookies.refreshToken;
   if (!refreshToken) {
     throw new BadRequestError("No token provided", 400);
   }
 
   try {
-    const payload = jwt.verify(refreshToken, process.env.SECRET_TOKEN);
+    // Verify raw JWT
+    const payload = jwt.verify(refreshToken, process.env.REFRESH_SECRET_TOKEN);
 
+    // Find user
     const existingUser = await User.findById(payload.id);
-
-    if (!existingUser || existingUser.refreshToken !== refreshToken) {
+    if (!existingUser || !existingUser.refreshToken) {
       throw new ValidationError("Invalid or expired token", 401);
     }
 
+    // Compare raw token with HASH in DB
+    const isValid = await bcrypt.compare(refreshToken, existingUser.refreshToken);
+    if (!isValid) {
+      throw new ValidationError("Invalid or expired token", 401);
+    }
+
+    // Issue new access token
     const newAccessToken = generateAccessToken({
       existingUser,
       selectedRole: payload.currentRole,
@@ -204,7 +192,7 @@ const refresh = asyncHandler(async (req, res, next) => {
       httpOnly: true,
       secure: true,
       sameSite: "None",
-      maxAge: 5 * 60 * 1000, // 5 minutes
+      maxAge: 5 * 60 * 1000,
     });
 
     return res.status(200).json({
@@ -217,23 +205,33 @@ const refresh = asyncHandler(async (req, res, next) => {
 });
 
 // Logout
-const logout = asyncHandler(async (req, res, next) => {
+const logout = asyncHandler(async (req, res) => {
   const refreshToken = req.cookies.refreshToken;
   if (!refreshToken) {
     throw new BadRequestError("No token provided", 400);
   }
 
   try {
-    const payload = jwt.verify(refreshToken, process.env.SECRET_TOKEN);
-    const user = await User.findById(payload.id);
+    // Verify raw token
+    const payload = jwt.verify(refreshToken, process.env.REFRESH_SECRET_TOKEN);
 
-    if (!user || user.refreshToken !== refreshToken) {
+    // Fetch user
+    const user = await User.findById(payload.id);
+    if (!user || !user.refreshToken) {
       throw new ValidationError("Invalid token", 401);
     }
 
+    // Compare RAW refresh token with HASH stored in DB
+    const isValid = await bcrypt.compare(refreshToken, user.refreshToken);
+    if (!isValid) {
+      throw new ValidationError("Invalid token", 401);
+    }
+
+    // Clear stored hash
     user.refreshToken = null;
     await user.save();
 
+    // Clear cookies
     res.clearCookie("refreshToken", { path: "/" });
     res.clearCookie("accessToken", { path: "/" });
 

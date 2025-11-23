@@ -40,7 +40,7 @@ otpRouter.post("/send-reset-otp", otpRequestLimiter, async (req, res) => {
 /* ---------------------------------------------------------
    2️⃣ VERIFY PASSWORD RESET OTP  (NO LOGIN REQUIRED)
 --------------------------------------------------------- */
-otpRouter.post("/verify-reset-otp", async (req, res) => {
+otpRouter.post("/verify-reset-otp",otpRequestLimiter, async (req, res) => {
   const { email, otp, newPassword } = req.body;
   try {
     const record = await Otp.findOne({ email });
@@ -98,7 +98,7 @@ otpRouter.post("/send-email-update-otp", otpRequestLimiter, verifyAccessToken, a
 /* ---------------------------------------------------------
    4️⃣ VERIFY OTP & UPDATE EMAIL  (LOGIN REQUIRED)
 --------------------------------------------------------- */
-otpRouter.post("/verify-email-update-otp", verifyAccessToken, async (req, res) => {
+otpRouter.post("/verify-email-update-otp", otpRequestLimiter,verifyAccessToken, async (req, res) => {
   const { newEmail, otp } = req.body;
 
   try {
@@ -126,7 +126,7 @@ otpRouter.post("/verify-email-update-otp", verifyAccessToken, async (req, res) =
 /* ---------------------------------------------------------
    5️⃣ UPDATE PHONE NUMBER  (LOGIN REQUIRED)
 --------------------------------------------------------- */
-otpRouter.post("/update-phone", verifyAccessToken, async (req, res) => {
+otpRouter.post("/update-phone", otpRequestLimiter, verifyAccessToken, async (req, res) => {
   const { phone } = req.body;
 
   try {

@@ -5,137 +5,246 @@ const Otp = require("../Models/otpSchema");
 const { User } = require("../Models/userSchema");
 const { otpRequestLimiter } = require("../Middleware/rateLimiter");
 const { verifyAccessToken } = require("../Middleware/authMiddleware");
+const logger = require("../utils/logger");
 
 const otpRouter = express.Router();
+
+/* -----------------------------------------------
+   HTML TEMPLATE GENERATOR
+------------------------------------------------ */
+const generateOTPEmail = (title, otp) => {
+  return `
+  <div style="font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; border-radius: 10px;">
+    <h2 style="color: #2A4D8F;">${title}</h2>
+    <p style="font-size: 16px; color: #333;">
+        Your One-Time Password (OTP) is:
+    </p>
+    <h1 style="letter-spacing: 4px; color: #000; margin-top: 10px;">
+        ${otp}
+    </h1>
+    <p style="color: #444;">This OTP will expire in <b>5 minutes</b>.</p>
+    <br>
+    <p style="color: #777; font-size: 12px;">If you did not request this, please ignore this email.</p>
+    <p style="color: #2A4D8F; font-size: 12px;">SFA Support Team</p>
+  </div>
+  `;
+};
 
 /* ---------------------------------------------------------
    1️⃣ SEND PASSWORD RESET OTP  (NO LOGIN REQUIRED)
 --------------------------------------------------------- */
 otpRouter.post("/send-reset-otp", otpRequestLimiter, async (req, res) => {
-  const { email } = req.body;
   try {
+    const { email } = req.body;
+
     const user = await User.findOne({ email });
-    if (!user)
-      return res.status(404).json({ message: "User not found" });
+    if (!user) {
+      logger.warn(`Password reset OTP requested for NON-EXISTING email: ${email}`);
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const hashedOtp = await bcrypt.hash(otp, 10);
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
+    // Remove old OTP
     await Otp.deleteMany({ email });
-    await Otp.create({ email, otp: hashedOtp, expiresAt });
 
-    const subject = "Password Reset OTP - SFA";
-    const text = `Your OTP for resetting your password is: ${otp}. It expires in 5 minutes.`;
+    await Otp.create({
+      email,
+      otp: hashedOtp,
+      expiresAt: Date.now() + 5 * 60 * 1000,
+    });
 
-    await sendEmail(email, subject, text);
+    await sendEmail(email, "Password Reset OTP - SFA", generateOTPEmail("Password Reset OTP", otp));
 
-    res.json({ message: "OTP sent successfully" });
+    logger.info(`Password reset OTP sent to: ${email}`);
+
+    return res.json({ success: true, message: "OTP sent successfully" });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Failed to send OTP" });
+    logger.error("ERROR /send-reset-otp:", err);
+    return res.status(500).json({ success: false, message: "Failed to send OTP" });
   }
 });
 
 /* ---------------------------------------------------------
-   2️⃣ VERIFY PASSWORD RESET OTP  (NO LOGIN REQUIRED)
+   2️⃣ VERIFY PASSWORD RESET OTP
 --------------------------------------------------------- */
-otpRouter.post("/verify-reset-otp",otpRequestLimiter, async (req, res) => {
-  const { email, otp, newPassword } = req.body;
+otpRouter.post("/verify-reset-otp", async (req, res) => {
   try {
+    const { email, otp, newPassword } = req.body;
+
     const record = await Otp.findOne({ email });
-    if (!record)
-      return res.status(400).json({ message: "No OTP requested or expired" });
+    if (!record) {
+      logger.warn(`OTP verification FAILED (no record) for: ${email}`);
+      return res.status(400).json({
+        success: false,
+        message: "No OTP found or expired",
+      });
+    }
 
-    if (record.expiresAt < new Date())
-      return res.status(400).json({ message: "OTP expired" });
+    if (record.expiresAt < Date.now()) {
+      logger.warn(`Expired OTP attempt for: ${email}`);
+      return res.status(400).json({
+        success: false,
+        message: "OTP expired",
+      });
+    }
 
-    const isMatch = await bcrypt.compare(otp, record.otp);
-    if (!isMatch)
-      return res.status(400).json({ message: "Invalid OTP" });
+    const match = await bcrypt.compare(otp, record.otp);
+    if (!match) {
+      logger.warn(`Invalid OTP entered for email: ${email}`);
+      return res.status(400).json({
+        success: false,
+        message: "Invalid OTP",
+      });
+    }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await User.findOneAndUpdate({ email }, { password: hashedPassword });
 
     await Otp.deleteMany({ email });
 
-    res.json({ message: "Password reset successful" });
+    logger.info(`Password reset SUCCESSFUL for: ${email}`);
+
+    return res.json({
+      success: true,
+      message: "Password reset successful",
+    });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Failed to verify OTP" });
+    logger.error("ERROR /verify-reset-otp:", err);
+    return res.status(500).json({ success: false, message: "Failed to verify OTP" });
   }
 });
 
 /* ---------------------------------------------------------
-   3️⃣ SEND OTP FOR EMAIL UPDATE  (LOGIN REQUIRED)
+   3️⃣ SEND OTP FOR EMAIL CHANGE  (LOGIN REQUIRED)
 --------------------------------------------------------- */
-otpRouter.post("/send-email-update-otp", otpRequestLimiter, verifyAccessToken, async (req, res) => {
-  const { newEmail } = req.body;
+otpRouter.post(
+  "/send-email-update-otp",
+  otpRequestLimiter,
+  verifyAccessToken,
+  async (req, res) => {
+    try {
+      const { newEmail } = req.body;
 
-  try {
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const hashedOtp = await bcrypt.hash(otp, 10);
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+      const exists = await User.findOne({ email: newEmail });
+      if (exists) {
+        logger.warn(`Email update FAILED — already in use: ${newEmail}`);
+        return res.status(400).json({
+          success: false,
+          message: "Email already in use",
+        });
+      }
 
-    // Remove old OTPs for this new email
-    await Otp.deleteMany({ email: newEmail });
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      const hashedOtp = await bcrypt.hash(otp, 10);
 
-    // Save OTP
-    await Otp.create({ email: newEmail, otp: hashedOtp, expiresAt });
+      await Otp.deleteMany({ email: newEmail });
 
-    const subject = "Email Update OTP - SFA";
-    const text = `Your OTP to verify new email is: ${otp}. It expires in 5 minutes.`;
+      await Otp.create({
+        email: newEmail,
+        otp: hashedOtp,
+        expiresAt: Date.now() + 5 * 60 * 1000,
+      });
 
-    await sendEmail(newEmail, subject, text);
+      await sendEmail(newEmail, "Email Verification OTP - SFA", generateOTPEmail("Verify New Email", otp));
 
-    res.json({ message: "OTP sent to new email" });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Failed to send OTP" });
+      logger.info(`Email update OTP sent → ${newEmail}, userId: ${req.user.id}`);
+
+      return res.json({ success: true, message: "OTP sent to new email" });
+    } catch (err) {
+      logger.error("ERROR /send-email-update-otp:", err);
+      return res.status(500).json({ success: false, message: "Failed to send OTP" });
+    }
   }
-});
+);
 
 /* ---------------------------------------------------------
    4️⃣ VERIFY OTP & UPDATE EMAIL  (LOGIN REQUIRED)
 --------------------------------------------------------- */
-otpRouter.post("/verify-email-update-otp", otpRequestLimiter,verifyAccessToken, async (req, res) => {
-  const { newEmail, otp } = req.body;
+otpRouter.post(
+  "/verify-email-update-otp",
+  verifyAccessToken,
+  async (req, res) => {
+    try {
+      const { newEmail, otp } = req.body;
 
-  try {
-    const record = await Otp.findOne({ email: newEmail });
-    if (!record)
-      return res.status(400).json({ message: "No OTP requested or expired" });
+      const record = await Otp.findOne({ email: newEmail });
+      if (!record) {
+        logger.warn(`Email update verification FAILED — no OTP for ${newEmail}`);
+        return res.status(400).json({
+          success: false,
+          message: "No OTP found or expired",
+        });
+      }
 
-    if (record.expiresAt < new Date())
-      return res.status(400).json({ message: "OTP expired" });
+      if (record.expiresAt < Date.now()) {
+        logger.warn(`Expired email update OTP for ${newEmail}`);
+        return res.status(400).json({
+          success: false,
+          message: "OTP expired",
+        });
+      }
 
-    const isMatch = await bcrypt.compare(otp, record.otp);
-    if (!isMatch)
-      return res.status(400).json({ message: "Invalid OTP" });
+      const match = await bcrypt.compare(otp, record.otp);
+      if (!match) {
+        logger.warn(`Invalid OTP attempt for email: ${newEmail}`);
+        return res.status(400).json({
+          success: false,
+          message: "Invalid OTP",
+        });
+      }
 
-    await User.findByIdAndUpdate(req.user.id, { email: newEmail });
-    await Otp.deleteMany({ email: newEmail });
+      await User.findByIdAndUpdate(req.user.id, { email: newEmail });
+      await Otp.deleteMany({ email: newEmail });
 
-    res.json({ message: "Email updated successfully" });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Failed to verify OTP" });
+      logger.info(`Email updated SUCCESSFULLY for userId=${req.user.id} → ${newEmail}`);
+
+      return res.json({
+        success: true,
+        message: "Email updated successfully",
+      });
+    } catch (err) {
+      logger.error("ERROR /verify-email-update-otp:", err);
+      return res.status(500).json({ success: false, message: "Failed to verify OTP" });
+    }
   }
-});
+);
 
 /* ---------------------------------------------------------
-   5️⃣ UPDATE PHONE NUMBER  (LOGIN REQUIRED)
+   5️⃣ SIMPLE PHONE UPDATE (NO OTP FOR NOW)
 --------------------------------------------------------- */
-otpRouter.post("/update-phone", otpRequestLimiter, verifyAccessToken, async (req, res) => {
-  const { phone } = req.body;
+otpRouter.post(
+  "/update-phone",
+  verifyAccessToken,
+  async (req, res) => {
+    try {
+      const { phone } = req.body;
 
-  try {
-    await User.findByIdAndUpdate(req.user.id, { phone });
-    res.json({ message: "Phone number updated successfully" });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Failed to update phone number" });
+      if (!phone) {
+        logger.warn(`Phone update FAILED — missing phone, userId=${req.user.id}`);
+        return res.status(400).json({
+          success: false,
+          message: "Phone number required",
+        });
+      }
+
+      await User.findByIdAndUpdate(req.user.id, { phone });
+
+      logger.info(`Phone updated → userId=${req.user.id}, phone=${phone}`);
+
+      return res.json({
+        success: true,
+        message: "Phone number updated successfully",
+      });
+    } catch (err) {
+      logger.error("ERROR /update-phone:", err);
+      return res.status(500).json({ success: false, message: "Failed to update phone" });
+    }
   }
-});
+);
 
 module.exports = { otpRouter };

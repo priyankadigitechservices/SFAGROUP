@@ -20,6 +20,7 @@ const validateRequest = require("../Middleware/validateRequest");
 const { loginSchema, registerSchema } = require("../utils/validationSchemas");
 
 const authRoutes = Router();
+
 authRoutes.post("/auth/login", validateRequest(loginSchema), login);
 
 authRoutes.post("/auth/register", validateRequest(registerSchema), register);

@@ -5,6 +5,8 @@ const db = require("./config/db");
 const authRoutes = require("./Routes/authRoutes");
 const memberRoutes = require("./Routes/memberRoutes");
 const app = express();
+app.set("trust proxy", 1);
+
 const helmet = require("helmet");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");

@@ -8,7 +8,7 @@ async function verifyAccessToken(req, res, next) {
     return next(new BadRequestError("missing token", 401));
   }
   try {
-    const decoded = jwt.verify(token, process.env.SECRET_TOKEN);
+    const decoded = jwt.verify(token, process.env.ACCESS_SECRET_TOKEN);
     req.user = decoded;
     next();
   } catch (err) {

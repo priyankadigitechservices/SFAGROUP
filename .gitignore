@@ -3,5 +3,23 @@
 /Backend/.env
 /Backend/tests/
 /Backend/test_output.txt
+/Backend/customErrors.zip
 *.log
 /Frontend/SFA/.env
+
+
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.zip

@@ -6,40 +6,39 @@ on:
   pull_request:
     branches: [ "main" ]
   schedule:
-    - cron: '0 3 * * 1'   # optional weekly scan
+    - cron: '0 3 * * 1'
 
 jobs:
   analyze:
     name: Analyze
     runs-on: ubuntu-latest
+
     permissions:
-      security-events: write
+      actions: read
       contents: read
+      security-events: write
 
     strategy:
       fail-fast: false
       matrix:
-        language: [ 'javascript' ]   # MERN uses JS/TS
+        language: [ 'javascript' ]
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # If your MERN project uses npm workspaces or two package.json files,
-      # it still works fine; CodeQL scans the whole repo.
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'          # or the version your project uses
+          node-version: '20'
 
       - name: Install dependencies (backend)
-        working-directory: ./Backend   # change if your backend folder is named differently
+        working-directory: ./Backend
         run: |
           if [ -f package.json ]; then npm install; fi
 
       - name: Install dependencies (frontend)
-        working-directory: ./Frontend/SFA   # change if your frontend folder is named differently
+        working-directory: ./Frontend/SFA
         run: |
           if [ -f package.json ]; then npm install; fi
 
@@ -47,8 +46,6 @@ jobs:
         uses: github/codeql-action/init@v3
         with:
           languages: ${{ matrix.language }}
-          # Optional: use extra queries
-          # queries: security-extended,security-and-quality
 
       - name: Autobuild
         uses: github/codeql-action/autobuild@v3

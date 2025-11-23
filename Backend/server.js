@@ -18,19 +18,45 @@ const publicRoutes = require("./Routes/publicRoutes");
 const masterAdminRoute = require("./Routes/masterAdminRoutes");
 const { otpRouter } = require("./Routes/otpRoutes");
 const { mongoSanitize } = require('./Middleware/security');
-// const xss = require('xss-clean'); // Incompatible with Express 5
 const hpp = require('hpp');
 const rateLimit = require('express-rate-limit');
 const logger = require('./utils/logger');
 
+// ===================================================
+// 🔥 GLOBAL REQUEST LOGGER
+// ===================================================
+app.use((req, res, next) => {
+  const start = Date.now();
+
+  res.on("finish", () => {
+    const duration = Date.now() - start;
+
+    logger.info({
+      method: req.method,
+      url: req.originalUrl,
+      status: res.statusCode,
+      ip: req.ip,
+      duration: `${duration}ms`,
+    });
+  });
+
+  next();
+});
+
+// ===================================================
+// Cookies
+// ===================================================
 app.use(cookieParser());
 
-// Security headers - enable Helmet with a safe CSP for typical MERN apps.
-// Tune `contentSecurityPolicy` according to your hosting (CDNs, APIs, etc.).
+// ===================================================
+// Helmet (Security Headers)
+// ===================================================
+logger.info("Applying Helmet security headers...");
 app.use(helmet());
 
-// Example stricter CSP for production (override via env):
 if (process.env.NODE_ENV === "production") {
+  logger.info("Production CSP enabled.");
+
   app.use(
     helmet.contentSecurityPolicy({
       directives: {
@@ -46,25 +72,36 @@ if (process.env.NODE_ENV === "production") {
   );
 }
 
-app.use(express.json({ limit: '10kb' })); 
+// ===================================================
+// Body Parser
+// ===================================================
+logger.info("Applying JSON body parser...");
+app.use(express.json({ limit: '10kb' }));
 
-// Data sanitization against NoSQL query injection
+// ===================================================
+// Sanitizers
+// ===================================================
+logger.info("Applying Mongo Sanitize middleware...");
 app.use(mongoSanitize);
 
-// Data sanitization against XSS
-// app.use(xss()); // Disabled due to Express 5 incompatibility, relying on Helmet and client-side sanitization
-
-// Prevent parameter pollution
+logger.info("Applying HPP middleware...");
 app.use(hpp());
 
-// Rate limiting
+// ===================================================
+// Rate Limiter
+// ===================================================
+logger.info("Applying global rate limiter...");
 const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Limit each IP to 100 requests per windowMs
-  message: 'Too many requests from this IP, please try again in 15 minutes'
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: "Too many requests from this IP, please try again later.",
 });
-app.use('/api', limiter);
+app.use("/api", limiter);
 
+// ===================================================
+// CORS
+// ===================================================
+logger.info("Applying CORS rules...");
 app.use(
   cors({
     origin: ["http://localhost:5173", "https://sfa-zntd.vercel.app"],
@@ -72,6 +109,10 @@ app.use(
   })
 );
 
+// ===================================================
+// ROUTES
+// ===================================================
+logger.info("Mounting routes...");
 app.use("/api", authRoutes);
 app.use("/api", memberRoutes);
 app.use("/api/hq-admin", lobbyRoutes);
@@ -79,14 +120,28 @@ app.use("/api/division-admin", divisionAdminRouter);
 app.use("/api/public", publicRoutes);
 app.use("/api/master-admin", masterAdminRoute);
 app.use("/api/otp", otpRouter);
+
+// ===================================================
+// ERROR HANDLER
+// ===================================================
+logger.info("Error middleware initialized.");
 app.use(error);
 
-if (process.env.NODE_ENV !== 'test') {
+// ===================================================
+// START SERVER
+// ===================================================
+if (process.env.NODE_ENV !== "test") {
   server.listen(process.env.PORT || 4000, () => {
+    logger.info(`🚀 Server started on port: ${process.env.PORT}`);
     console.log("Server started on port: " + process.env.PORT);
-    logger.info(`Server started on port: ${process.env.PORT}`);
   });
+
+  // DB CONNECT WITH LOGGING
+  logger.info("Connecting to MongoDB...");
   db();
+
+  // Cloudinary CONNECT WITH LOGGING
+  logger.info("Connecting to Cloudinary...");
   CloudinaryConnect();
 }
 

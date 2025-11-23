@@ -103,7 +103,8 @@ otpRouter.post("/verify-reset-otp", async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await User.findOneAndUpdate({ email }, { password: hashedPassword });
+    await User.findOneAndUpdate({ email }, { password: hashedPassword, refreshToken: null });
+    
 
     await Otp.deleteMany({ email });
 

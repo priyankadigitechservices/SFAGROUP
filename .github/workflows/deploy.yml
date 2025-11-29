@@ -1,0 +1,40 @@
+name: Auto Deploy to VPS
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.5.3
+        with:
+          ssh-private-key: ${{ secrets.SSH_KEY }}
+
+      - name: Deploy to VPS
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -p ${{ secrets.SSH_PORT }} "
+            cd ${{ secrets.PROJECT_DIR }} &&
+            echo '📦 Pulling latest code...' &&
+            git pull origin main &&
+            echo '📁 Installing backend deps...' &&
+            cd Backend &&
+            npm install &&
+            echo '🚀 Restarting PM2 backend...' &&
+            pm2 restart all || pm2 start server.js &&
+            echo '💻 Building frontend...' &&
+            cd ../Frontend &&
+            npm install &&
+            npm run build &&
+            echo '🔁 Updating Nginx served files...' &&
+            sudo cp -r dist/* /var/www/SFA &&
+            sudo systemctl reload nginx &&
+            echo '🎉 Deployment Completed Successfully!'
+          "

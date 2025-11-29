@@ -24,6 +24,7 @@ const sfaSchema = mongoose.Schema(
     isVerified: { type: Boolean, default: false },
 
     formName: { type: String, required: true, default: "SFA Details Form" },
+    workingStatus: {type: String,enum:["working","railway sick","private sick","absent"], required:true},
 
     formId: { type: String, required: true, default: "No ID" },
     withdrawalNote: { type: String, default: "" },
@@ -32,6 +33,10 @@ const sfaSchema = mongoose.Schema(
       type: String,
       enum: ["pending", "approved", "rejected","withdrawn"],
       default: "pending",
+    },
+    joiningDate:{
+      type: Date,
+      default: null
     },
 
     currentStage: {

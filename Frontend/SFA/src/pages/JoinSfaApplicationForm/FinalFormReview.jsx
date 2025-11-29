@@ -51,6 +51,7 @@ function FinalFormReview() {
                 ["Email", user?.email || "—"],
                 ["Designation", user?.designation || "—"],
                 ["Blood Group", formData?.bloodGroup || "—"],
+                ["Current Status", formData?.currentStatus || "—"],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between">
                   <span className="text-gray-500">{label}:</span>

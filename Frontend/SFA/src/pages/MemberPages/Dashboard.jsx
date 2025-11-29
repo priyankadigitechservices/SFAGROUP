@@ -112,13 +112,13 @@ function Dashboard() {
     return <Navigate to="/member/sfa/form" replace />;
   }
 
-  const doj = new Date(user.createdAt).toLocaleString("en-IN", {
+  const doj = new Date(user.joiningDate).toLocaleString("en-IN", {
     year: "numeric",
     month: "long",
     day: "numeric",
   });
 
-  const joinDuration = getDetailedJoinDuration(user.createdAt);
+  const joinDuration = getDetailedJoinDuration(user.joiningDate);
 
   return (
     <div className="container w-full mx-auto space-y-6 p-2 sm:p-4">

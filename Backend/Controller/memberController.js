@@ -12,6 +12,8 @@ const { Division } = require("../Models/divisionSchema");
 const { designation } = require("../Models/designationSchema");
 const { Collection } = require("../Models/collectionSchema");
 
+const allowedWorkingStatus = ["working","railway sick","private sick","absent"]
+
 const getProfile = async (req, res) => {
   try {
     const user = req.user;
@@ -59,6 +61,7 @@ const getProfile = async (req, res) => {
     }).lean();
 
     userData.cmsId = activeForm ? activeForm.formData.cmsId : null;
+    userData.joiningDate = activeForm? activeForm.joiningDate : null;
 
     // -------------------------
     // 🔐 Remove sensitive fields
@@ -93,7 +96,15 @@ const sfaFormSubmission = async (req, res, next) => {
       fatherName = "Not defined",
       bloodGroup = "Not defined",
       nominees,
+      currentStatus,
     } = req.body;
+
+    if (!allowedWorkingStatus.includes(currentStatus.toLowerCase())) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Working Status!",
+      });
+    }
 
     // Access files from req.files
     const passportPhoto = req.files?.passportPhoto?.[0];
@@ -150,6 +161,8 @@ const sfaFormSubmission = async (req, res, next) => {
       formStatus: "pending",
       isActive: true,
       formName,
+      workingStatus:currentStatus.trim().toLowerCase(),
+      joiningDate: new Date().toISOString(),
       formData: {
         fatherName,
         pfNumber,

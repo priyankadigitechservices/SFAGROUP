@@ -1,5 +1,5 @@
 import { useSelector } from "react-redux";
-import { useFormContext, Controller } from "react-hook-form";
+import { useFormContext, Controller, useWatch } from "react-hook-form";
 import {
   CardHeader,
   CardTitle,
@@ -16,8 +16,8 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 
-const DESIGNATIONS = ["Technician", "Engineer", "Manager"];
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+const EMPLOYEE_STATUS = ["Working", "Absent", "Private Sick", "Railway Sick"];
 
 export default function FormStep1() {
   const {
@@ -25,6 +25,12 @@ export default function FormStep1() {
     control,
     formState: { errors },
   } = useFormContext();
+
+  // Watch the currentStatus field for reactive updates
+  const currentStatus = useWatch({
+    control,
+    name: "currentStatus",
+  });
 
   const  user  = useSelector((state) => state.user.data);
 
@@ -81,7 +87,18 @@ export default function FormStep1() {
             </Label>
             <Input
               id="pfNumber"
-              {...register("pfNumber", { required: "PF number is required" })}
+              {...register("pfNumber", { 
+                required: "PF number is required",
+                pattern: {
+                  value: /^[A-Z]+[0-9]+$/,
+                  message: "PF Number must contain capital letters followed by numbers (e.g., ABC123)"
+                }
+              })}
+              onChange={(e) => {
+                const value = e.target.value.toUpperCase();
+                e.target.value = value;
+              }}
+              placeholder="e.g., ABC123"
             />
             {errors.pfNumber && (
               <p className="text-sm text-red-500">{errors.pfNumber.message}</p>
@@ -95,7 +112,23 @@ export default function FormStep1() {
             </Label>
             <Input
               id="hrmsId"
-              {...register("hrmsId", { required: "HRMS ID is required" })}
+              {...register("hrmsId", { 
+                required: "HRMS ID is required",
+                pattern: {
+                  value: /^[A-Z]{6}$/,
+                  message: "HRMS ID must be exactly 6 capital letters"
+                },
+                maxLength: {
+                  value: 6,
+                  message: "HRMS ID must be exactly 6 letters"
+                }
+              })}
+              onChange={(e) => {
+                const value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '');
+                e.target.value = value.slice(0, 6);
+              }}
+              maxLength={6}
+              placeholder="e.g., ABCDEF"
             />
             {errors.hrmsId && (
               <p className="text-sm text-red-500">{errors.hrmsId.message}</p>
@@ -109,7 +142,30 @@ export default function FormStep1() {
             </Label>
             <Input
               id="cmsId"
-              {...register("cmsId", { required: "CMS ID is required" })}
+              {...register("cmsId", { 
+                required: "CMS ID is required",
+                pattern: {
+                  value: /^[A-Z]{3,4}[0-9]{4}$/,
+                  message: "CMS ID must be 3-4 capital letters followed by exactly 4 numbers (e.g., ABC1234 or ABCD1234)"
+                },
+                minLength: {
+                  value: 7,
+                  message: "CMS ID must be 7-8 characters"
+                },
+                maxLength: {
+                  value: 8,
+                  message: "CMS ID must be 7-8 characters"
+                }
+              })}
+              onChange={(e) => {
+                let value = e.target.value.toUpperCase();
+                // Extract letters and numbers separately
+                const letters = value.replace(/[^A-Z]/g, '').slice(0, 4);
+                const numbers = value.replace(/[^0-9]/g, '').slice(0, 4);
+                e.target.value = letters + numbers;
+              }}
+              maxLength={8}
+              placeholder="e.g., ABC1234"
             />
             {errors.cmsId && (
               <p className="text-sm text-red-500">{errors.cmsId.message}</p>
@@ -157,8 +213,30 @@ export default function FormStep1() {
             <Input
               id="whatsappNumber"
               type="tel"
-              {...register("whatsappNumber")}
+              {...register("whatsappNumber", {
+                pattern: {
+                  value: /^[0-9]{10}$/,
+                  message: "WhatsApp number must be exactly 10 digits"
+                },
+                minLength: {
+                  value: 10,
+                  message: "WhatsApp number must be 10 digits"
+                },
+                maxLength: {
+                  value: 10,
+                  message: "WhatsApp number must be 10 digits"
+                }
+              })}
+              onChange={(e) => {
+                const value = e.target.value.replace(/[^0-9]/g, '');
+                e.target.value = value.slice(0, 10);
+              }}
+              maxLength={10}
+              placeholder="e.g., 9876543210"
             />
+            {errors.whatsappNumber && (
+              <p className="text-sm text-red-500">{errors.whatsappNumber.message}</p>
+            )}
           </div>
 
           {/* Email */}
@@ -218,6 +296,37 @@ export default function FormStep1() {
             {errors.bloodGroup && (
               <p className="text-sm text-red-500">
                 {errors.bloodGroup.message}
+              </p>
+            )}
+          </div>
+
+          {/* Current Status */}
+          <div className="space-y-2">
+            <Label htmlFor="currentStatus">
+              Current Status <span className="text-red-500">*</span>
+            </Label>
+            <Controller
+              name="currentStatus"
+              control={control}
+              rules={{ required: "Current status is required" }}
+              render={({ field }) => (
+                <Select onValueChange={field.onChange} value={field.value}>
+                  <SelectTrigger id="currentStatus">
+                    <SelectValue placeholder="-- Select Current Status --" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {EMPLOYEE_STATUS.map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {status}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            {errors.currentStatus && (
+              <p className="text-sm text-red-500">
+                {errors.currentStatus.message}
               </p>
             )}
           </div>

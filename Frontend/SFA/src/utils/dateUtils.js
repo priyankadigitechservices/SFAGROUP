@@ -24,7 +24,13 @@ export const MONTHS = [
 ];
 
 export function getDetailedJoinDuration(isoDate) {
+  if (!isoDate) return "null"; // if null, undefined, empty string
+
   const createdDate = new Date(isoDate);
+
+  // If isoDate is invalid → return null instead of crashing
+  if (isNaN(createdDate.getTime())) return "null";
+
   const now = new Date();
 
   let years = now.getFullYear() - createdDate.getFullYear();
@@ -51,5 +57,6 @@ export function getDetailedJoinDuration(isoDate) {
 
   return result || "Today";
 }
+
 
 

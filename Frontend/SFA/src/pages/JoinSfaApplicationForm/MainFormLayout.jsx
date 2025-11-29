@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import FormStep1 from "./FormStep1";
 import { Card } from "@/components/ui/card";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { useSelector } from "react-redux";
 import { CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -83,6 +83,7 @@ function MainFormLayout() {
       whatsappNumber: "",
       designation: "",
       bloodGroup: "",
+      currentStatus: "",
       nominees: [
         {
           name: "",
@@ -91,6 +92,12 @@ function MainFormLayout() {
         },
       ],
     },
+  });
+
+  // Watch currentStatus to disable Next button on step 1
+  const currentStatus = useWatch({
+    control: methods.control,
+    name: "currentStatus",
   });
 
   const location = useLocation();
@@ -109,6 +116,7 @@ function MainFormLayout() {
         whatsappNumber: fd.whatsappNumber || "",
         designation: fd.designation || "",
         bloodGroup: fd.bloodGroup || "",
+        currentStatus: fd.currentStatus || "",
         nominees: Array.isArray(fd.nominees)
           ? fd.nominees.map((n) => ({
               name: n.name || "",
@@ -136,6 +144,7 @@ function MainFormLayout() {
     formData.append("cmsId", data.cmsId);
     formData.append("dateOfBirth", data.dateOfBirth);
     formData.append("bloodGroup", data.bloodGroup);
+    formData.append("currentStatus", data.currentStatus);
     formData.append("whatsappNumber", data.whatsappNumber);
 
     // Append nominee info (if array, serialize it)
@@ -147,6 +156,19 @@ function MainFormLayout() {
 
   const nextStep = async () => {
     const isStepValid = await methods.trigger();
+    
+    // Check if current status is "Working" on step 1
+    if (currentStep === 1) {
+      const currentStatusValue = methods.getValues("currentStatus");
+      if (currentStatusValue !== "Working") {
+        methods.setError("currentStatus", {
+          type: "manual",
+          message: "Only Working members can join SFA",
+        });
+        return;
+      }
+    }
+    
     if (isStepValid && currentStep < 4) {
       setCurrentStep((prev) => prev + 1);
     }
@@ -157,6 +179,9 @@ function MainFormLayout() {
       setCurrentStep((prev) => prev - 1);
     }
   };
+
+  // Determine if Next button should be disabled
+  const isNextDisabled = currentStep === 1 && currentStatus !== "Working";
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen w-full bg-gray-100 p-4">
@@ -186,6 +211,15 @@ function MainFormLayout() {
                 )}
               </button>
             )}
+
+            {/* Warning message for non-working status - Full width at bottom */}
+            {currentStep === 1 && currentStatus && currentStatus !== "Working" && (
+              <div className="mt-4 p-4 bg-red-50 border-2 border-red-300 rounded-md">
+                <p className="text-base text-red-700 font-semibold text-center">
+                  ⚠️ Only Working members can join SFA
+                </p>
+              </div>
+            )}
           </form>
         </FormProvider>
 
@@ -200,7 +234,11 @@ function MainFormLayout() {
           </Button>
 
           {currentStep < 4 && (
-            <Button type="button" onClick={nextStep}>
+            <Button 
+              type="button" 
+              onClick={nextStep}
+              disabled={isNextDisabled}
+            >
               Next <ChevronRight className="ml-1 h-4 w-4" />
             </Button>
           )}

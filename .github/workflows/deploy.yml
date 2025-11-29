@@ -37,12 +37,15 @@ jobs:
             pm2 restart sfa-backend || pm2 start /var/www/SFA/Backend/server.js --name sfa-backend
 
             echo '💻 Building frontend...'
-            cd ../Frontend
+            cd ../Frontend/SFA
             npm install
             npm run build
 
-            echo '🔁 Updating Nginx served files...'
-            sudo rm -rf /var/www/SFA/*   # clean existing build
+            echo '🔁 Cleaning existing Nginx served files...'
+            sudo rm -rf /var/www/SFA/html/* || true
+            sudo rm -rf /var/www/SFA/*
+
+            echo '📂 Copying new frontend build to Nginx directory...'
             sudo cp -r dist/* /var/www/SFA/
 
             echo '🔄 Reloading Nginx...'

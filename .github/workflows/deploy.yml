@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:  # allows manual trigger
 
 jobs:
   deploy:
@@ -24,33 +25,32 @@ jobs:
             ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -p ${{ secrets.SSH_PORT }} "
             
             set -e
-            
+
             echo '📁 Switching to project directory'
             cd /var/www/SFA
-            
+
             echo '📦 Pulling latest code...'
             git pull
-            
-            echo '📁 Installing backend deps...'
+
+            echo '📁 Installing backend dependencies...'
             cd Backend
             npm install --production
-            
+
             echo '🚀 Restarting PM2 backend...'
             pm2 restart sfa-backend || pm2 start /var/www/SFA/Backend/server.js --name sfa-backend
-            
+
             echo '💻 Building frontend...'
-            cd ../Frontend/SFA
+            cd /var/www/SFA/Frontend/SFA
             npm install
+
+            echo '🧹 Clearing old dist folder...'
+            sudo rm -rf /var/www/SFA/Frontend/SFA/dist
+
+            echo '🏗 Rebuilding dist folder...'
             npm run build
-            
-            echo '🔁 Removing old frontend build...'
-            sudo rm -rf /var/www/SFA/Frontend/SFA/dist/*
-            
-            echo '📂 Copying new build to Nginx directory...'
-            sudo cp -r dist/* /var/www/SFA/Frontend/SFA/dist/
-            
-            echo '🔄 Reloading Nginx...'
+
+            echo '🔄 Reloading nginx'
             sudo systemctl reload nginx
-            
+
             echo '🎉 Deployment Completed Successfully!'
           "

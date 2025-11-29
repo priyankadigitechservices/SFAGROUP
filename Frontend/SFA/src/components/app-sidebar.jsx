@@ -255,24 +255,19 @@ export function AppSidebar() {
         icon: LayoutDashboard,
       },
       {
-        title: "Manage Zones",
-        href: "/master-admin/manage-zones",
+        title: "Manage Zones, Division & HQ",
+        href: "/master-admin/manage-zones-divisions-hqs",
         icon: Building,
-      },
-      {
-        title: "Manage Divisions",
-        href: "/master-admin/manage-divisions",
-        icon: Building,
-      },
-      {
-        title: "Manage Lobbies",
-        href: "/master-admin/manage-lobbies",
-        icon: Users,
       },
       {
         title: "Payment Records",
         href: "/master-admin/payments",
         icon: BadgeIndianRupee,
+      },
+      {
+        title: "Manage Designations",
+        href: "/master-admin/manage-designations",
+        icon: Users,
       },
     ];
   } else {

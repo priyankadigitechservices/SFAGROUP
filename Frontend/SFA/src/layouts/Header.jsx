@@ -38,7 +38,7 @@ export function Header({ userName }) {
               <div className="h-8 w-1 bg-gradient-to-b from-blue-600 to-indigo-600 rounded-full"></div>
               <div>
                 <h1 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                  {currentRole}
+                {user?.hq}  {currentRole}
                 </h1>
                 {user?.division?.name && (
                   <p className="text-xs text-gray-600 dark:text-gray-400">

@@ -2,6 +2,31 @@
 @import "tw-animate-css";
 @custom-variant dark (&:is(.dark *));
 
+/* Override ShadCN tab list layout */
+.tabs-list-custom[data-orientation="horizontal"] {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 0.5rem;
+  width: 100% !important;
+  height: auto !important;
+  justify-content: start !important;
+  white-space: normal !important;
+}
+
+/* Tablet (md) */
+@media (max-width: 1024px) {
+  .tabs-list-custom[data-orientation="horizontal"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Mobile (sm) */
+@media (max-width: 640px) {
+  .tabs-list-custom[data-orientation="horizontal"] {
+    grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  }
+}
+
 
 body {
   font-family: "Inter", sans-serif;

@@ -64,11 +64,10 @@ import AssignCollectionCoordinatorToMember from "./pages/AdminPages/LobbyAdmin/A
 import ViewCommonAnnouncementPage from "./pages/ViewCommonAnnouncementPage";
 import MasterAdminLayout from "./layouts/MasterAdminLayout";
 import MasterDashboard from "./pages/AdminPages/MasterAdmin/dashboard";
-import ManageZones from "./pages/AdminPages/MasterAdmin/ManageZones";
-import ManageLobbies from "./pages/AdminPages/MasterAdmin/ManageLobbies";
-import ManageDivisions from "./pages/AdminPages/MasterAdmin/ManageDivisions";
 import ResetPasswordForm from "./pages/ResetPasswordForm";
 import ManageCollection from "./pages/AdminPages/DivisionAdmin/ManageCollection/ManageCollection";
+import ManageDesignations from "./pages/AdminPages/MasterAdmin/MasterDesignations";
+import ManageZonesDivisionsHQs from "./pages/AdminPages/MasterAdmin/ManageZonesDivisions&Hqs";
 
 export default function App() {
   return (
@@ -221,9 +220,8 @@ export default function App() {
       <Route element={<RequireRole allowedRoles={["Master Admin"]} />}>
         <Route path="/master-admin" element={<MasterAdminLayout />}>
           <Route path="dashboard" element={<MasterDashboard />} />
-          <Route path="manage-zones" element={<ManageZones />} />
-          <Route path="manage-lobbies" element={<ManageLobbies />} />
-          <Route path="manage-divisions" element={<ManageDivisions />} />
+          <Route path="manage-zones-divisions-hqs" element={<ManageZonesDivisionsHQs />} />
+          <Route path="manage-designations" element={<ManageDesignations />} />
         </Route>
       </Route>
     </Routes>

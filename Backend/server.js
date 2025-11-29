@@ -46,12 +46,26 @@ app.use((req, res, next) => {
 // ===================================================
 // Cookies
 // ===================================================
+
 app.use(cookieParser());
 
 // ===================================================
 // Helmet (Security Headers)
 // ===================================================
 logger.info("Applying Helmet security headers...");
+
+// ===================================================
+// CORS
+// ===================================================
+logger.info("Applying CORS rules...");
+app.use(
+  cors({
+    origin: ["http://localhost:5173", "https://sfa-zntd.vercel.app", "https://www.sfa-group.in",
+"https://sfa-group.in"
+],
+    credentials: true,
+  })
+);
 app.use(helmet());
 
 if (process.env.NODE_ENV === "production") {
@@ -98,16 +112,6 @@ const limiter = rateLimit({
 });
 app.use("/api", limiter);
 
-// ===================================================
-// CORS
-// ===================================================
-logger.info("Applying CORS rules...");
-app.use(
-  cors({
-    origin: ["http://localhost:5173", "https://sfa-zntd.vercel.app"],
-    credentials: true,
-  })
-);
 
 // ===================================================
 // ROUTES

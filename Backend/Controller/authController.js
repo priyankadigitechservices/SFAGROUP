@@ -21,43 +21,78 @@ const cookieSecure =
   process.env.NODE_ENV === "production";
 const cookieSameSite = process.env.NODE_ENV === "production" ? "none" : "lax";
 
+const VALID_ROLES = [
+  "Master Admin",
+  "Zone Admin",
+  "Division Admin",
+  "HQ Admin",
+  "Collection Coordinator",
+  "Member",
+];
+
+function validateRoles(roles) {
+  if (!Array.isArray(roles)) return false;
+
+  for (const role of roles) {
+    if (!VALID_ROLES.includes(role)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+
 // ------------------------------------------------------------
 // LOGIN
 // ------------------------------------------------------------
 const login = asyncHandler(async (req, res) => {
   const { sfaId, password, selectedRole } = req.body;
 
-  logger.info(`Login attempt for SFA ID: ${sfaId}`);
+  // sfaId variable is actually one shared input → could be email OR sfaId
+  const userInput = sfaId.trim().toLowerCase();
+  logger.info(`Login attempt using: ${userInput}`);
 
-  const existingUser = await User.findOne({ sfaId });
+  // Detect email vs SFA-ID
+  const isEmail = userInput.includes("@");
+  const query = isEmail ? { email: userInput } : { sfaId: userInput.toUpperCase() };
+
+  // Find the user
+  const existingUser = await User.findOne(query);
   if (!existingUser) {
-    logger.warn(`Login failed: User not found for SFA ID: ${sfaId}`);
+    logger.warn(`Login failed: No user found for: ${userInput}`);
     throw new BadRequestError("User does not exist. Please register.", 400);
   }
 
+  // Validate password
   const validPassword = await bcrypt.compare(password, existingUser.password);
   if (!validPassword) {
-    logger.warn(`Login failed: Incorrect password for SFA ID: ${sfaId}`);
-    throw new ValidationError("Email or password did not match", 401);
+    logger.warn(`Login failed: Incorrect password for: ${userInput}`);
+    throw new ValidationError("Email/SFA ID or password did not match", 401);
   }
 
+  // Validate role
   if (selectedRole && !existingUser.role.includes(selectedRole)) {
     logger.warn(
-      `Login failed: User ${sfaId} tried selecting unauthorized role: ${selectedRole}`
+      `Unauthorized role attempt by ${userInput}. Tried role: ${selectedRole}`
     );
     throw new ValidationError("User does not have the selected role", 403);
   }
 
-  // Tokens
+  // Generate tokens
   const rawRefreshToken = generateRefreshToken({ existingUser, selectedRole });
   const accessToken = generateAccessToken({ existingUser, selectedRole });
 
+  // Store hashed refresh token
   const hashedRefreshToken = await bcrypt.hash(rawRefreshToken, 10);
   existingUser.refreshToken = hashedRefreshToken;
   await existingUser.save();
 
-  logger.info(`Login successful for user: ${sfaId}, role: ${selectedRole}`);
+  logger.info(
+    `Login successful for user: ${existingUser.sfaId}, role: ${selectedRole}`
+  );
 
+  // Send cookies
   res
     .cookie("refreshToken", rawRefreshToken, {
       httpOnly: true,
@@ -81,6 +116,7 @@ const login = asyncHandler(async (req, res) => {
     },
   });
 });
+
 
 // ------------------------------------------------------------
 // REGISTER
@@ -132,6 +168,8 @@ const register = asyncHandler(async (req, res) => {
     }
   }
 
+  console.log(designation)
+
   const existingUser = await User.findOne({
     $or: [{ email }, { phone }],
   });
@@ -150,8 +188,8 @@ const register = asyncHandler(async (req, res) => {
   }
 
   const newUser = new User({
-    name: Name,
-    email,
+    name: Name.toUpperCase(),
+    email:email.toLowerCase(),
     dob: new Date(dob),
     phone,
     password: encryptedPassword,
@@ -215,7 +253,7 @@ const refresh = asyncHandler(async (req, res) => {
     res.cookie("accessToken", newAccessToken, {
       httpOnly: true,
       secure: true,
-      sameSite: "None",
+      sameSite: "none",
       maxAge: 5 * 60 * 1000,
     });
 

@@ -4,7 +4,15 @@ const registerSchema = Joi.object({
   Name: Joi.string().required(),
   email: Joi.string().email().required(),
   password: Joi.string().min(6).required(),
-  role: Joi.alternatives().try(Joi.string(), Joi.array().items(Joi.string())).required(),
+  confirmPassword: Joi.string().valid(Joi.ref('password')).required()
+  .messages({
+    "any.only": "Passwords do not match"
+  }),
+
+  role: Joi.alternatives()
+  .try(Joi.string(), Joi.array().items(Joi.string()))
+  .optional(),
+
   phone: Joi.string().pattern(/^[0-9]{10}$/).required(),
   division: Joi.string().optional(),
   zone: Joi.string().optional(),

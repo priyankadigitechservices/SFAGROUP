@@ -1,7 +1,8 @@
 import axios from "axios";
 import { toast } from "react-toastify";
+import { axiosPublic } from "./auth.api";
 
-const baseURL = import.meta.env.VITE_PRODUCTION_MODE;
+const baseURL = import.meta.env.VITE_DEVELOPMENT_MODE;
 
 const axiosInstance = axios.create({
   baseURL,
@@ -40,13 +41,13 @@ axiosInstance.interceptors.response.use(
 );
 
 export const signup = async (data) => {
-  const response = await axiosInstance.post("/auth/register", {
+  const response = await axiosPublic.post("/auth/register", {
     ...data,
   });
   return response.data;
 };
 export const login = async (data) => {
-  const response = await axiosInstance.post("/auth/login", {
+  const response = await axiosPublic.post("/auth/login", {
     ...data,
   });
   return response.data;

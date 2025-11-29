@@ -22,6 +22,11 @@ const designationSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    SubDepartmentID:{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "SubDepartment",
+      required: false,
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User", // Super Admin who created it

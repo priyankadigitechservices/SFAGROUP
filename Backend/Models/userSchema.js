@@ -4,12 +4,12 @@ const userSchema = mongoose.Schema(
   {
     name: {
       type: String,
-      required: false,
+      required: true,
     },
     email: {
       type: String,
       required: false,
-      // unique: true,
+      unique: true,
     },
     dob: {
       type: Date,
@@ -44,22 +44,25 @@ const userSchema = mongoose.Schema(
       ],
       default: ["Member"],
     },
-    division: { type: mongoose.Schema.Types.ObjectId, ref: "Division" },
-    railway_zone: { type: mongoose.Schema.Types.ObjectId, ref: "Zone" },
+    division: { type: mongoose.Schema.Types.ObjectId, ref: "Division", required: true },
+    railway_zone: { type: mongoose.Schema.Types.ObjectId, ref: "Zone", required: true },
 
-    hq: { type: mongoose.Schema.Types.ObjectId, ref: "hq" },
+    hq: { type: mongoose.Schema.Types.ObjectId, ref: "hq", required: true },
 
     // Department & SubDepartment references
     department: { type: mongoose.Schema.Types.ObjectId, ref: "Department" },
     subDepartment: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "SubDepartment",
+      required: false,
     },
 
     designation: {
-      type: String,
-      required: false,
-    },
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "designations",
+    required: false,
+  },
+
     sfaId: {
       type: String,
       unique: true,

@@ -22,6 +22,7 @@ const departmentSchema = new mongoose.Schema(
       ref: "User", // Railway Admin or Super Admin
       required: true,
     },
+    
     isActive: {
       type: Boolean,
       default: true,

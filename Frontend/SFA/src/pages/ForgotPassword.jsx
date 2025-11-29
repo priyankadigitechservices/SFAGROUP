@@ -33,7 +33,10 @@ export default function ForgotPasswordForm() {
       setSuccess(true);
 
       // redirect to reset-password page after success
-      setTimeout(() => navigate("/reset-password", { state: { email } }), 1500);
+      setTimeout(() => {
+  navigate(`/reset-password?email=${encodeURIComponent(email)}`);
+}, 1500);
+
     } catch (err) {
       setError(err.response?.data?.message || "Failed to send OTP. Try again later.");
     } finally {
@@ -42,8 +45,17 @@ export default function ForgotPasswordForm() {
   }
 
   return (
-    <div className="flex items-center justify-center bg-green-100 h-[calc(100vh-72px)]">
-      <Card className="w-full max-w-lg h-auto shadow-xl">
+    <div 
+      className="flex items-center justify-center h-[calc(100vh-72px)]"
+      style={{
+        backgroundImage:
+          "url('https://images.unsplash.com/photo-1690226610870-fef59feef9ea')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+      }}
+    >
+      <Card className="w-full max-w-lg h-auto shadow-xl bg-white/90 backdrop-blur-md">
         <CardHeader className="space-y-1">
           <div className="flex items-center justify-center mb-2">
             <div className="bg-blue-600 p-2 rounded-full">

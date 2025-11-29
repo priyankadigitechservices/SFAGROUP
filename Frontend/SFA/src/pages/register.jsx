@@ -48,6 +48,7 @@ export default function Register() {
 
   const [month, setMonth] = useState(0);
   const [year, setYear] = useState(new Date().getFullYear() - 18);
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
 
   const {
     register,
@@ -77,6 +78,7 @@ export default function Register() {
   const selectedZone = watch("zone");
   const selectedDivision = watch("division");
   const selectedDepartment = watch("department");
+  const selectedSubDepartment = watch("subDepartment");
 
   // ---------- Fetch Zones / Divisions / Headquarters from API ----------
   const fetchZones = async () => {
@@ -98,6 +100,11 @@ export default function Register() {
     return res.data;
   };
 
+  const fetchDesignationsBySubDept = async (subDeptId) => {
+    const res = await axiosInstance.get(`/auth/designations/${subDeptId}`);
+    return res.data.data || res.data; // Handle both {success, data: [...]} and direct array
+  };
+
   const fetchDepartments = async () => {
     const res = await axiosInstance.get(`/auth/departments`);
     return res.data;
@@ -113,12 +120,17 @@ export default function Register() {
     isLoading: zonesLoading,
     isError: zonesError,
   } = useQuery({ queryKey: ["zones"], queryFn: fetchZones });
+  // Fetch designations filtered by subDepartment (NEW LOGIC)
   const {
     data: designations = [],
-    isLoading: _designationLoading,
-    isError: _designationError,
-  } = useQuery({ queryKey: ["designation"], queryFn: fetchDesignations });
-
+    isLoading: designationsLoading,
+    isError: designationsError,
+  } = useQuery({
+    queryKey: ["designations", selectedSubDepartment],
+    queryFn: () => fetchDesignationsBySubDept(selectedSubDepartment),
+    enabled: !!selectedSubDepartment, // Only fetch when subDepartment is selected
+  });
+console.log(designations)
   const {
     data: departments = [],
     isLoading: departmentsLoading,
@@ -173,12 +185,27 @@ export default function Register() {
   }, [selectedDivision, setValue]);
 
   useEffect(() => {
-    // When department changes, clear subDepartment
+    // When department changes, clear subDepartment and designation
     setValue("subDepartment", "");
+    setValue("designation", "");
   }, [selectedDepartment, setValue]);
+
+  useEffect(() => {
+    // When subDepartment changes, clear designation
+    setValue("designation", "");
+  }, [selectedSubDepartment, setValue]);
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-slate-50 pt-24 pb-20 sm:pt-20 sm:pb-16 md:py-12">
-      <Card className="w-full max-w-3xl mx-auto shadow-2xl rounded-2xl overflow-hidden px-4 sm:px-6">
+    <div 
+      className="min-h-screen pt-24 pb-20 sm:pt-20 sm:pb-16 md:py-12"
+      style={{
+        backgroundImage:
+          "url('https://images.unsplash.com/photo-1690226610870-fef59feef9ea')",
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+      }}
+    >
+      <Card className="w-full max-w-3xl mx-auto shadow-2xl rounded-2xl overflow-hidden px-4 sm:px-6 bg-white/90 backdrop-blur-md">
         <CardHeader className="text-center bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-4 sm:p-6">
           <div className="flex justify-center mb-2">
             <Train className="w-10 h-10 text-white" />
@@ -219,6 +246,11 @@ export default function Register() {
                 {...register("Name", {
                   required: "Name is required",
                   maxLength: 20,
+                  onChange: (e) => {
+                    // Auto-capitalize all characters to uppercase
+                    const value = e.target.value.toUpperCase();
+                    setValue("Name", value);
+                  },
                 })}
                 placeholder="Enter your name"
                 className="w-full"
@@ -241,6 +273,11 @@ export default function Register() {
                     value: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
                     message: "Invalid email address",
                   },
+                  onChange: (e) => {
+                    // Auto-convert all characters to lowercase
+                    const value = e.target.value.toLowerCase();
+                    setValue("email", value);
+                  },
                 })}
                 placeholder="Enter your email"
                 className="w-full"
@@ -254,91 +291,132 @@ export default function Register() {
               control={control}
               name="dob"
               rules={{ required: "Date of Birth is required" }}
-              render={({ field }) => (
-                <div className="w-full mb-4">
-                  <Label htmlFor="dob" className="text-sm sm:text-base">
-                    Date of Birth
-                  </Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant={"outline"}
-                        className={cn(
-                          "w-full md:w-[240px] justify-start text-left font-normal",
-                          !field.value && "text-muted-foreground"
-                        )}
+              render={({ field }) => {
+                // Calculate age from selected date with years, months, and days
+                const calculateAge = (birthDate) => {
+                  if (!birthDate) return null;
+                  const today = new Date();
+                  const birth = new Date(birthDate);
+                  
+                  let years = today.getFullYear() - birth.getFullYear();
+                  let months = today.getMonth() - birth.getMonth();
+                  let days = today.getDate() - birth.getDate();
+                  
+                  // Adjust for negative days
+                  if (days < 0) {
+                    months--;
+                    const lastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+                    days += lastMonth.getDate();
+                  }
+                  
+                  // Adjust for negative months
+                  if (months < 0) {
+                    years--;
+                    months += 12;
+                  }
+                  
+                  return { years, months, days };
+                };
+
+                const age = calculateAge(field.value);
+
+                return (
+                  <div className="w-full mb-4">
+                    <Label htmlFor="dob" className="text-sm sm:text-base">
+                      Date of Birth
+                    </Label>
+                    <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          type="button"
+                          variant={"outline"}
+                          className={cn(
+                            "w-full md:w-[240px] justify-start text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon />
+                          {field.value ? (
+                            format(field.value, "PPP")
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        className="w-full flex h-fit flex-col gap-2 p-0 bg-white rounded-2xl z-10"
+                        align="start"
                       >
-                        <CalendarIcon />
-                        {field.value ? (
-                          format(field.value, "PPP")
-                        ) : (
-                          <span>Pick a date</span>
-                        )}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      className="w-full flex h-fit flex-col gap-2 p-0 bg-white rounded-2xl z-10"
-                      align="start"
-                    >
-                      <div className="flex gap-2 p-2 justify-center">
-                        <Select
-                          onValueChange={(value) => setMonth(Number(value))}
-                          value={month.toString()}
-                        >
-                          <SelectTrigger className="w-full block md:w-[120px]">
-                            <SelectValue placeholder="Month" />
-                          </SelectTrigger>
-                          <SelectContent className="max-h-[200px] overflow-y-auto">
-                            <SelectGroup>
-                              {MONTHS.map((m, i) => (
-                                <SelectItem key={m} value={i.toString()}>
-                                  {m}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
+                        <div className="flex gap-2 p-2 justify-center">
+                          <Select
+                            onValueChange={(value) => setMonth(Number(value))}
+                            value={month.toString()}
+                          >
+                            <SelectTrigger className="w-full block md:w-[120px]">
+                              <SelectValue placeholder="Month" />
+                            </SelectTrigger>
+                            <SelectContent className="max-h-[200px] overflow-y-auto">
+                              <SelectGroup>
+                                {MONTHS.map((m, i) => (
+                                  <SelectItem key={m} value={i.toString()}>
+                                    {m}
+                                  </SelectItem>
+                                ))}
+                              </SelectGroup>
+                            </SelectContent>
+                          </Select>
 
-                        <Select
-                          onValueChange={(value) => setYear(value)}
-                          value={year.toString()}
-                        >
-                          <SelectTrigger className="w-full block md:w-[120px]">
-                            <SelectValue placeholder="Year" />
-                          </SelectTrigger>
-                          <SelectContent className="max-h-[200px] overflow-y-auto">
-                            <SelectGroup>
-                              {yearOptions.map((y) => (
-                                <SelectItem key={y} value={y}>
-                                  {y}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
-                      </div>
+                          <Select
+                            onValueChange={(value) => setYear(value)}
+                            value={year.toString()}
+                          >
+                            <SelectTrigger className="w-full block md:w-[120px]">
+                              <SelectValue placeholder="Year" />
+                            </SelectTrigger>
+                            <SelectContent className="max-h-[200px] overflow-y-auto">
+                              <SelectGroup>
+                                {yearOptions.map((y) => (
+                                  <SelectItem key={y} value={y}>
+                                    {y}
+                                  </SelectItem>
+                                ))}
+                              </SelectGroup>
+                            </SelectContent>
+                          </Select>
+                        </div>
 
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        initialFocus
-                        components={{
-                          // Hide the navigation buttons
-                          IconLeft: () => null,
-                          IconRight: () => null,
-                          Caption: () => null,
-                        }}
-                        month={new Date(year, month)}
-                      />
-                    </PopoverContent>
-                  </Popover>
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={(date) => {
+                            field.onChange(date);
+                            setIsDatePickerOpen(false); // Close popover after selecting date
+                          }}
+                          initialFocus
+                          components={{
+                            // Hide the navigation buttons
+                            IconLeft: () => null,
+                            IconRight: () => null,
+                            Caption: () => null,
+                          }}
+                          month={new Date(year, month)}
+                        />
+                      </PopoverContent>
+                    </Popover>
 
-                  {errors.dob && (
-                    <p className="text-red-500 text-sm">{errors.dob.message}</p>
-                  )}
-                </div>
-              )}
+                    {/* Display calculated age */}
+                    {age !== null && (
+                      <p className="text-sm text-blue-600 mt-1 font-medium">
+                        Age: {age.years} {age.years === 1 ? 'year' : 'years'}, {age.months} {age.months === 1 ? 'month' : 'months'}, {age.days} {age.days === 1 ? 'day' : 'days'}
+                      </p>
+                    )}
+
+                    {errors.dob && (
+                      <p className="text-red-500 text-sm">{errors.dob.message}</p>
+                    )}
+                  </div>
+                );
+              }}
             />
 
             {/* Phone Number with +91 */}
@@ -676,20 +754,46 @@ export default function Register() {
                       field.onChange(value);
                     }}
                     value={field.value || ""}
+                    disabled={!selectedSubDepartment || designationsLoading}
                   >
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select Designation" />
+                      <SelectValue 
+                        placeholder={
+                          !selectedSubDepartment
+                            ? "Select subdepartment first"
+                            : designationsLoading
+                            ? "Loading designations..."
+                            : "Select Designation"
+                        }
+                      />
                     </SelectTrigger>
                     <SelectContent className="max-h-48">
-                      {designations.map((designation) => (
-                        <SelectItem
-                          key={designation._id}
-                          value={designation.name}
-                          className="py-1 h-8 text-sm"
-                        >
-                          {designation.name}
+                      {!selectedSubDepartment && (
+                        <SelectItem value="__select_subdepartment_first" disabled>
+                          Select a subdepartment first
                         </SelectItem>
-                      ))}
+                      )}
+                      {selectedSubDepartment && designationsLoading && (
+                        <SelectItem value="__loading_designations" disabled>
+                          Loading...
+                        </SelectItem>
+                      )}
+                      {selectedSubDepartment && !designationsLoading && designations.length === 0 && (
+                        <SelectItem value="__no_designations" disabled>
+                          No designations available
+                        </SelectItem>
+                      )}
+                      {selectedSubDepartment &&
+                        designations.map((designation) => (
+                      
+                          <SelectItem
+                            key={designation._id}
+                            value={designation._id}
+                            className="py-1 h-8 text-sm"
+                          >
+                            {designation.name}
+                          </SelectItem>
+                        ))}
                     </SelectContent>
                   </Select>
                   {errors.designation && (

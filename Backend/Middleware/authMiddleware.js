@@ -10,6 +10,7 @@ async function verifyAccessToken(req, res, next) {
   try {
     const decoded = jwt.verify(token, process.env.ACCESS_SECRET_TOKEN);
     req.user = decoded;
+    console.log("verify token",req.user)
     next();
   } catch (err) {
     return next(new ValidationError("malformed token", 401));

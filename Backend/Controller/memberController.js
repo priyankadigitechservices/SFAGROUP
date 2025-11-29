@@ -5,36 +5,81 @@ const { Form } = require("../Models/Forms");
 const FormReferenceNumberGenerator = require("../utils/FormReferenceNumberGenerator");
 require("dotenv").config();
 const { generateInvoiceNumber } = require("../utils/generateInvoice");
+
 const { Zone } = require("../Models/zoneSchema");
 const { HQ } = require("../Models/headquarterSchema");
 const { Division } = require("../Models/divisionSchema");
 const { designation } = require("../Models/designationSchema");
 const { Collection } = require("../Models/collectionSchema");
 
-const getProfile = async (req, res, next) => {
-  const user = req.user;
-  let userData = await User.findById(user.id).lean(); // .lean() used to return a plain JS object
-  if (userData) {
-    const railway_zone = await Zone.findById(userData.railway_zone).lean();
-    userData.railway_zone = railway_zone ? railway_zone.name : null;
-    const user_designation = await designation.findById(userData.designation).lean();
+const getProfile = async (req, res) => {
+  try {
+    const user = req.user;
+
+    let userData = await User.findById(user.id).lean();
+    if (!userData) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // -------------------------
+    // 🔹 Attach zone name
+    // -------------------------
+    const zone = await Zone.findById(userData.railway_zone).lean();
+    userData.railway_zone = zone ? zone.name : null;
+
+    // -------------------------
+    // 🔹 Attach designation
+    // -------------------------
+    const userDesignation = await designation
+      .findById(userData.designation)
+      .lean();
+    userData.designation = userDesignation ? userDesignation.name : null;
+
+    // -------------------------
+    // 🔹 Attach HQ name
+    // -------------------------
     const hq = await HQ.findById(userData.hq).lean();
-    userData.designation = user_designation ? user_designation.name : null;
     userData.hq = hq ? hq.name : null;
 
+    // -------------------------
+    // 🔹 Attach Division object
+    // -------------------------
     const division = await Division.findById(userData.division).lean();
     userData.division = division ? division : null;
-  }
 
-  if (userData?.refreshToken) {
+    // -------------------------
+    // Bring CMSID from ACTIVE Form only
+    // -------------------------
+    const activeForm = await Form.findOne({
+      userId: user.id,
+      isActive: true,
+    }).lean();
+
+    userData.cmsId = activeForm ? activeForm.formData.cmsId : null;
+
+    // -------------------------
+    // 🔐 Remove sensitive fields
+    // -------------------------
     delete userData.refreshToken;
     delete userData.password;
+
+    return res.json({
+      success: true,
+      data: userData,
+    });
+
+  } catch (error) {
+    console.error("Error in getProfile:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while fetching profile",
+    });
   }
-  return res.json({
-    success: "data fetched successfully",
-    data: userData,
-  });
 };
+
 
 const sfaFormSubmission = async (req, res, next) => {
   try {

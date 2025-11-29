@@ -16,6 +16,18 @@ const { designation } = require("../Models/designationSchema");
 const { department } = require("../Models/departmentSchema");
 const { subDepartment } = require("../Models/subDepartmentSchema");
 
+// Import master data controller
+const {
+  createDepartment,
+  updateDepartment,
+  createSubDepartment,
+  updateSubDepartment,
+  createDesignation,
+  updateDesignation,
+  getAllDesignations,
+  getDesignationsBySubDept,
+} = require("../Controller/dept.subDepart.designation.masterDataController");
+
 const validateRequest = require("../Middleware/validateRequest");
 const { loginSchema, registerSchema } = require("../utils/validationSchemas");
 
@@ -57,7 +69,7 @@ authRoutes.get("/auth/divisions/:zoneId", async (req, res, next) => {
     res.json(divisions);
   } catch (error) {
     next(error);
-  }
+  } 
 });
 
 // hq by division
@@ -73,7 +85,11 @@ authRoutes.get("/auth/hqs/:divisionId", async (req, res, next) => {
   }
 });
 
-// Departments
+// ===========================
+// DEPARTMENT ROUTES
+// ===========================
+
+// Get all departments
 authRoutes.get("/auth/departments", async (req, res, next) => {
   try {
     const depts = await department
@@ -85,7 +101,17 @@ authRoutes.get("/auth/departments", async (req, res, next) => {
   }
 });
 
-// SubDepartments by department
+// Create new department
+authRoutes.post("/auth/departments", createDepartment);
+
+// Update department
+authRoutes.put("/auth/departments/:id", updateDepartment);
+
+// ===========================
+// SUBDEPARTMENT ROUTES
+// ===========================
+
+// Get subdepartments by department
 authRoutes.get("/auth/subDepartments/:departmentId", async (req, res, next) => {
   try {
     const subs = await subDepartment
@@ -96,5 +122,36 @@ authRoutes.get("/auth/subDepartments/:departmentId", async (req, res, next) => {
     next(error);
   }
 });
+
+// Create new subdepartment
+authRoutes.post("/auth/subDepartments", createSubDepartment);
+
+// Update subdepartment
+authRoutes.put("/auth/subDepartments/:id", updateSubDepartment);
+
+// ===========================
+// DESIGNATION ROUTES
+// ===========================
+
+// Get all designations (for backward compatibility)
+authRoutes.get("/auth/designations", async (req, res, next) => {
+  try {
+    const designations = await designation
+      .find({ isActive: true })
+      .select("_id name code");
+    res.json(designations);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Get designations by subdepartment (filtered)
+authRoutes.get("/auth/designations/:subDeptId", getDesignationsBySubDept);
+
+// Create new designation
+authRoutes.post("/auth/designations", createDesignation);
+
+// Update/reassign designation
+authRoutes.put("/auth/designations/:id", updateDesignation);
 
 module.exports = authRoutes;

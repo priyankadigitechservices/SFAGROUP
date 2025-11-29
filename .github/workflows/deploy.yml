@@ -26,12 +26,12 @@ jobs:
             set -e
             
             echo '📁 Switching to project directory'
-            cd ${{ secrets.PROJECT_DIR }}
+            cd /var/www/SFA
             
             echo '📦 Pulling latest code...'
             git pull
             
-            echo '📁 Installing backend dependencies...'
+            echo '📁 Installing backend deps...'
             cd Backend
             npm install --production
             
@@ -43,11 +43,11 @@ jobs:
             npm install
             npm run build
             
-            echo '🔁 Cleaning existing Nginx served files...'
-            sudo rm -rf /var/www/SFA/*
+            echo '🔁 Removing old frontend build...'
+            sudo rm -rf /var/www/SFA/Frontend/SFA/dist/*
             
-            echo '📂 Copying new frontend build to Nginx directory...'
-            sudo cp -r /var/www/SFA/Frontend/SFA/dist/* /var/www/SFA/
+            echo '📂 Copying new build to Nginx directory...'
+            sudo cp -r dist/* /var/www/SFA/Frontend/SFA/dist/
             
             echo '🔄 Reloading Nginx...'
             sudo systemctl reload nginx

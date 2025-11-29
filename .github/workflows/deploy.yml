@@ -20,36 +20,37 @@ jobs:
 
       - name: Deploy to VPS
         run: |
-          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -p ${{ secrets.SSH_PORT }} "
+          ssh -o StrictHostKeyChecking=no \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} -p ${{ secrets.SSH_PORT }} "
+            
             set -e
-
+            
             echo '📁 Switching to project directory'
             cd ${{ secrets.PROJECT_DIR }}
-
+            
             echo '📦 Pulling latest code...'
             git pull
-
-            echo '📁 Installing backend deps...'
+            
+            echo '📁 Installing backend dependencies...'
             cd Backend
             npm install --production
-
+            
             echo '🚀 Restarting PM2 backend...'
             pm2 restart sfa-backend || pm2 start /var/www/SFA/Backend/server.js --name sfa-backend
-
+            
             echo '💻 Building frontend...'
             cd ../Frontend/SFA
             npm install
             npm run build
-
+            
             echo '🔁 Cleaning existing Nginx served files...'
-            sudo rm -rf /var/www/SFA/html/* || true
             sudo rm -rf /var/www/SFA/*
-
+            
             echo '📂 Copying new frontend build to Nginx directory...'
-            sudo cp -r dist/* /var/www/SFA/
-
+            sudo cp -r /var/www/SFA/Frontend/SFA/dist/* /var/www/SFA/
+            
             echo '🔄 Reloading Nginx...'
             sudo systemctl reload nginx
-
+            
             echo '🎉 Deployment Completed Successfully!'
           "

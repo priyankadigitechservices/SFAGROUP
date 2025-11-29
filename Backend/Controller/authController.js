@@ -168,7 +168,6 @@ const register = asyncHandler(async (req, res) => {
     }
   }
 
-  console.log(designation)
 
   const existingUser = await User.findOne({
     $or: [{ email }, { phone }],

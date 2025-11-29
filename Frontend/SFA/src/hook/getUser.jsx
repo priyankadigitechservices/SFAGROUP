@@ -13,9 +13,6 @@ const useUser = () => {
     cacheTime: 300000, // 5 minutes
     refetchOnMount: true,
     refetchOnWindowFocus: true,
-    // onSuccess: (data) => {
-    //   console.log("useUser dispach on Success ");
-    // },
     onError: (error) => {
       console.error("Failed to fetch user profile", error);
     },

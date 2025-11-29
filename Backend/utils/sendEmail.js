@@ -1,5 +1,5 @@
 const nodemailer = require("nodemailer");
-
+const logger = require("./logger");
 const sendEmail = async (to, subject, html) => {
   try {
     const transporter = nodemailer.createTransport({
@@ -20,10 +20,9 @@ const sendEmail = async (to, subject, html) => {
     };
 
     await transporter.sendMail(mailOptions);
-    console.log("Email sent to:", to);
 
   } catch (err) {
-    console.error("Email sending failed:", err);
+    logger.error("Email sending failed:", err);
     throw new Error("Email sending failed");
   }
 };

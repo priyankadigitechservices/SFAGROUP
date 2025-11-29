@@ -41,7 +41,6 @@ export default function DashboardLayout() {
       return response.data.data;
     },
   });
-  console.log(user);
   React.useEffect(() => {
     if (user) {
       dispatch(setUserProfile(user));

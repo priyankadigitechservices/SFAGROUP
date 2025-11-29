@@ -130,7 +130,6 @@ export default function Register() {
     queryFn: () => fetchDesignationsBySubDept(selectedSubDepartment),
     enabled: !!selectedSubDepartment, // Only fetch when subDepartment is selected
   });
-console.log(designations)
   const {
     data: departments = [],
     isLoading: departmentsLoading,

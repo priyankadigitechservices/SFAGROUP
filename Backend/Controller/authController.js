@@ -20,6 +20,7 @@ const cookieSecure =
   process.env.DEVELOPMENT_COOKIE_SECURE === "true" ||
   process.env.NODE_ENV === "production";
 const cookieSameSite = process.env.NODE_ENV === "production" ? "none" : "lax";
+const isProduction = process.env.NODE_ENV === "production";
 
 const VALID_ROLES = [
   "Master Admin",
@@ -47,74 +48,116 @@ function validateRoles(roles) {
 // LOGIN
 // ------------------------------------------------------------
 const login = asyncHandler(async (req, res) => {
-  const { sfaId, password, selectedRole } = req.body;
+  const start = Date.now(); // Track request duration
 
-  // sfaId variable is actually one shared input → could be email OR sfaId
-  const userInput = sfaId.trim().toLowerCase();
-  logger.info(`Login attempt using: ${userInput}`);
+  try {
+    const { sfaId, password, selectedRole } = req.body;
 
-  // Detect email vs SFA-ID
-  const isEmail = userInput.includes("@");
-  const query = isEmail ? { email: userInput } : { sfaId: userInput.toUpperCase() };
+    const userInput = sfaId?.trim().toLowerCase();
+    const clientIp = req.ip;
 
-  // Find the user
-  const existingUser = await User.findOne(query);
-  if (!existingUser) {
-    logger.warn(`Login failed: No user found for: ${userInput}`);
-    throw new BadRequestError("User does not exist. Please register.", 400);
-  }
-
-  // Validate password
-  const validPassword = await bcrypt.compare(password, existingUser.password);
-  if (!validPassword) {
-    logger.warn(`Login failed: Incorrect password for: ${userInput}`);
-    throw new ValidationError("Email/SFA ID or password did not match", 401);
-  }
-
-  // Validate role
-  if (selectedRole && !existingUser.role.includes(selectedRole)) {
-    logger.warn(
-      `Unauthorized role attempt by ${userInput}. Tried role: ${selectedRole}`
-    );
-    throw new ValidationError("User does not have the selected role", 403);
-  }
-
-  // Generate tokens
-  const rawRefreshToken = generateRefreshToken({ existingUser, selectedRole });
-  const accessToken = generateAccessToken({ existingUser, selectedRole });
-
-  // Store hashed refresh token
-  const hashedRefreshToken = await bcrypt.hash(rawRefreshToken, 10);
-  existingUser.refreshToken = hashedRefreshToken;
-  await existingUser.save();
-
-  logger.info(
-    `Login successful for user: ${existingUser.sfaId}, role: ${selectedRole}`
-  );
-
-  // Send cookies
-  res
-    .cookie("refreshToken", rawRefreshToken, {
-      httpOnly: true,
-      secure: cookieSecure,
-      sameSite: cookieSameSite,
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    })
-    .cookie("accessToken", accessToken, {
-      httpOnly: true,
-      secure: cookieSecure,
-      sameSite: cookieSameSite,
-      maxAge: 2 * 60 * 1000,
+    logger.info(`🟦 Login attempt received`, {
+      userInput,
+      clientIp,
+      selectedRole
     });
 
-  return res.status(200).json({
-    message: "Login successful",
-    data: {
-      allRoles: existingUser.role,
-      currentRole: selectedRole || existingUser.role[0],
-      accessToken,
-    },
-  });
+    if (!userInput || !password) {
+      logger.warn(`⚠️ Login failed: Missing credentials`, {
+        clientIp
+      });
+      throw new BadRequestError("SFA ID/Email and password are required", 400);
+    }
+
+    // Detect email vs SFA-ID
+    const isEmail = userInput.includes("@");
+    const query = isEmail ? { email: userInput } : { sfaId: userInput.toUpperCase() };
+
+    const existingUser = await User.findOne(query);
+
+    if (!existingUser) {
+      logger.warn(`❌ Login failed: User not found`, {
+        userInput,
+        clientIp
+      });
+      throw new BadRequestError("User does not exist. Please register.", 400);
+    }
+
+    const validPassword = await bcrypt.compare(password, existingUser.password);
+
+    if (!validPassword) {
+      logger.warn(`❌ Login failed: Incorrect password`, {
+        userId: existingUser._id,
+        userInput,
+        clientIp
+      });
+      throw new ValidationError("Email/SFA ID or password did not match", 401);
+    }
+
+    // Role mismatch
+    if (selectedRole && !existingUser.role.includes(selectedRole)) {
+      logger.warn(`❌ Login failed: Unauthorized role`, {
+        userId: existingUser._id,
+        attemptedRole: selectedRole,
+        validRoles: existingUser.role,
+        clientIp
+      });
+      throw new ValidationError("User does not have the selected role", 403);
+    }
+
+    // Tokens
+    const rawRefreshToken = generateRefreshToken({ existingUser, selectedRole });
+    const accessToken = generateAccessToken({ existingUser, selectedRole });
+
+    // Store hashed refresh token
+    existingUser.refreshToken = await bcrypt.hash(rawRefreshToken, 10);
+    await existingUser.save();
+
+    logger.info(`✅ Login successful`, {
+      userId: existingUser._id,
+      sfaId: existingUser.sfaId,
+      role: selectedRole || existingUser.role[0],
+      clientIp,
+      duration: `${Date.now() - start}ms`
+    });
+
+    // Send cookies
+    res
+      .cookie("refreshToken", rawRefreshToken, {
+        httpOnly: true,
+        secure: cookieSecure,
+        sameSite: cookieSameSite,
+        domain: isProduction ? ".sfa-group.in" : undefined,  // ONLY set domain in production
+        path: "/",
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      })
+      .cookie("accessToken", accessToken, {
+        httpOnly: true,
+        secure: cookieSecure,
+        sameSite: cookieSameSite,
+        domain: isProduction ? ".sfa-group.in" : undefined,  
+        path: "/",
+        maxAge: 2 * 60 * 1000,
+      });
+
+    return res.status(200).json({
+      message: "Login successful",
+      data: {
+        allRoles: existingUser.role,
+        currentRole: selectedRole || existingUser.role[0],
+        accessToken,
+      },
+    });
+
+  } catch (err) {
+    logger.error(`🔥 Login error`, {
+      message: err.message,
+      stack: err.stack,
+      clientIp: req.ip,
+      duration: `${Date.now() - start}ms`
+    });
+    throw err;
+  }
 });
 
 
@@ -251,8 +294,9 @@ const refresh = asyncHandler(async (req, res) => {
 
     res.cookie("accessToken", newAccessToken, {
       httpOnly: true,
-      secure: true,
-      sameSite: "none",
+      secure: isProduction,
+      sameSite: isProduction ? "none" : "lax",
+      domain: isProduction ? ".sfa-group.in" : undefined,  
       maxAge: 5 * 60 * 1000,
     });
 

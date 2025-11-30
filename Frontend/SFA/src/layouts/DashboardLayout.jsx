@@ -93,7 +93,15 @@ export default function DashboardLayout() {
         </div>
       </SidebarProvider>
     );
-  if (error) return <div>Error loading user info</div>;
+if (error) {
+  console.log("Error:", error)
+  return (
+    <div>
+      <div>Error loading user info</div>
+      <pre style={{color: "red"}}>{error.message}</pre>
+    </div>
+  )
+}
 
   return (
     <SidebarProvider>

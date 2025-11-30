@@ -2,6 +2,6 @@
 import axios from "axios";
 
 export const axiosPublic = axios.create({
-  baseURL: import.meta.env.VITE_PRODUCTION_MODE,
+  baseURL: import.meta.env.VITE_DEVELOPMENT_MODE,
   withCredentials: true,
 });

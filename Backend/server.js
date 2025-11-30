@@ -78,7 +78,12 @@ if (process.env.NODE_ENV === "production") {
         scriptSrc: ["'self'", "'unsafe-inline'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", "data:", "https:"],
-        connectSrc: ["'self'", "https:"],
+        connectSrc: [
+          "'self'",
+          "https://www.sfa-group.in",
+          "https://sfa-group.in"
+        ],
+
         frameAncestors: ["'self'"],
         objectSrc: ["'none'"],
       },

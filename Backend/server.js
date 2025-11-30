@@ -50,23 +50,46 @@ app.use((req, res, next) => {
 app.use(cookieParser());
 
 // ===================================================
+// CORS
+// ===================================================
+logger.info("Applying CORS rules...");
+
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://sfa-zntd.vercel.app",
+  "https://www.sfa-group.in",
+  "https://sfa-group.in"
+];
+
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      // allow mobile apps / curl / postman
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+
+    },
+    credentials: true,
+  })
+);
+
+// Preflight handler
+app.options("*", cors());
+
+// ===================================================
 // Helmet (Security Headers)
 // ===================================================
 logger.info("Applying Helmet security headers...");
 
-// ===================================================
-// CORS
-// ===================================================
-logger.info("Applying CORS rules...");
 app.use(
-  cors({
-    origin: ["http://localhost:5173", "https://sfa-zntd.vercel.app", "https://www.sfa-group.in",
-"https://sfa-group.in"
-],
-    credentials: true,
+  helmet({
+    crossOriginResourcePolicy: false, // REQUIRED for cookies across subdomains
   })
 );
-app.use(helmet());
+
 
 if (process.env.NODE_ENV === "production") {
   logger.info("Production CSP enabled.");
@@ -83,14 +106,12 @@ if (process.env.NODE_ENV === "production") {
           "https://www.sfa-group.in",
           "https://sfa-group.in"
         ],
-
         frameAncestors: ["'self'"],
         objectSrc: ["'none'"],
       },
     })
   );
 }
-
 // ===================================================
 // Body Parser
 // ===================================================

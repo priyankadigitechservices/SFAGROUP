@@ -127,7 +127,6 @@ const login = asyncHandler(async (req, res) => {
         httpOnly: true,
         secure: cookieSecure,
         sameSite: cookieSameSite,
-        domain: isProduction ? ".sfa-group.in" : undefined,  // ONLY set domain in production
         path: "/",
         maxAge: 7 * 24 * 60 * 60 * 1000,
       })
@@ -135,7 +134,6 @@ const login = asyncHandler(async (req, res) => {
         httpOnly: true,
         secure: cookieSecure,
         sameSite: cookieSameSite,
-        domain: isProduction ? ".sfa-group.in" : undefined,  
         path: "/",
         maxAge: 2 * 60 * 1000,
       });
@@ -296,7 +294,7 @@ const refresh = asyncHandler(async (req, res) => {
       httpOnly: true,
       secure: isProduction,
       sameSite: isProduction ? "none" : "lax",
-      domain: isProduction ? ".sfa-group.in" : undefined,  
+      path: "/",
       maxAge: 5 * 60 * 1000,
     });
 

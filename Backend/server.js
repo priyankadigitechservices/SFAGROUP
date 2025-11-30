@@ -50,46 +50,23 @@ app.use((req, res, next) => {
 app.use(cookieParser());
 
 // ===================================================
-// CORS
-// ===================================================
-logger.info("Applying CORS rules...");
-
-const allowedOrigins = [
-  "http://localhost:5173",
-  "https://sfa-zntd.vercel.app",
-  "https://www.sfa-group.in",
-  "https://sfa-group.in"
-];
-
-app.use(
-  cors({
-    origin: function (origin, callback) {
-      // allow mobile apps / curl / postman
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(null, false);
-
-    },
-    credentials: true,
-  })
-);
-
-// Preflight handler
-app.options("*", cors());
-
-// ===================================================
 // Helmet (Security Headers)
 // ===================================================
 logger.info("Applying Helmet security headers...");
 
+// ===================================================
+// CORS
+// ===================================================
+logger.info("Applying CORS rules...");
 app.use(
-  helmet({
-    crossOriginResourcePolicy: false, // REQUIRED for cookies across subdomains
+  cors({
+    origin: ["http://localhost:5173", "https://sfa-zntd.vercel.app", "https://www.sfa-group.in",
+"https://sfa-group.in"
+],
+    credentials: true,
   })
 );
-
+app.use(helmet());
 
 if (process.env.NODE_ENV === "production") {
   logger.info("Production CSP enabled.");
@@ -101,17 +78,14 @@ if (process.env.NODE_ENV === "production") {
         scriptSrc: ["'self'", "'unsafe-inline'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", "data:", "https:"],
-        connectSrc: [
-          "'self'",
-          "https://www.sfa-group.in",
-          "https://sfa-group.in"
-        ],
+        connectSrc: ["'self'", "https:"],
         frameAncestors: ["'self'"],
         objectSrc: ["'none'"],
       },
     })
   );
 }
+
 // ===================================================
 // Body Parser
 // ===================================================

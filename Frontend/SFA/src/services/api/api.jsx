@@ -2,7 +2,9 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { axiosPublic } from "./auth.api";
 
-const baseURL = import.meta.env.VITE_PRODCUTON_MODE;
+const baseURL = import.meta.env.PROD 
+  ? import.meta.env.VITE_PRODUCTION_MODE 
+  : import.meta.env.VITE_DEVELOPMENT_MODE;
 
 const axiosInstance = axios.create({
   baseURL,

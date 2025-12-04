@@ -68,13 +68,15 @@ import ResetPasswordForm from "./pages/ResetPasswordForm";
 import ManageCollection from "./pages/AdminPages/DivisionAdmin/ManageCollection/ManageCollection";
 import ManageDesignations from "./pages/AdminPages/MasterAdmin/MasterDesignations";
 import ManageZonesDivisionsHQs from "./pages/AdminPages/MasterAdmin/ManageZonesDivisions&Hqs";
+import LandingPage from "./pages/LandingPage";
 
 export default function App() {
   return (
     <Routes>
       {/* Public */}
       <Route path="/" element={<PublicLayout />}>
-        <Route index element={<Login />} />
+        <Route index element={<LandingPage />} />
+        <Route path="login" element={<Login />} />
         <Route path="register" element={<Register />} />
         <Route path="about" element={<About />} />
         <Route path="forgot-password" element={<ForgotPasswordForm />} />

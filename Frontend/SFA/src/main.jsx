@@ -8,6 +8,7 @@ import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
 import { PersistGate } from "redux-persist/integration/react"; // import PersistGate
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { LanguageProvider } from "./contexts/LanguageContext";
 
 const queryClient = new QueryClient();
 
@@ -17,8 +18,10 @@ createRoot(document.getElementById("root")).render(
       <Provider store={store}>
         {/* Wait for redux-persist to load before rendering the app */}
         <PersistGate loading={null} persistor={persistor}>
-          <App />
-          <ToastContainer />
+          <LanguageProvider>
+            <App />
+            <ToastContainer />
+          </LanguageProvider>
         </PersistGate>
       </Provider>
     </BrowserRouter>

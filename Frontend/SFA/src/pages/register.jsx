@@ -803,7 +803,7 @@ export default function Register() {
                 </div>
               )}
             />
-            {/* Terms acceptance checkbox - required to enable registration */}
+            {/* Terms acceptance checkbox - read-only, can only be checked via modal */}
             <div className="flex items-center col-span-1 md:col-span-2 gap-2 mt-2">
               <input
                 id="acceptTnC"
@@ -812,7 +812,9 @@ export default function Register() {
                   validate: (v) =>
                     v === true || "You must accept the Terms & Conditions",
                 })}
-                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-not-allowed"
+                readOnly
+                disabled
               />
               <label
                 htmlFor="acceptTnC"
@@ -820,7 +822,14 @@ export default function Register() {
               >
                 I have read and accept the{" "}
                 <span className="font-medium">SFA Terms & Conditions</span>.
-                <TnC inline />
+                <TnC 
+                  inline 
+                  onAccept={(accepted) => {
+                    if (accepted) {
+                      setValue("hasAcceptedTnC", true);
+                    }
+                  }}
+                />
               </label>
             </div>
             {errors.hasAcceptedTnC && (

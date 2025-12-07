@@ -181,8 +181,8 @@ export default function FormDetails() {
               <InfoCard
                 icon={<Landmark className="h-5 w-5 text-blue-600" />}
                 label="Railway Zone"
-                value={user?.railway_zone || "Not Assigned"}
-                subValue={user?.railway_zone}
+                value={user?.railway_zone?.name || "Not Assigned"}
+                subValue={user?.railway_zone?.code}
               />
               <InfoCard
                 icon={<Building2 className="h-5 w-5 text-green-600" />}
@@ -193,8 +193,8 @@ export default function FormDetails() {
               <InfoCard
                 icon={<MapPin className="h-5 w-5 text-purple-600" />}
                 label="Headquarters"
-                value={user?.hq || "Not Assigned"}
-                subValue={user?.hq}
+                value={user?.hq?.name || "Not Assigned"}
+                subValue={user?.hq?.code}
               />
             </div>
           </CardContent>

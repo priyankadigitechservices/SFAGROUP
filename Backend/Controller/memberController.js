@@ -5,12 +5,15 @@ const { Form } = require("../Models/Forms");
 const FormReferenceNumberGenerator = require("../utils/FormReferenceNumberGenerator");
 require("dotenv").config();
 const { generateInvoiceNumber } = require("../utils/generateInvoice");
-
+const { department } = require("../Models/departmentSchema");
+const { subDepartment } = require("../Models/subDepartmentSchema");
 const { Zone } = require("../Models/zoneSchema");
 const { HQ } = require("../Models/headquarterSchema");
 const { Division } = require("../Models/divisionSchema");
 const { designation } = require("../Models/designationSchema");
 const { Collection } = require("../Models/collectionSchema");
+const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
+
 
 const allowedWorkingStatus = ["working","railway sick","private sick","absent"]
 
@@ -18,7 +21,16 @@ const getProfile = async (req, res) => {
   try {
     const user = req.user;
 
-    let userData = await User.findById(user.id).lean();
+    // Fetch user
+    let userData = await User.findById(user.id)
+      .populate("division", "name code zone hq")   // full division object
+      .populate("railway_zone", "name code")       // zone name
+      .populate("hq", "name code")                 // HQ name
+      .populate("designation", "name code") 
+      .populate("department", "name code")       // designation name
+      .populate("subDepartment", "name code")       // designation name
+      .lean();
+
     if (!userData) {
       return res.status(404).json({
         success: false,
@@ -26,52 +38,27 @@ const getProfile = async (req, res) => {
       });
     }
 
-    // -------------------------
-    // 🔹 Attach zone name
-    // -------------------------
-    const zone = await Zone.findById(userData.railway_zone).lean();
-    userData.railway_zone = zone ? zone.name : null;
+    // -------------------------------------
+    // 🔹 Bring SFA Membership snapshot
+    // -------------------------------------
+    let membershipDetails = null;
 
-    // -------------------------
-    // 🔹 Attach designation
-    // -------------------------
-    const userDesignation = await designation
-      .findById(userData.designation)
-      .lean();
-    userData.designation = userDesignation ? userDesignation.name : null;
+    if (userData.membershipRecordId) {
+      membershipDetails = await SfaMembershipDetails.findById(
+        userData.membershipRecordId
+      ).lean();
+    }
 
-    // -------------------------
-    // 🔹 Attach HQ name
-    // -------------------------
-    const hq = await HQ.findById(userData.hq).lean();
-    userData.hq = hq ? hq.name : null;
-
-    // -------------------------
-    // 🔹 Attach Division object
-    // -------------------------
-    const division = await Division.findById(userData.division).lean();
-    userData.division = division ? division : null;
-
-    // -------------------------
-    // Bring CMSID from ACTIVE Form only
-    // -------------------------
-    const activeForm = await Form.findOne({
-      userId: user.id,
-      isActive: true,
-    }).lean();
-
-    userData.cmsId = activeForm ? activeForm.formData.cmsId : null;
-    userData.joiningDate = activeForm? activeForm.joiningDate : null;
-
-    // -------------------------
-    // 🔐 Remove sensitive fields
-    // -------------------------
+    // Remove sensitive fields
     delete userData.refreshToken;
     delete userData.password;
 
     return res.json({
       success: true,
-      data: userData,
+      data: {
+        ...userData,
+        membership: membershipDetails,  // attach full membership document
+      },
     });
 
   } catch (error) {
@@ -82,6 +69,7 @@ const getProfile = async (req, res) => {
     });
   }
 };
+
 
 
 const sfaFormSubmission = async (req, res, next) => {
@@ -412,6 +400,140 @@ const getMembersWithCollectionInitiated = async (req, res) => {
   }
 };
 
+
+
+// PUT /update-profile-photo
+const updateProfilePhoto = async (req, res) => {
+  try {
+    console.log(req.file);
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "No profile photo uploaded",
+      });
+    }
+
+    // Upload to Cloudinary using your existing helper
+    const result = await uploadToCloudinary(req.file.buffer);
+    console.log(result);
+    // Update the user's avatar with the Cloudinary URL
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user.id,
+      { avatar: result.secure_url },
+      { new: true }
+    ).select("-password");
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile photo updated successfully",
+      user: updatedUser,
+    });
+
+  } catch (error) {
+    console.error("Error updating profile photo:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while updating profile photo",
+    });
+  }
+};
+
+
+const getTransferPageDetails = async(req,res) => {
+  try {
+    const designation = await Designation.find()
+  } catch (error) {
+    
+  }
+};
+
+// Zones
+const getZones =  async (req, res, next) => {
+  try {
+    const zones = await Zone.find({ isActive: true }).select("_id name code");
+    res.json({ success: true, zones });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+// Divisions by zone
+const getDivisionsByZone = async (req, res, next) => {
+  try {
+    const divisions = await Division.find({
+      zone: req.params.zoneId,
+      isActive: true,
+    }).select("_id name code");
+    res.json({ success: true, divisions });
+  } catch (error) {
+    next(error);
+  } 
+}
+
+// hq by division
+const getHQsByDivision = async (req, res, next) => {
+  try {
+    const hqs = await HQ.find({
+      division: req.params.divisionId,
+      isActive: true,
+    }).select("_id name code");
+    res.json({ success: true, hqs });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ===========================
+// DEPARTMENT ROUTES
+// ===========================
+
+
+// Get all departments
+const getDepartments = async (req, res, next) => {
+  try {
+    const departments = await department
+      .find({ isActive: true })
+      .select("_id name code");
+    res.json({ success: true, departments });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ===========================
+// SUBDEPARTMENT ROUTES
+// ===========================
+
+// Get subdepartments by department
+const getSubDepartmentsByDept = async (req, res, next) => {
+  try {
+    const subDepartments = await subDepartment
+      .find({ departmentID: req.params.departmentId, isActive: true })
+      .select("_id name code departmentID");
+    res.json({ success: true, subDepartments });
+  } catch (error) {
+    next(error);
+  }
+}
+
+
+// ===========================
+// DESIGNATION ROUTES
+// ===========================
+
+// Get designations by subdepartment (filtered)
+const getDesignationsBySubDept = async (req, res, next) => {
+  try {
+    const designations = await designation
+      .find({ SubDepartmentID: req.params.subDepartmentId, isActive: true })
+      .select("_id name code SubDepartmentID");
+    res.json({ success: true, designations });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   getProfile,
   sfaFormSubmission,
@@ -423,4 +545,11 @@ module.exports = {
   withdrawApplication,
   isSFAMember,
   getMembersWithCollectionInitiated,
+  updateProfilePhoto,
+  getZones,
+  getDivisionsByZone,
+  getHQsByDivision,
+  getDepartments,
+  getSubDepartmentsByDept,
+  getDesignationsBySubDept,
 };

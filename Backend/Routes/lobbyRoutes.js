@@ -12,10 +12,13 @@ const {
   getAllUnassignedMembersWithCollectionCoordinator,
   unassignMemberFromCollectionCoordinator,
   getAllCoordinatorAssignments,
+  updateMemberActiveStatus,
+  updateProfilePhoto,
 } = require("../Controller/lobbyAdminController");
 
 const { verifyAccessToken } = require("../Middleware/authMiddleware");
 const { verifyLobbyAdmin } = require("../Middleware/verifyLobbyAdmin");
+const { upload } = require("../Middleware/upload");
 
 const lobbyRoutes = Router();
 
@@ -47,6 +50,14 @@ lobbyRoutes.get(
   verifyAccessToken,
   verifyLobbyAdmin,        // 🔥 FIXED: previously missing
   getAllMembers
+);
+
+// Update member active status
+lobbyRoutes.put(
+  "/update-member-active-status",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  updateMemberActiveStatus
 );
 
 // get status counts
@@ -113,4 +124,5 @@ lobbyRoutes.get(
   getAllCoordinatorAssignments
 );
 
+lobbyRoutes.put("/update-profile-photo", verifyAccessToken, verifyLobbyAdmin, upload.single('profilePhoto'), updateProfilePhoto);
 module.exports = lobbyRoutes;

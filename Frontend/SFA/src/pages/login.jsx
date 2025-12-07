@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Link } from "react-router-dom";
+import DeveloperFooter from "../components/DeveloperFooter";
 import {
   Card,
   CardContent,
@@ -169,6 +170,9 @@ export default function LoginForm() {
           </Card>
         </div>
       </div>
+      
+      {/* Developer Footer */}
+      <DeveloperFooter />
     </div>
   );
 }

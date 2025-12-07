@@ -26,8 +26,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
 import { useSelector, useDispatch } from "react-redux";
-import { useQuery } from "@tanstack/react-query";
-import axiosInstance from "@/services/api/api";
 import React from "react";
 import { setApplications } from "@/redux/slice/applicationSlice";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,37 +42,76 @@ import { toast } from "react-toastify";
 import { Label } from "@/components/ui/label";
 import { useQueryClient } from "@tanstack/react-query";
 import useUser from "@/hook/getUser";
+import axiosInstance from "@/services/api/api";
+
 
 export function ProfileContent() {
   const queryClient = useQueryClient();
   const { data: user, isFetching } = useUser();
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const {
-    data: sfaDetails,
-    isLoading,
-    isError,
-    error,
-  } = useQuery({
-    queryKey: ["sfaMemberDetails", user?._id],
-    queryFn: async () => {
-      const response = await axiosInstance.get("/sfa-member-details");
-      return response.data?.SFADetails || null;
-    },
-    enabled: !!user,
-  });
+  
+  // Get membership details from user object
+  const membership = user?.membership;
+  
   const [openEdit, setOpenEdit] = React.useState(false);
   const [newEmail, setNewEmail] = React.useState(user?.email || "");
   const [otp, setOtp] = React.useState("");
   const [emailVerified, setEmailVerified] = React.useState(false);
   const [newPhone, setNewPhone] = React.useState(user?.phone || "");
   const [loading, setLoading] = React.useState(false);
-
+  const [uploadingPhoto, setUploadingPhoto] = React.useState(false);
+  const fileInputRef = React.useRef(null);
+console.log(user)
   React.useEffect(() => {
-    if (sfaDetails) {
-      dispatch(setApplications(sfaDetails));
+    if (membership) {
+      dispatch(setApplications(membership));
     }
-  }, [sfaDetails, dispatch]);
+  }, [membership, dispatch]);
+
+  const handleProfilePhotoClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image size should not exceed 5MB');
+      return;
+    }
+
+    try {
+      setUploadingPhoto(true);
+      const formData = new FormData();
+      formData.append('profilePhoto', file);
+      console.log(formData)
+      const response = await axiosInstance.put('/update-profile-photo', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      toast.success('Profile photo updated successfully!');
+      await queryClient.invalidateQueries({ queryKey: ['user'] });
+    } catch (error) {
+      console.error('Error uploading photo:', error);
+      toast.error(error.response?.data?.message || 'Failed to upload profile photo');
+    } finally {
+      setUploadingPhoto(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
 
   const formatDate = (dateString) => {
     if (!dateString) return "N/A";
@@ -156,8 +193,9 @@ export function ProfileContent() {
     return configs[status] || configs.pending;
   };
 
+
   // Loader (Skeleton)
-  if (isLoading || isFetching) {
+  if (isFetching) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8">
         <div className="max-w-7xl mx-auto space-y-6">
@@ -178,26 +216,7 @@ export function ProfileContent() {
     );
   }
 
-  if (isError) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8">
-        <div className="max-w-7xl mx-auto">
-          <Card className="border-red-200">
-            <CardContent className="p-8 text-center">
-              <XCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
-              <p className="text-red-600 text-lg font-medium">
-                {error?.response?.status === 401
-                  ? "Unauthorized. Please login again."
-                  : "Error fetching data. Please try again later."}
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  if (!sfaDetails) {
+  if (!membership) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8">
         <div className="max-w-7xl mx-auto">
@@ -217,8 +236,9 @@ export function ProfileContent() {
     );
   }
 
-  const statusConfig = getStatusConfig(sfaDetails.formStatus);
+  const statusConfig = getStatusConfig(user.membershipStatus);
   const StatusIcon = statusConfig.icon;
+
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8">
@@ -227,21 +247,51 @@ export function ProfileContent() {
         <Card className="shadow-xl border-t-4 border-t-blue-600 animate-in fade-in duration-500">
           <CardContent className="p-6 md:p-8">
             <div className="flex flex-col lg:flex-row items-start lg:items-center gap-6">
-              <Avatar className="h-28 w-28 ring-4 ring-blue-100">
-                <AvatarImage src={user?.avatar || ""} alt={user?.name} />
-                <AvatarFallback className="text-3xl font-bold bg-gradient-to-br from-blue-500 to-indigo-600 text-white">
-                  {user?.name?.[0]}
-                </AvatarFallback>
-              </Avatar>
+              {/* Avatar with Edit Button */}
+              <div className="relative group">
+                <Avatar className="h-28 w-28 ring-4 ring-blue-100">
+                  <AvatarImage src={user?.avatar || ""} alt={user?.name} />
+                  <AvatarFallback className="text-3xl font-bold bg-gradient-to-br from-blue-500 to-indigo-600 text-white">
+                    {user?.name?.[0]}
+                  </AvatarFallback>
+                </Avatar>
+                
+                {/* Edit Button Overlay */}
+                <button
+                  onClick={handleProfilePhotoClick}
+                  disabled={uploadingPhoto}
+                  className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 cursor-pointer disabled:cursor-not-allowed"
+                  title="Change profile photo"
+                >
+                  {uploadingPhoto ? (
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
+                  ) : (
+                    <ImageIcon className="h-8 w-8 text-white" />
+                  )}
+                </button>
+                
+                {/* Hidden File Input */}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+              </div>
 
               <div className="flex-1 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex flex-col gap-3">
                   <h2 className="text-3xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
                     {user?.name}
                   </h2>
-                  <Badge variant="secondary" className="w-fit text-sm px-3 py-1">
-                    {user?.role.join(", ")}
-                  </Badge>
+                  <div className="flex flex-wrap gap-2">
+                    {user?.role.map((role, index) => (
+                      <Badge key={index} variant="secondary" className="text-sm px-3 py-1">
+                        {role}
+                      </Badge>
+                    ))}
+                  </div>
                 </div>
                 <div className="space-y-2">
                   <p className="text-gray-600 flex items-center gap-2">
@@ -292,10 +342,10 @@ export function ProfileContent() {
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6 space-y-3">
-              <InfoRow label="Designation" value={user?.designation} />
+              <InfoRow label="Designation" value={user?.designation?.name} />
               <InfoRow label="Division" value={user?.division?.name} />
-              <InfoRow label="Zone" value={user?.railway_zone} />
-              <InfoRow label="HQ" value={user?.hq} />
+              <InfoRow label="Zone" value={user?.railway_zone?.name} />
+              <InfoRow label="HQ" value={user?.hq?.name} />
             </CardContent>
           </Card>
 
@@ -307,8 +357,17 @@ export function ProfileContent() {
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6 space-y-3">
-              <InfoRow label="Role" value={user?.role.join(", ")} />
-              <InfoRow label="Member Since" value={formatDate(user?.createdAt)} />
+              <div className="py-2 border-b border-gray-100">
+                <span className="text-sm font-medium text-gray-600 block mb-2">Role:</span>
+                <div className="flex flex-wrap gap-2">
+                  {user?.role?.map((role, index) => (
+                    <Badge key={index} variant="secondary" className="text-sm px-3 py-1">
+                      {role}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+              <InfoRow label="Member Since" value={formatDate(user?.membership?.joiningDate)} />
               <InfoRow label="Last Updated" value={formatDate(user?.updatedAt)} />
             </CardContent>
           </Card>
@@ -326,10 +385,10 @@ export function ProfileContent() {
                 </p>
               </div>
             </div>
-            {sfaDetails && (
+            {membership && (
               <Button
                 variant="secondary"
-                onClick={() => navigate("/member/sfa/form", { state: { sfaDetails } })}
+                onClick={() => navigate("/member/sfa/form", { state: { sfaDetails: membership } })}
                 className="gap-2"
               >
                 <Edit className="h-4 w-4" />
@@ -352,9 +411,9 @@ export function ProfileContent() {
                 <CardTitle className="text-lg">SFA Personal Details</CardTitle>
               </CardHeader>
               <CardContent className="pt-6 space-y-3">
-                <InfoRow label="Father's Name" value={sfaDetails.formData?.fatherName} />
-                <InfoRow label="Blood Group" value={sfaDetails.formData?.bloodGroup} />
-                <InfoRow label="Working Status" value={sfaDetails.workingStatus} badge />
+                <InfoRow label="Father's Name" value={membership.formData?.fatherName} />
+                <InfoRow label="Blood Group" value={membership.formData?.bloodGroup} />
+                <InfoRow label="Working Status" value={membership.workingStatus} badge />
               </CardContent>
             </Card>
 
@@ -363,10 +422,10 @@ export function ProfileContent() {
                 <CardTitle className="text-lg">Official IDs</CardTitle>
               </CardHeader>
               <CardContent className="pt-6 space-y-3">
-                <InfoRow label="PF Number" value={sfaDetails.formData?.pfNumber} />
+                <InfoRow label="PF Number" value={membership.formData?.pfNumber} />
                 <InfoRow label="SFA ID" value={user?.sfaId ?? "Not Generated"} />
-                <InfoRow label="HRMS ID" value={sfaDetails.formData?.hrmsId} />
-                <InfoRow label="CMS ID" value={sfaDetails.formData?.cmsId} />
+                <InfoRow label="HRMS ID" value={membership.formData?.hrmsId} />
+                <InfoRow label="CMS ID" value={membership.formData?.cmsId} />
               </CardContent>
             </Card>
 
@@ -380,18 +439,18 @@ export function ProfileContent() {
               <CardContent className="pt-6 space-y-3">
                 <DocumentLink
                   label="Passport Photo"
-                  url={sfaDetails.formData?.passportPhoto}
-                  isAvailable={sfaDetails.formData?.passportPhoto !== "no-pic-available"}
+                  url={membership.formData?.passportPhoto}
+                  isAvailable={membership.formData?.passportPhoto !== "no-pic-available"}
                 />
                 <DocumentLink
                   label="HRMS Screenshot"
-                  url={sfaDetails.formData?.hrmsScreenshot}
-                  isAvailable={sfaDetails.formData?.hrmsScreenshot !== "no-hrms-screenshot"}
+                  url={membership.formData?.hrmsScreenshot}
+                  isAvailable={membership.formData?.hrmsScreenshot !== "no-hrms-screenshot"}
                 />
                 <DocumentLink
                   label="ChalakDal Screenshot"
-                  url={sfaDetails.formData?.chalakDalScreenshot}
-                  isAvailable={sfaDetails.formData?.chalakDalScreenshot !== "no-chalakdal-screenshot"}
+                  url={membership.formData?.chalakDalScreenshot}
+                  isAvailable={membership.formData?.chalakDalScreenshot !== "no-chalakdal-screenshot"}
                 />
               </CardContent>
             </Card>
@@ -402,13 +461,13 @@ export function ProfileContent() {
             <CardHeader className="bg-gradient-to-r from-teal-50 to-cyan-50">
               <CardTitle className="flex items-center gap-2 text-xl">
                 <Users className="h-6 w-6 text-teal-600" />
-                Nominees ({sfaDetails.formData?.nominees.length})
+                Nominees ({membership.formData?.nominees.length})
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-6">
-              {sfaDetails.formData?.nominees.length > 0 ? (
+              {membership.formData?.nominees.length > 0 ? (
                 <div className="grid gap-4 md:grid-cols-2">
-                  {sfaDetails.formData.nominees.map((nominee, index) => (
+                  {membership.formData.nominees.map((nominee, index) => (
                     <div
                       key={index}
                       className="border-2 border-gray-200 p-5 rounded-lg bg-gradient-to-br from-white to-gray-50 hover:border-teal-300 hover:shadow-md transition-all duration-300"

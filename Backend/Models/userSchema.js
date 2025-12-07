@@ -80,10 +80,28 @@ const userSchema = mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    membershipStatus: {
+      type: String,
+      enum: ["none", "pending", "approved", "rejected", "withdrawn"],
+      default: "none",
+    },
+
+    activeFormId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "forms",
+      default: null,
+    },
+
+    membershipRecordId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "SfaMembershipDetails",
+      default: null,
+    },
   },
   {
     timestamps: true,
   }
+
 );
 
 module.exports.User = mongoose.model("User", userSchema);

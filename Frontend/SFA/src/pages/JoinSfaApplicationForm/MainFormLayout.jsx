@@ -15,12 +15,17 @@ import { useLocation } from "react-router-dom";
 function MainFormLayout() {
   const [currentStep, setCurrentStep] = useState(1);
   const { uploadMutation } = useSfaFormUpload();
+  
+  // Get user data to check for existing SFA ID
+  const user = useSelector((state) => state.user.data);
+  console.log(user)
+  const hasExistingSfaId = Boolean(user?.sfaId);
 
   const renderStepIndicator = () => {
     return (
       <div className="">
         <div className="font-bold text-center p-2 tracking-wider text-xl text-pink-600">
-          SFA ID GENERATION FORM (mandatory)
+          {hasExistingSfaId ? "SFA Data Amendment Request" : "SFA ID GENERATION FORM (mandatory)"}
         </div>
         <div className="flex items-center justify-center mb-6">
           <div className="flex items-center">
@@ -105,8 +110,19 @@ function MainFormLayout() {
   // If navigated here in edit mode, prefill the form with existing data
   useEffect(() => {
     const sfa = location.state?.sfaDetails;
+    console.log(sfa)
     if (sfa) {
       const fd = sfa.formData || {};
+      
+      // Format workingStatus to match select options (capitalize each word)
+      let formattedStatus = "";
+      if (sfa.workingStatus) {
+        formattedStatus = sfa.workingStatus
+          .split(' ')
+          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+          .join(' ');
+      }
+      
       methods.reset({
         fatherName: fd.fatherName || "",
         pfNumber: fd.pfNumber || "",
@@ -116,7 +132,7 @@ function MainFormLayout() {
         whatsappNumber: fd.whatsappNumber || "",
         designation: fd.designation || "",
         bloodGroup: fd.bloodGroup || "",
-        currentStatus: fd.currentStatus || "",
+        currentStatus: formattedStatus || fd.currentStatus || "",
         nominees: Array.isArray(fd.nominees)
           ? fd.nominees.map((n) => ({
               name: n.name || "",
@@ -125,9 +141,28 @@ function MainFormLayout() {
             }))
           : [],
       });
+    } else if (hasExistingSfaId) {
+      // If user has existing SFA ID, fetch their SFA details to get workingStatus
+      const fetchSfaDetails = async () => {
+        try {
+          const response = await axiosInstance.get("/sfa-member-details");
+          const sfaDetails = response.data?.SFADetails;
+          if (sfaDetails?.workingStatus) {
+            // Capitalize first letter to match the select options format
+            const formattedStatus = sfaDetails.workingStatus
+              .split(' ')
+              .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+              .join(' ');
+            methods.setValue("currentStatus", formattedStatus);
+          }
+        } catch (error) {
+          console.error("Failed to fetch SFA details:", error);
+        }
+      };
+      fetchSfaDetails();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.state]);
+  }, [location.state, hasExistingSfaId]);
 
   const onSubmit = async (data) => {
     const formData = new FormData();
@@ -190,7 +225,7 @@ function MainFormLayout() {
 
         <FormProvider {...methods} onSubmit={() => {}}>
           <form onSubmit={methods.handleSubmit(onSubmit)}>
-            {currentStep === 1 && <FormStep1 />}
+            {currentStep === 1 && <FormStep1 hasExistingSfaId={hasExistingSfaId} />}
             {currentStep === 2 && <FormStep2 />}
             {currentStep === 3 && <FormStep3 />}
             {currentStep === 4 && <FinalFormReview />}

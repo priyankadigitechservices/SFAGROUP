@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
+import DeveloperFooter from '../components/DeveloperFooter';
 import { 
   Users, 
   Target, 
@@ -360,6 +361,9 @@ const AboutPage = () => {
           </button>
         </div>
       </section>
+      
+      {/* Developer Footer */}
+      <DeveloperFooter />
     </div>
   );
 };

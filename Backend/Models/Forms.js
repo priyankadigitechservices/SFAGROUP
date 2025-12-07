@@ -16,9 +16,6 @@ const sfaSchema = mongoose.Schema(
       ref: "User",
       required: true,
     },
-
-    email: { type: String, default: null },
-
     isActive: { type: Boolean, default: true },
 
     isVerified: { type: Boolean, default: false },
@@ -96,9 +93,9 @@ const sfaSchema = mongoose.Schema(
 
     formData: {
       fatherName: { type: String, default: "Not defined" },
-      pfNumber: { type: String, default: "Not defined" },
-      hrmsId: { type: String, default: "Not defined" },
-      cmsId: { type: String, default: "Not defined" },
+      pfNumber: { type: String, default: "Not defined",unique:true },
+      hrmsId: { type: String, default: "Not defined",unique:true },
+      cmsId: { type: String, default: "Not defined",unique:true },
       bloodGroup: { type: String, default: "Not defined" },
       whatsappNumber:{type: String, default: "Not defined" },
       passportPhoto: { type: String, default: "no-pic-available" },

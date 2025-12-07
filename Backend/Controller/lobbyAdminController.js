@@ -1,8 +1,10 @@
 const { User } = require("../Models/userSchema");
 const { Form } = require("../Models/Forms");
 const { MemberAssignment } = require("../Models/memberSchema");
+const {SfaMembershipDetails} = require("../Models/membershipDetailsSchema")
 
 const mongoose = require("mongoose");
+const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 const getLobbyAdminApplications = async (req, res) => {
   try {
     const { hq } = req.user;
@@ -234,11 +236,12 @@ const updateLobbyApprovalStatus = async (req, res) => {
 
 const getAllMembers = async (req, res) => {
   try {
-    const lobby = req.user.lobby;
+    const hq = req.user.hq;
     const members = await User.find(
-      { lobby },
+      { hq },
       { password: 0, refreshToken: 0, __v: 0 }
     ); // Exclude sensitive fields
+    console.log(members.length)
     res.status(200).json({
       success: true,
       members,
@@ -254,8 +257,12 @@ const getAllMembers = async (req, res) => {
 
 const getApplicationStatusCounts = async (req, res) => {
   try {
-    const lobby = req.user.lobby;
+    const hqId = req.user.hq; // HQ ID from logged-in user
 
+    // ---------- 1️⃣ Count all members in this HQ ----------
+    const totalMembers = await User.countDocuments({ hq: hqId });
+
+    // ---------- 2️⃣ Count forms based on formStatus for users in this HQ ----------
     const statusCounts = await Form.aggregate([
       {
         $lookup: {
@@ -266,7 +273,11 @@ const getApplicationStatusCounts = async (req, res) => {
         },
       },
       { $unwind: "$user" },
-      { $match: { "user.lobby": lobby } },
+      {
+        $match: {
+          "user.hq": hqId,
+        },
+      },
       {
         $group: {
           _id: "$formStatus",
@@ -275,20 +286,24 @@ const getApplicationStatusCounts = async (req, res) => {
       },
     ]);
 
+    // Default response structure
     const counts = {
       approved: 0,
       pending: 0,
       rejected: 0,
+      totalMembers,
     };
 
-    statusCounts.forEach((status) => {
-      counts[status._id] = status.count;
+    // Fill counts dynamically
+    statusCounts.forEach((item) => {
+      counts[item._id] = item.count;
     });
 
     return res.status(200).json({
       success: true,
       data: counts,
     });
+
   } catch (error) {
     console.error("Error fetching application status counts:", error);
     return res.status(500).json({
@@ -762,6 +777,81 @@ const getAllCoordinatorAssignments = async (req, res) => {
   }
 };
 
+const updateMemberActiveStatus = async (req, res) => {
+  try {
+    const { memberId, isActive } = req.body;
+
+    if (!memberId || typeof isActive !== "boolean") {
+      return res.status(400).json({
+        success: false,
+        message: "memberId and a boolean isActive status are required.",
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      memberId,
+      { isActive: isActive },
+      { new: true, runValidators: true }
+    ).select("-password -refreshToken");
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Member not found.",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Member status updated to ${isActive ? "active" : "inactive"}.`,
+      user,
+    });
+  } catch (error) {
+    console.error("Error updating member active status:", error);
+    res.status(500).json({
+      success: false,
+      message: "Server error while updating member status.",
+    });
+  }
+};
+
+
+// PUT /update-profile-photo
+const updateProfilePhoto = async (req, res) => {
+  try {
+    console.log(req.file);
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "No profile photo uploaded",
+      });
+    }
+
+    // Upload to Cloudinary using your existing helper
+    const result = await uploadToCloudinary(req.file.buffer);
+    console.log(result);
+    // Update the user's avatar with the Cloudinary URL
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user.id,
+      { avatar: result.secure_url },
+      { new: true }
+    ).select("-password");
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile photo updated successfully",
+      user: updatedUser,
+    });
+
+  } catch (error) {
+    console.error("Error updating profile photo:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while updating profile photo",
+    });
+  }
+};
+
 
 module.exports = {
   getLobbyAdminApplications,
@@ -775,4 +865,6 @@ module.exports = {
   getAllUnassignedMembersWithCollectionCoordinator,
   unassignMemberFromCollectionCoordinator,
   getAllCoordinatorAssignments,
+  updateMemberActiveStatus,
+  updateProfilePhoto
 };

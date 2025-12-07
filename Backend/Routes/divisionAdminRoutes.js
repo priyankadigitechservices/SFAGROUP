@@ -23,7 +23,9 @@ const {
   getCollections,
   editAmount,
   scrapCollection,
+  updateProfilePhoto,
 } = require("../Controller/divisionAdminController");
+const { upload } = require("../Middleware/upload");
 
 // GET route to fetch total members, total applications, total lobbies, and form statuses for the division
 divisionAdminRouter.get(
@@ -125,7 +127,7 @@ divisionAdminRouter.put(
   updateDivisionApprovalStatus
 );
 
-
+divisionAdminRouter.put("/update-profile-photo", verifyAccessToken, verifyDivisionAdmin, upload.single('profilePhoto'), updateProfilePhoto);
 
 
 divisionAdminRouter.get("/collection/division-members", verifyAccessToken, verifyDivisionAdmin, getDivisionMembers);

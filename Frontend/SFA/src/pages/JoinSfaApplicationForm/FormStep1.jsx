@@ -19,7 +19,7 @@ import {
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const EMPLOYEE_STATUS = ["Working", "Absent", "Private Sick", "Railway Sick"];
 
-export default function FormStep1() {
+export default function FormStep1({ hasExistingSfaId = false }) {
   const {
     register,
     control,
@@ -90,15 +90,23 @@ export default function FormStep1() {
               {...register("pfNumber", { 
                 required: "PF number is required",
                 pattern: {
-                  value: /^[A-Z]+[0-9]+$/,
-                  message: "PF Number must contain capital letters followed by numbers (e.g., ABC123)"
+                  value: /^[A-Za-z0-9]{8,16}$/,
+                  message: "PF Number must be 8-16 alphanumeric characters (letters and/or numbers)"
+                },
+                minLength: {
+                  value: 8,
+                  message: "PF Number must be at least 8 characters"
+                },
+                maxLength: {
+                  value: 16,
+                  message: "PF Number must not exceed 16 characters"
                 }
               })}
               onChange={(e) => {
                 const value = e.target.value.toUpperCase();
                 e.target.value = value;
               }}
-              placeholder="e.g., ABC123"
+              placeholder="e.g., ABC12345 or ABCD1234EFGH5678"
             />
             {errors.pfNumber && (
               <p className="text-sm text-red-500">{errors.pfNumber.message}</p>
@@ -261,7 +269,7 @@ export default function FormStep1() {
             <Label htmlFor="designation">
               Designation <span className="text-red-500">*</span>
             </Label>
-            <Input type="text" value={user?.designation} disabled />
+            <Input type="text" value={user?.designation?.name} disabled />
             {errors.designation && (
               <p className="text-sm text-red-500">
                 {errors.designation.message}
@@ -310,8 +318,15 @@ export default function FormStep1() {
               control={control}
               rules={{ required: "Current status is required" }}
               render={({ field }) => (
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <SelectTrigger id="currentStatus">
+                <Select 
+                  onValueChange={field.onChange} 
+                  value={field.value}
+                  disabled={hasExistingSfaId}
+                >
+                  <SelectTrigger 
+                    id="currentStatus"
+                    className={hasExistingSfaId ? "cursor-not-allowed opacity-60" : ""}
+                  >
                     <SelectValue placeholder="-- Select Current Status --" />
                   </SelectTrigger>
                   <SelectContent>

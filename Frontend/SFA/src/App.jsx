@@ -69,10 +69,18 @@ import ManageCollection from "./pages/AdminPages/DivisionAdmin/ManageCollection/
 import ManageDesignations from "./pages/AdminPages/MasterAdmin/MasterDesignations";
 import ManageZonesDivisionsHQs from "./pages/AdminPages/MasterAdmin/ManageZonesDivisions&Hqs";
 import LandingPage from "./pages/LandingPage";
+import TermsOfService from "./pages/TermsOfService";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import BetaNoticeModal from "./components/BetaNoticeModal";
+import TransferRequestPage from "./pages/MemberPages/TransferRequest";
+import ManageTransferRequests from "./pages/AdminPages/LobbyAdmin/ManageTransferRequests";
+import TransferRequestHistory from "./pages/MemberPages/TransferRequestHistory";
 
 export default function App() {
   return (
-    <Routes>
+    <>
+      <BetaNoticeModal />
+      <Routes>
       {/* Public */}
       <Route path="/" element={<PublicLayout />}>
         <Route index element={<LandingPage />} />
@@ -84,6 +92,8 @@ export default function App() {
         <Route path="unauthorized" element={<Unauthorized />} />
         <Route path="success" element={<RegistrationSuccess />} />
         <Route path="terms&conditions" element={<TermsAndConditions />} />
+        <Route path="privacy-policy" element={<PrivacyPolicy />} /> 
+        <Route path="terms-of-service" element={<TermsOfService />} />
 
         {/* fix this registration page as it is not showing up  */}
       </Route>
@@ -98,6 +108,8 @@ export default function App() {
           <Route element={<SFAProtectedRoute />}>
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="my-applications" element={<MyApplication />} />
+            <Route path="transfer-request" element={<TransferRequestPage />} />
+            <Route path="transfer-history" element={<TransferRequestHistory />} />
             <Route path="all-announcements" element={<AllAnnouncements />} />
             <Route path="history" element={<HistoryPage />} />
             <Route path="payments" element={<PaymentPage />} />
@@ -131,7 +143,9 @@ export default function App() {
             path="applications/rejected"
             element={<RejectedApplicationsPage />}
           />
+          <Route path="manage-transfer-requests" element={<ManageTransferRequests />} />
           <Route path="members" element={<MembersPage />} />
+
           <Route path="members/requests" element={<MemberRequestsPage />} />
           <Route path="members/add" element={<AddMemberPage />} />
           <Route path="verifications" element={<VerificationsPage />} />
@@ -227,5 +241,6 @@ export default function App() {
         </Route>
       </Route>
     </Routes>
+    </>
   );
 }

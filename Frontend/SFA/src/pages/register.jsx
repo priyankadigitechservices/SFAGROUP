@@ -7,6 +7,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import TnC from "./TnC";
+import DeveloperFooter from "../components/DeveloperFooter";
 
 import { CalendarIcon, AlertCircle } from "lucide-react";
 import {
@@ -195,7 +196,7 @@ export default function Register() {
   }, [selectedSubDepartment, setValue]);
   return (
     <div 
-      className="min-h-screen pt-24 pb-20 sm:pt-20 sm:pb-16 md:py-12"
+      className="min-h-screen flex flex-col"
       style={{
         backgroundImage:
           "url('https://images.unsplash.com/photo-1690226610870-fef59feef9ea')",
@@ -204,19 +205,21 @@ export default function Register() {
         backgroundRepeat: "no-repeat",
       }}
     >
-      <Card className="w-full max-w-3xl mx-auto shadow-2xl rounded-2xl overflow-hidden px-4 sm:px-6 bg-white/90 backdrop-blur-md">
-        <CardHeader className="text-center bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-4 sm:p-6">
-          <div className="flex justify-center mb-2">
-            <Train className="w-10 h-10 text-white" />
-          </div>
-          <CardTitle className="text-lg sm:text-xl md:text-2xl font-bold text-white">
-            Join SFA
-          </CardTitle>
-          <CardDescription className="text-sm sm:text-base text-blue-100">
-            Enter your details to create an account
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-6 sm:p-8 bg-white">
+      {/* Main Content - Flex Grow */}
+      <div className="flex-grow flex items-center justify-center py-8 px-4">
+        <Card className="w-full max-w-3xl shadow-2xl rounded-2xl overflow-hidden bg-white/90 backdrop-blur-md">
+          <CardHeader className="text-center bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-4 sm:p-6">
+            <div className="flex justify-center mb-2">
+              <Train className="w-10 h-10 text-white" />
+            </div>
+            <CardTitle className="text-lg sm:text-xl md:text-2xl font-bold text-white">
+              Join SFA
+            </CardTitle>
+            <CardDescription className="text-sm sm:text-base text-blue-100">
+              Enter your details to create an account
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-6 sm:p-8 bg-white">
           <form
             onSubmit={handleSubmit(onSubmit)}
             className="flex flex-col md:grid md:grid-cols-2 gap-4"
@@ -879,5 +882,9 @@ export default function Register() {
         </CardFooter>
       </Card>
     </div>
+      
+    {/* Developer Footer */}
+    <DeveloperFooter />
+  </div>
   );
 }

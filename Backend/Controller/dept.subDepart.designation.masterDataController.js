@@ -5,6 +5,7 @@ const {User} = require("../Models/userSchema");
 const logger = require("../utils/logger");
 
 const mongoose = require("mongoose");
+const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 
 // ===========================
 // DEPARTMENT CONTROLLERS
@@ -771,6 +772,42 @@ const deleteDesignation = async (req, res) => {
 };
 
 
+// PUT /update-profile-photo
+const updateProfilePhoto = async (req, res) => {
+  try {
+    console.log(req.file);
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "No profile photo uploaded",
+      });
+    }
+
+    // Upload to Cloudinary using your existing helper
+    const result = await uploadToCloudinary(req.file.buffer);
+    console.log(result);
+    // Update the user's avatar with the Cloudinary URL
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user.id,
+      { avatar: result.secure_url },
+      { new: true }
+    ).select("-password");
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile photo updated successfully",
+      user: updatedUser,
+    });
+
+  } catch (error) {
+    console.error("Error updating profile photo:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while updating profile photo",
+    });
+  }
+};
+
 
 module.exports = {
   getAllDepartmentsIncludingInactive,
@@ -790,4 +827,5 @@ module.exports = {
   getAllDesignations,
   getDesignationsBySubDept,
   deleteDesignation,
+  updateProfilePhoto,
 }; 

@@ -39,6 +39,7 @@ const {
   getAllSubDepartments,
   getAllSubDepartmentsManage,
   deleteSubDepartment,
+  updateProfilePhoto,
 } = require("../Controller/dept.subDepart.designation.masterDataController");
 
 const {
@@ -61,6 +62,8 @@ const {
   deleteHQ: deleteHQNew,
 
 } = require("../Controller/zoneDivisionHQ.masterDataController");
+const { upload } = require("../Middleware/upload");
+
 
 // masterAdminRoute.get(
 //   "/get-zones",
@@ -436,5 +439,7 @@ masterAdminRoute.delete(
   verifyMasterAdmin,
   deleteDesignation
 );
+
+masterAdminRoute.put("/update-profile-photo", verifyAccessToken, verifyMasterAdmin, upload.single('profilePhoto'), updateProfilePhoto);
 
 module.exports = masterAdminRoute;

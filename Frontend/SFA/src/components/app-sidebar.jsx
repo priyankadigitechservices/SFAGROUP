@@ -167,6 +167,11 @@ export function AppSidebar() {
         ],
       },
       {
+        title: "Manage Transfer Requests",
+        href: "/lobby-admin/manage-transfer-requests",
+        icon: FileText,
+      },
+      {
         title: "Members",
         href: "/lobby-admin/members",
         icon: Users,
@@ -281,6 +286,23 @@ export function AppSidebar() {
         title: "My Applications",
         href: "/member/my-applications",
         icon: FileText,
+      },
+      
+      {
+        title: "Transfer Requests",
+        href: "/member/manage-transfer-requests",
+        icon: FileText,
+        submenu: [
+          {
+            title: "Transfer Request Form",
+            href: "/member/transfer-request",
+            icon: FileText,
+          },
+          {
+            title: "Transfer History",
+            href: "/member/transfer-history",
+          },
+            ],
       },
       {
         title: "Payments",

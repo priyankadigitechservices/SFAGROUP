@@ -12,9 +12,67 @@ const {
   isSFAMember,
   sfaFormSubmission,
   withdrawApplication,
-  getMembersWithCollectionInitiated
+  getMembersWithCollectionInitiated,
+  updateProfilePhoto,
+  getZones,
+  getDivisionsByZone,
+  getHQsByDivision,
+  getDepartments,
+  getSubDepartmentsByDept,
+  getDesignationsBySubDept
 } = require("../Controller/memberController"); 
 const memberRoutes = Router();
+
+
+const {
+  submitTransferRequest,
+  getUserTransferRequests,
+  getAllPendingTransferRequests,
+  approveTransferRequest,
+  rejectTransferRequest,
+  withdrawTransferRequest,
+} = require("../Controller/memberController.transferRequestController");
+
+// Member routes
+memberRoutes.post(
+  "/transfer-request",
+  verifyAccessToken,
+  upload.single("proof"),
+  submitTransferRequest
+);
+
+memberRoutes.get(
+  "/transfer-requests",
+  verifyAccessToken,
+  getUserTransferRequests
+);
+
+// Admin routes
+memberRoutes.get(
+  "/admin/transfer-requests/pending",
+  verifyAccessToken,
+  getAllPendingTransferRequests
+);
+
+memberRoutes.put(
+  "/admin/transfer-request/:requestId/approve",
+  verifyAccessToken,
+  approveTransferRequest
+);
+
+memberRoutes.put(
+  "/admin/transfer-request/:requestId/reject",
+  verifyAccessToken,
+  rejectTransferRequest
+);
+
+// User withdraw route
+memberRoutes.put(
+  "/transfer-request/:requestId/withdraw",
+  verifyAccessToken,
+  withdrawTransferRequest
+);
+
 
 memberRoutes.get("/getProfile", verifyAccessToken, getProfile);
 memberRoutes.get("/sfa-member-details", verifyAccessToken, getSfaDetails);
@@ -29,11 +87,19 @@ memberRoutes.post(
   ]),
   sfaFormSubmission
 );
+memberRoutes.put("/update-profile-photo", verifyAccessToken, upload.single('profilePhoto'), updateProfilePhoto);
 memberRoutes.get("/payment", verifyAccessToken, paymentHistory);
-memberRoutes.get('/all-forms', verifyAccessToken, allForms);
+memberRoutes.get('/all-forms', verifyAccessToken, allForms);  
 memberRoutes.get('/form-details/:formId', verifyAccessToken, formDetails);
 memberRoutes.delete('/withdraw-application/:formId', verifyAccessToken, withdrawApplication);
 memberRoutes.get('/beneficiary-collections', verifyAccessToken, getMembersWithCollectionInitiated);
+memberRoutes.get("/zones", verifyAccessToken, getZones);
+memberRoutes.get("/divisions/:zoneId", verifyAccessToken, getDivisionsByZone);
+memberRoutes.get("/hq/:divisionId", verifyAccessToken, getHQsByDivision);
+memberRoutes.get("/departments", verifyAccessToken, getDepartments);
+memberRoutes.get("/sub-departments/:departmentId", verifyAccessToken, getSubDepartmentsByDept);
+memberRoutes.get("/designations/:subDepartmentId", verifyAccessToken, getDesignationsBySubDept);
+
 // memberRoutes.put('/form-details/:formId/note', verifyAccessToken,updateRejectionNote);
 
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
+import DeveloperFooter from '../components/DeveloperFooter';
 import { 
   Users, 
   Shield, 
@@ -187,6 +188,9 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
+      
+      {/* Developer Footer */}
+      <DeveloperFooter />
     </div>
   );
 };

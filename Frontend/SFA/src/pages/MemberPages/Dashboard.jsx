@@ -28,7 +28,7 @@ import { getBeneficiaryCollections } from "@/services/api/beneficiaryCollection.
 function Dashboard() {
   const user = useSelector((state) => state.user.data);
   const role = useSelector((state) => state.auth.currentRole);
-
+  console.log(user)
   // Fetch SFA membership status
   const {
     data: isSFAMember,
@@ -111,13 +111,14 @@ function Dashboard() {
     return <Navigate to="/member/sfa/form" replace />;
   }
 
-  const doj = new Date(user.joiningDate).toLocaleString("en-IN", {
+  const doj = new Date(user?.membership?.joiningDate).toLocaleString("en-IN", {
     year: "numeric",
     month: "long",
     day: "numeric",
   });
 
-  const joinDuration = getDetailedJoinDuration(user.joiningDate);
+  const joinDuration = getDetailedJoinDuration(user?.membership?.joiningDate);
+
 
   return (
     <div className="container w-full mx-auto space-y-6 p-2 sm:p-4">
@@ -141,17 +142,17 @@ function Dashboard() {
 
   <p className="text-blue-100 flex items-center gap-2">
     <FaUserTie className="w-4 h-4" />
-    {user?.hq}
+    {user?.hq?.name}
   </p>
 
   <p className="text-blue-100 flex items-center gap-2">
     <PiIdentificationBadge className="w-4 h-4" />
-    {user?.cmsId}
+    {user?.membership?.formData?.cmsId}
   </p>
 
   <p className="text-blue-100 flex items-center gap-2">
     <PiIdentificationBadge className="w-4 h-4" />
-    {user?.designation}
+    {user?.designation?.name}
   </p>
 </div>
 
@@ -160,7 +161,7 @@ function Dashboard() {
       <div className="flex items-center gap-3 bg-white/20 backdrop-blur-sm rounded-xl p-4">
         <Calendar className="w-8 h-8 text-white" />
         <div>
-          <p className="text-xs text-blue-100">Member Since</p>
+          <p className="text-xs text-blue-100">Member Since:</p><span className="text-xs text-blue-100">{doj}</span>
           <p className="text-sm font-semibold text-white">{joinDuration}</p>
         </div>
       </div>

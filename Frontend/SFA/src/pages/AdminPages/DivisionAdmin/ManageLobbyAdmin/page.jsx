@@ -1,35 +1,72 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { motion, AnimatePresence } from "framer-motion";
 import axiosInstance from "@/services/api/api";
 import { useState } from "react";
-import { FiX } from "react-icons/fi";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"; // or wherever your components are exported from
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  UserPlus,
+  Search,
+  Eye,
+  UserX,
+  Loader2,
+  Users,
+  Building,
+  Mail,
+  Phone,
+  Shield,
+} from "lucide-react";
+import { toast } from "react-toastify";
 
-export default function LobbyAdminStaffPage() {
+export default function HQAdminStaffPage() {
   const queryClient = useQueryClient();
   const [selectedAdmin, setSelectedAdmin] = useState(null);
-  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [selectedMember, setSelectedMember] = useState("");
   const [selectedHQ, setSelectedHQ] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [memberSearchQuery, setMemberSearchQuery] = useState("");
 
+  // Fetch hq admins
   const { data, error, isLoading } = useQuery({
-    queryKey: ["lobbyAdmins"],
+    queryKey: ["hqAdmins"],
     queryFn: async () => {
       const res = await axiosInstance.get("/division-admin/all-hq-admins");
       return res.data;
     },
   });
 
-  const { data: members } = useQuery({
+  // Fetch members for selected HQ
+  const { data: members, isLoading: membersLoading } = useQuery({
     queryKey: ["members", selectedHQ],
     queryFn: async () => {
-      const searchQuery = new URLSearchParams({ lobby: selectedHQ });
+      const searchQuery = new URLSearchParams({ hq: selectedHQ });
       const res = await axiosInstance.get(
         `/division-admin/all-members?${searchQuery.toString()}`
       );
@@ -38,6 +75,7 @@ export default function LobbyAdminStaffPage() {
     enabled: !!selectedHQ,
   });
 
+  // Fetch HQs
   const { data: hqs } = useQuery({
     queryKey: ["lobbies"],
     queryFn: async () => {
@@ -46,15 +84,21 @@ export default function LobbyAdminStaffPage() {
     },
   });
 
+  // Revoke mutation
   const revokeMutation = useMutation({
     mutationFn: async (adminId) => {
       await axiosInstance.patch(`/division-admin/hq-admin/${adminId}/revoke`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["lobbyAdmins"]);
+      toast.success("HQ Admin rights revoked successfully");
+      queryClient.invalidateQueries(["hqAdmins"]);
+    },
+    onError: () => {
+      toast.error("Failed to revoke admin rights");
     },
   });
 
+  // Assign mutation
   const assignMutation = useMutation({
     mutationFn: async ({ memberId, hqId }) => {
       await axiosInstance.patch(`/division-admin/hq-admin/${memberId}/assign`, {
@@ -62,271 +106,490 @@ export default function LobbyAdminStaffPage() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["lobbyAdmins"]);
-      setAssignModalOpen(false);
+      toast.success("HQ Admin assigned successfully");
+      queryClient.invalidateQueries(["hqAdmins"]);
+      setAssignDialogOpen(false);
       setSelectedMember("");
       setSelectedHQ("");
+      setMemberSearchQuery("");
+    },
+    onError: () => {
+      toast.error("Failed to assign admin rights");
     },
   });
 
-  if (isLoading) return <div className="text-center mt-10">Loading...</div>;
-  if (error)
-    return <div className="text-center mt-10 text-red-500">Failed to load</div>;
+  // Filter admins based on search
+  const filteredAdmins = data?.hqAdmins?.filter((admin) => {
+    const searchLower = searchQuery.toLowerCase();
+    return (
+      admin.name?.toLowerCase().includes(searchLower) ||
+      admin.email?.toLowerCase().includes(searchLower) ||
+      admin.sfaId?.toLowerCase().includes(searchLower) ||
+      admin.hqName?.toLowerCase().includes(searchLower)
+    );
+  });
+
+  // Filter members based on search
+  const filteredMembers = members?.members?.filter((member) => {
+    const searchLower = memberSearchQuery.toLowerCase();
+    return (
+      member.name?.toLowerCase().includes(searchLower) ||
+      member.email?.toLowerCase().includes(searchLower) ||
+      member.sfaId?.toLowerCase().includes(searchLower)
+    );
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Card className="max-w-md">
+          <CardContent className="p-8 text-center">
+            <p className="text-red-600">Failed to load hq admins</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6 bg-gray-100 min-h-screen font-sans">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-semibold text-gray-800">
-          🎯 Manage Lobby Admins
-        </h1>
-        <button
-          onClick={() => setAssignModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-md shadow transition"
-        >
-          + Assign Lobby Admin
-        </button>
-      </div>
-
-      {/* Admins Table */}
-      <div className="overflow-x-auto bg-white shadow rounded-lg">
-        <table className="min-w-full divide-y divide-gray-200 text-sm">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left font-medium text-gray-700">
-                Avatar
-              </th>
-              <th className="px-6 py-3 text-left font-medium text-gray-700">
-                SFA ID
-              </th>
-              <th className="px-6 py-3 text-left font-medium text-gray-700">
-                Name
-              </th>
-              <th className="px-6 py-3 text-left font-medium text-gray-700">
-                Email
-              </th>
-              <th className="px-6 py-3 text-left font-medium text-gray-700">
-                Phone
-              </th>
-              <th className="px-6 py-3 text-left font-medium text-gray-700">
-                HQ
-              </th>
-              <th className="px-6 py-3 text-left font-medium text-gray-700">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {data?.hqAdmins?.map((admin) => (
-              <tr key={admin._id} className="hover:bg-gray-50">
-                <td className="px-6 py-4">
-                  <img
-                    src={admin.Avatar || "/default-avatar.png"}
-                    alt={admin.name}
-                    className="w-10 h-10 rounded-full object-cover border"
-                  />
-                </td>
-                <td className="px-6 py-4">{admin.sfaId || "N/A"}</td>
-                <td className="px-6 py-4">{admin.name}</td>
-                <td className="px-6 py-4">{admin.email}</td>
-                <td className="px-6 py-4">{admin.phone}</td>
-                <td className="px-6 py-4">{admin.hqName || "N/A"}</td>
-                <td className="px-6 py-4 flex gap-2">
-                  <button
-                    onClick={() => setSelectedAdmin(admin)}
-                    className="text-indigo-600 hover:underline"
-                  >
-                    View Profile
-                  </button>
-                  <button
-                    onClick={() => {
-                      const confirmed = window.confirm(
-                        "Are you sure you want to revoke this member as Lobby Admin?"
-                      );
-                      if (confirmed) revokeMutation.mutate(admin._id);
-                    }}
-                    disabled={revokeMutation.isLoading}
-                    className="text-red-500 hover:underline"
-                  >
-                    {revokeMutation.isLoading ? "Revoking..." : "Revoke Rights"}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Assign Modal */}
-      <AnimatePresence>
-        {assignModalOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black bg-opacity-40 flex justify-center items-center px-4"
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-2">
+              <Shield className="w-8 h-8 text-blue-600" />
+              Manage HQ Admins
+            </h1>
+            <p className="text-gray-600 mt-1">
+              Assign and manage hq admin rights for your division
+            </p>
+          </div>
+          <Button
+            onClick={() => setAssignDialogOpen(true)}
+            className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
           >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white max-w-lg w-full rounded-xl shadow-xl p-6 relative"
-            >
-              <button
-                onClick={() => setAssignModalOpen(false)}
-                className="absolute top-3 right-3 text-gray-400 hover:text-gray-600"
-              >
-                <FiX size={20} />
-              </button>
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">
-                Assign Lobby Admin
-              </h2>
+            <UserPlus className="w-4 h-4 mr-2" />
+            Assign HQ Admin
+          </Button>
+        </div>
 
-              <div className="space-y-4">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
                 <div>
-                  <label className="block mb-1 text-sm font-medium text-gray-700">
-                    Select Lobby
-                  </label>
-                  <Select
-                    value={selectedHQ}
-                    onValueChange={(val) => setSelectedHQ(val)}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="-- Select Lobby --" />
-                    </SelectTrigger>
-                    <SelectContent className={"max-h-60 overflow-y-auto"}>
-                      {hqs?.map((hq, i) => (
-                        <SelectItem key={i} value={hq._id}>
-                          {typeof hq === "string" ? hq : hq.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <p className="text-sm text-gray-600">Total HQ Admins</p>
+                  <p className="text-3xl font-bold text-gray-800">
+                    {data?.hqAdmins?.length || 0}
+                  </p>
                 </div>
+                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                  <Shield className="w-6 h-6 text-blue-600" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
                 <div>
-                  <label className="block mb-1 text-sm font-medium text-gray-700">
-                    Select Member
-                  </label>
-                  <Select
-                    value={selectedMember}
-                    onValueChange={(val) => setSelectedMember(val)}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="-- Select Member --" />
-                    </SelectTrigger>
-                    <SelectContent className={"max-h-60 overflow-y-auto"}>
-                      {members?.members?.map((m) => (
-                        <SelectItem key={m._id} value={m._id}>
-                          {m.sfaId} {"  "}
-                          <span className="font-bold"> {m.name} </span>(
-                          {m.email})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <p className="text-sm text-gray-600">Active Lobbies</p>
+                  <p className="text-3xl font-bold text-gray-800">
+                    {hqs?.length || 0}
+                  </p>
                 </div>
-
-                <div className="flex justify-end mt-6 gap-3">
-                  <button
-                    onClick={() => setAssignModalOpen(false)}
-                    className="px-4 py-2 rounded-md bg-gray-200 text-gray-700 hover:bg-gray-300"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    disabled={
-                      !selectedMember || !selectedHQ || assignMutation.isLoading
-                    }
-                    onClick={() => {
-                      if (!selectedMember || !selectedHQ) return;
-
-                      const confirmed = window.confirm(
-                        "Are you sure you want to assign this member as Lobby Admin?"
-                      );
-
-                      if (confirmed) {
-                        assignMutation.mutate({
-                          memberId: selectedMember,
-                          hqId: selectedHQ,
-                        });
-                      }
-                    }}
-                    className={`px-4 py-2 rounded-md text-white transition ${
-                      !selectedMember || !selectedHQ
-                        ? "bg-blue-300 cursor-not-allowed"
-                        : "bg-blue-600 hover:bg-blue-700"
-                    }`}
-                  >
-                    {assignMutation.isLoading ? "Assigning..." : "Assign"}
-                  </button>
+                <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                  <Building className="w-6 h-6 text-green-600" />
                 </div>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      {/* View Admin Profile Modal */}
-      <AnimatePresence>
-        {selectedAdmin && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black bg-opacity-40 flex justify-center items-center px-4"
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-white max-w-md w-full rounded-xl shadow-xl p-6 relative"
-            >
-              <button
-                onClick={() => setSelectedAdmin(null)}
-                className="absolute top-3 right-3 text-gray-400 hover:text-gray-600"
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-600">Search Results</p>
+                  <p className="text-3xl font-bold text-gray-800">
+                    {filteredAdmins?.length || 0}
+                  </p>
+                </div>
+                <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                  <Users className="w-6 h-6 text-purple-600" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Search Bar */}
+        <Card>
+          <CardContent className="p-6">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <Input
+                type="text"
+                placeholder="Search by name, email, SFA ID, or hq..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Admins Table */}
+        <Card className="shadow-xl">
+          <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50">
+            <CardTitle>HQ Admins</CardTitle>
+            <CardDescription>
+              {filteredAdmins?.length || 0} admin(s) found
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            {filteredAdmins?.length === 0 ? (
+              <div className="p-12 text-center">
+                <Shield className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                <p className="text-gray-500 text-lg">No hq admins found</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Admin</TableHead>
+                      <TableHead>SFA ID</TableHead>
+                      <TableHead>Contact</TableHead>
+                      <TableHead>HQ</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredAdmins?.map((admin) => (
+                      <TableRow key={admin._id}>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <Avatar>
+                              <AvatarImage src={admin.Avatar} alt={admin.name} />
+                              <AvatarFallback className="bg-blue-100 text-blue-600">
+                                {admin.name?.[0]}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div>
+                              <p className="font-medium text-gray-800">{admin.name}</p>
+                              <p className="text-sm text-gray-500">{admin.email}</p>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{admin.sfaId || "N/A"}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-1">
+                            <p className="text-sm flex items-center gap-1">
+                              <Mail className="w-3 h-3 text-gray-400" />
+                              {admin.email}
+                            </p>
+                            <p className="text-sm flex items-center gap-1">
+                              <Phone className="w-3 h-3 text-gray-400" />
+                              {admin.phone}
+                            </p>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className="bg-blue-100 text-blue-700">
+                            {admin.hqName || "N/A"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setSelectedAdmin(admin)}
+                            >
+                              <Eye className="w-4 h-4 mr-1" />
+                              View
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    "Are you sure you want to revoke this member as HQ Admin?"
+                                  )
+                                ) {
+                                  revokeMutation.mutate(admin._id);
+                                }
+                              }}
+                              disabled={revokeMutation.isPending}
+                            >
+                              {revokeMutation.isPending ? (
+                                <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                              ) : (
+                                <UserX className="w-4 h-4 mr-1" />
+                              )}
+                              Revoke
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Assign Dialog */}
+        <Dialog open={assignDialogOpen} onOpenChange={setAssignDialogOpen}>
+          <DialogContent className="max-w-2xl min-w-fit max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="text-2xl flex items-center gap-2">
+                <UserPlus className="w-6 h-6 text-blue-600" />
+                Assign HQ Admin
+              </DialogTitle>
+              <DialogDescription>
+                Select a hq and member to assign admin rights
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-6 py-4">
+              {/* Select HQ */}
+              <div className="space-y-2">
+                <Label htmlFor="hq" className="text-base font-semibold">
+                  Select HQ <span className="text-red-500">*</span>
+                </Label>
+                <Select value={selectedHQ} onValueChange={(val) => {
+                  setSelectedHQ(val);
+                  setSelectedMember("");
+                  setMemberSearchQuery("");
+                }}>
+                  <SelectTrigger id="hq">
+                    <SelectValue placeholder="-- Select HQ --" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {hqs?.map((hq) => (
+                      <SelectItem key={hq._id} value={hq._id}>
+                        <div className="flex items-center gap-2">
+                          <Building className="w-4 h-4 text-gray-500" />
+                          {hq.name}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Member Selection */}
+              {selectedHQ && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="member" className="text-base font-semibold">
+                      Select Member <span className="text-red-500">*</span>
+                    </Label>
+                    <Badge variant="outline" className="text-sm">
+                      {filteredMembers?.length || 0} member(s) available
+                    </Badge>
+                  </div>
+
+                  {/* Member Search */}
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Input
+                      type="text"
+                      placeholder="Search members by name, email, or SFA ID..."
+                      value={memberSearchQuery}
+                      onChange={(e) => setMemberSearchQuery(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+
+                  {/* Members List */}
+                  {membersLoading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+                    </div>
+                  ) : (
+                    <div className="border rounded-lg max-h-64 overflow-y-auto">
+                      {filteredMembers?.length === 0 ? (
+                        <div className="p-8 text-center text-gray-500">
+                          No members found
+                        </div>
+                      ) : (
+                        <div className="divide-y">
+                          {filteredMembers?.map((member) => (
+                            <div
+                              key={member._id}
+                              onClick={() => setSelectedMember(member._id)}
+                              className={`p-4 cursor-pointer hover:bg-blue-50 transition-colors ${
+                                selectedMember === member._id
+                                  ? "bg-blue-100 border-l-4 border-blue-600"
+                                  : ""
+                              }`}
+                            >
+                              <div className="flex items-center gap-3">
+                                <Avatar className="w-10 h-10">
+                                  <AvatarImage src={member.Avatar} alt={member.name} />
+                                  <AvatarFallback className="bg-gray-200">
+                                    {member.name?.[0]}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div className="flex-1">
+                                  <p className="font-medium text-gray-800">
+                                    {member.name}
+                                  </p>
+                                  <div className="flex items-center gap-4 text-sm text-gray-500">
+                                    <span>{member.email}</span>
+                                    {member.sfaId && (
+                                      <Badge variant="outline" className="text-xs">
+                                        {member.sfaId}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                </div>
+                                {selectedMember === member._id && (
+                                  <div className="w-5 h-5 bg-blue-600 rounded-full flex items-center justify-center">
+                                    <svg
+                                      className="w-3 h-3 text-white"
+                                      fill="none"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth="2"
+                                      viewBox="0 0 24 24"
+                                      stroke="currentColor"
+                                    >
+                                      <path d="M5 13l4 4L19 7"></path>
+                                    </svg>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setAssignDialogOpen(false);
+                  setSelectedMember("");
+                  setSelectedHQ("");
+                  setMemberSearchQuery("");
+                }}
+                disabled={assignMutation.isPending}
               >
-                <FiX size={20} />
-              </button>
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  if (!selectedMember || !selectedHQ) {
+                    toast.error("Please select both hq and member");
+                    return;
+                  }
+                  if (
+                    window.confirm(
+                      "Are you sure you want to assign this member as HQ Admin?"
+                    )
+                  ) {
+                    assignMutation.mutate({
+                      memberId: selectedMember,
+                      hqId: selectedHQ,
+                    });
+                  }
+                }}
+                disabled={!selectedMember || !selectedHQ || assignMutation.isPending}
+                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+              >
+                {assignMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Assigning...
+                  </>
+                ) : (
+                  <>
+                    <UserPlus className="mr-2 h-4 w-4" />
+                    Assign Admin
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
-              <h2 className="text-xl font-semibold text-gray-800 mb-4">
-                Lobby Admin Profile
-              </h2>
+        {/* View Admin Profile Dialog */}
+        <Dialog open={!!selectedAdmin} onOpenChange={() => setSelectedAdmin(null)}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>HQ Admin Profile</DialogTitle>
+            </DialogHeader>
 
-              <div className="flex flex-col items-center gap-3">
-                <img
-                  src={selectedAdmin.Avatar || "/default-avatar.png"}
-                  className="w-20 h-20 object-cover rounded-full border"
-                />
+            {selectedAdmin && (
+              <div className="space-y-6">
+                <div className="flex flex-col items-center gap-4">
+                  <Avatar className="w-24 h-24">
+                    <AvatarImage src={selectedAdmin.Avatar} alt={selectedAdmin.name} />
+                    <AvatarFallback className="text-2xl bg-blue-100 text-blue-600">
+                      {selectedAdmin.name?.[0]}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="text-center">
+                    <h3 className="text-xl font-bold text-gray-800">
+                      {selectedAdmin.name}
+                    </h3>
+                    <Badge variant="outline" className="mt-2">
+                      SFA ID: {selectedAdmin.sfaId || "N/A"}
+                    </Badge>
+                  </div>
+                </div>
 
-                <p className="text-lg font-semibold">{selectedAdmin.name}</p>
-                <p className="text-sm text-gray-600">
-                  SFA ID: {selectedAdmin.sfaId}
-                </p>
+                <div className="space-y-3 border-t pt-4">
+                  <div className="flex items-center gap-3 text-sm">
+                    <Mail className="w-4 h-4 text-gray-400" />
+                    <span className="text-gray-600">Email:</span>
+                    <span className="font-medium">{selectedAdmin.email}</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-sm">
+                    <Phone className="w-4 h-4 text-gray-400" />
+                    <span className="text-gray-600">Phone:</span>
+                    <span className="font-medium">{selectedAdmin.phone}</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-sm">
+                    <Building className="w-4 h-4 text-gray-400" />
+                    <span className="text-gray-600">HQ:</span>
+                    <Badge className="bg-blue-100 text-blue-700">
+                      {selectedAdmin.hqName || "N/A"}
+                    </Badge>
+                  </div>
+                </div>
               </div>
+            )}
 
-              <div className="mt-4 space-y-2 text-sm">
-                <p>
-                  <strong>Email:</strong> {selectedAdmin.email}
-                </p>
-                <p>
-                  <strong>Phone:</strong> {selectedAdmin.phone}
-                </p>
-                <p>
-                  <strong>HQ:</strong> {selectedAdmin.hqName || "N/A"}
-                </p>
-              </div>
-
-              <div className="mt-6 text-right">
-                <button
-                  onClick={() => setSelectedAdmin(null)}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-                >
-                  Close
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <DialogFooter>
+              <Button onClick={() => setSelectedAdmin(null)}>Close</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
     </div>
   );
 }

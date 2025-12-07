@@ -23,7 +23,7 @@ const rateLimit = require('express-rate-limit');
 const logger = require('./utils/logger');
 
 // ===================================================
-// 🔥 GLOBAL REQUEST LOGGER
+//  GLOBAL REQUEST LOGGER
 // ===================================================
 app.use((req, res, next) => {
   const start = Date.now();
@@ -106,11 +106,11 @@ app.use(hpp());
 // ===================================================
 logger.info("Applying global rate limiter...");
 const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 100,
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 200,
   message: "Too many requests from this IP, please try again later.",
 });
-app.use("/api", limiter);
+// app.use("/api", limiter);
 
 
 // ===================================================
@@ -118,12 +118,12 @@ app.use("/api", limiter);
 // ===================================================
 logger.info("Mounting routes...");
 app.use("/api", authRoutes);
-app.use("/api", memberRoutes);
+app.use("/api",limiter, memberRoutes);
 app.use("/api/hq-admin", lobbyRoutes);
 app.use("/api/division-admin", divisionAdminRouter);
 app.use("/api/public", publicRoutes);
 app.use("/api/master-admin", masterAdminRoute);
-app.use("/api/otp", otpRouter);
+app.use("/api/otp",limiter, otpRouter);
 
 // ===================================================
 // ERROR HANDLER

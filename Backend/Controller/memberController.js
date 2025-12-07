@@ -13,6 +13,7 @@ const { Division } = require("../Models/divisionSchema");
 const { designation } = require("../Models/designationSchema");
 const { Collection } = require("../Models/collectionSchema");
 const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
+const logger = require("../utils/logger");
 
 
 const allowedWorkingStatus = ["working","railway sick","private sick","absent"]

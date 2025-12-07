@@ -18,7 +18,6 @@ function MainFormLayout() {
   
   // Get user data to check for existing SFA ID
   const user = useSelector((state) => state.user.data);
-  console.log(user)
   const hasExistingSfaId = Boolean(user?.sfaId);
 
   const renderStepIndicator = () => {
@@ -110,7 +109,6 @@ function MainFormLayout() {
   // If navigated here in edit mode, prefill the form with existing data
   useEffect(() => {
     const sfa = location.state?.sfaDetails;
-    console.log(sfa)
     if (sfa) {
       const fd = sfa.formData || {};
       

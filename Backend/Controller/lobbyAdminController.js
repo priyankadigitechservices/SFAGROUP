@@ -241,7 +241,6 @@ const getAllMembers = async (req, res) => {
       { hq },
       { password: 0, refreshToken: 0, __v: 0 }
     ); // Exclude sensitive fields
-    console.log(members.length)
     res.status(200).json({
       success: true,
       members,
@@ -819,7 +818,6 @@ const updateMemberActiveStatus = async (req, res) => {
 // PUT /update-profile-photo
 const updateProfilePhoto = async (req, res) => {
   try {
-    console.log(req.file);
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -829,7 +827,6 @@ const updateProfilePhoto = async (req, res) => {
 
     // Upload to Cloudinary using your existing helper
     const result = await uploadToCloudinary(req.file.buffer);
-    console.log(result);
     // Update the user's avatar with the Cloudinary URL
     const updatedUser = await User.findByIdAndUpdate(
       req.user.id,

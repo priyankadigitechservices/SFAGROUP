@@ -1,5 +1,6 @@
 const { TransferRequest } = require("../Models/transferRequestSchema");
 const { User } = require("../Models/userSchema");
+const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 
 // Submit a new transfer request
@@ -186,7 +187,7 @@ const approveTransferRequest = async (req, res) => {
       });
     }
 
-    // Update user's details
+    // Fetch user
     const user = await User.findById(transferRequest.userId);
     if (!user) {
       return res.status(404).json({
@@ -195,7 +196,7 @@ const approveTransferRequest = async (req, res) => {
       });
     }
 
-    // Update user schema with new values
+    // Update user model fields
     user.designation = transferRequest.newDesignation;
     user.department = transferRequest.newDepartment;
     user.subDepartment = transferRequest.newSubDepartment;
@@ -203,6 +204,18 @@ const approveTransferRequest = async (req, res) => {
     user.division = transferRequest.newDivision;
     user.hq = transferRequest.newHQ;
     await user.save();
+
+    // Update CMS ID in Membership Details (CORRECTED)
+    const membershipUpdate = await SfaMembershipDetails.findOneAndUpdate(
+      { userId: user._id },                          // Find membership by userId
+      { "formData.cmsId": transferRequest.newCmsId }, // Update nested cmsId field
+      { new: true }
+    );
+
+    // Optional: Log if membership wasn't found
+    if (!membershipUpdate) {
+      console.warn(`No membership record found for user ${user._id}`);
+    }
 
     // Update transfer request status
     transferRequest.status = "approved";
@@ -215,6 +228,7 @@ const approveTransferRequest = async (req, res) => {
       message: "Transfer request approved successfully",
       data: transferRequest,
     });
+
   } catch (error) {
     console.error("Error approving transfer request:", error);
     return res.status(500).json({
@@ -223,7 +237,6 @@ const approveTransferRequest = async (req, res) => {
     });
   }
 };
-
 // Reject transfer request
 const rejectTransferRequest = async (req, res) => {
   try {

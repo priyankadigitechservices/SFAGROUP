@@ -62,7 +62,6 @@ export function ProfileContent() {
   const [loading, setLoading] = React.useState(false);
   const [uploadingPhoto, setUploadingPhoto] = React.useState(false);
   const fileInputRef = React.useRef(null);
-console.log(user)
   React.useEffect(() => {
     if (membership) {
       dispatch(setApplications(membership));
@@ -93,7 +92,6 @@ console.log(user)
       setUploadingPhoto(true);
       const formData = new FormData();
       formData.append('profilePhoto', file);
-      console.log(formData)
       const response = await axiosInstance.put('/update-profile-photo', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',

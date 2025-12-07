@@ -405,7 +405,6 @@ const getMembersWithCollectionInitiated = async (req, res) => {
 // PUT /update-profile-photo
 const updateProfilePhoto = async (req, res) => {
   try {
-    console.log(req.file);
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -415,7 +414,6 @@ const updateProfilePhoto = async (req, res) => {
 
     // Upload to Cloudinary using your existing helper
     const result = await uploadToCloudinary(req.file.buffer);
-    console.log(result);
     // Update the user's avatar with the Cloudinary URL
     const updatedUser = await User.findByIdAndUpdate(
       req.user.id,

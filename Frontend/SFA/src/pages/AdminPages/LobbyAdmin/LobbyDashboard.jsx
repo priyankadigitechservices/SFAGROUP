@@ -232,7 +232,6 @@ export default function AdminDashboardPage() {
       setIsLoading(true);
       try {
         const data = await getApplicationStatusCounts();
-        console.log(data)
         setApplicationStats({
           total: data.approved + data.rejected + data.pending,
           approved: data.approved,

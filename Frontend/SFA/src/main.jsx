@@ -20,7 +20,18 @@ createRoot(document.getElementById("root")).render(
         <PersistGate loading={null} persistor={persistor}>
           <LanguageProvider>
             <App />
-            <ToastContainer />
+            <ToastContainer 
+              position="top-right"
+              autoClose={1000}
+              hideProgressBar={false}
+              newestOnTop={true}
+              closeOnClick
+              rtl={false}
+              pauseOnFocusLoss
+              draggable
+              pauseOnHover
+              theme="light"
+            />
           </LanguageProvider>
         </PersistGate>
       </Provider>

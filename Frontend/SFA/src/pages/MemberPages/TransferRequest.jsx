@@ -41,7 +41,6 @@ const TransferRequestPage = () => {
       newCmsId: "",
     },
   });
-console.log(user)
   // Fetch zones
   const { data: zones = [], isError: zonesError, error: zonesErrorData } = useQuery({
     queryKey: ["zones"],
@@ -129,7 +128,6 @@ console.log(user)
       if (!selectedSubDepartment) return [];
       try {
         const response = await axiosInstance.get(`/designations/${selectedSubDepartment}`);
-        console.log(response.data)
         return response.data.designations || [];
       } catch (error) {
         toast.error(error.response?.data?.message || "Failed to fetch designations");

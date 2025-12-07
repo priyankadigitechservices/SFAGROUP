@@ -144,12 +144,14 @@ export default function FormStep1({ hasExistingSfaId = false }) {
           </div>
 
           {/* CMS ID */}
-          <div className="space-y-2">
+          <div className={`space-y-2 ${hasExistingSfaId ? 'hover:cursor-not-allowed' : ''}`}>
             <Label htmlFor="cmsId">
               CMS ID <span className="text-red-500">*</span>
             </Label>
             <Input
               id="cmsId"
+              disabled={hasExistingSfaId}
+              className={hasExistingSfaId ? "cursor-not-allowed opacity-60" : ""}
               {...register("cmsId", { 
                 required: "CMS ID is required",
                 pattern: {
@@ -166,14 +168,16 @@ export default function FormStep1({ hasExistingSfaId = false }) {
                 }
               })}
               onChange={(e) => {
-                let value = e.target.value.toUpperCase();
-                // Extract letters and numbers separately
-                const letters = value.replace(/[^A-Z]/g, '').slice(0, 4);
-                const numbers = value.replace(/[^0-9]/g, '').slice(0, 4);
-                e.target.value = letters + numbers;
+                if (!hasExistingSfaId) {
+                  let value = e.target.value.toUpperCase();
+                  // Extract letters and numbers separately
+                  const letters = value.replace(/[^A-Z]/g, '').slice(0, 4);
+                  const numbers = value.replace(/[^0-9]/g, '').slice(0, 4);
+                  e.target.value = letters + numbers;
+                }
               }}
               maxLength={8}
-              placeholder="e.g., ABC1234"
+              placeholder={hasExistingSfaId ? "CMS ID already assigned" : "e.g., ABC1234"}
             />
             {errors.cmsId && (
               <p className="text-sm text-red-500">{errors.cmsId.message}</p>

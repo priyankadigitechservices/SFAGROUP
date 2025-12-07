@@ -186,23 +186,23 @@ const isSFAMember = async (req, res) => {
     const userId = req.user.id;
     // Find only active SFA form
     const sfaDetails = await Form.findOne({ userId, isActive: true });
-    console.log(sfaDetails);
+    logger.info(sfaDetails);
     if (!sfaDetails) {
-      console.log("User is not an active SFA member.");
+      logger.info("User is not an active SFA member.");
       return res.status(200).json({
         success: false,
         message:
           "You are not an SFA member. Please submit the SFA application form.",
       });
     }
-    console.log("User is an active SFA member.");
+    logger.info("User is an active SFA member.");
     return res.status(200).json({
       success: true,
       message: "User is an active SFA member.",
       data: sfaDetails,
     });
   } catch (err) {
-    console.log("Error verifying SFA membership:", err.message);
+    logger.error("Error verifying SFA membership:", err.message);
     return res.status(500).json({
       success: false,
       message: "Server error while verifying SFA membership.",
@@ -219,7 +219,7 @@ const getSfaDetails = async (req, res) => {
       .status(200)
       .json({ success: true, SFADetails: SFADetails[0] || null });
   } catch (error) {
-    console.error("Error fetching SFA Details:", error.message);
+    logger.error("Error fetching SFA Details:", error.message);
     return res.status(500).json({
       success: false,
       message: "Server Error while fetching SFA Details.",

@@ -19,7 +19,11 @@ const {
   getHQsByDivision,
   getDepartments,
   getSubDepartmentsByDept,
-  getDesignationsBySubDept
+  getDesignationsBySubDept,
+  getUserHistory,
+  leaveMembership,
+  checkReapplyEligibility,
+  lastMembership
 } = require("../Controller/memberController"); 
 const memberRoutes = Router();
 
@@ -99,9 +103,11 @@ memberRoutes.get("/hq/:divisionId", verifyAccessToken, getHQsByDivision);
 memberRoutes.get("/departments", verifyAccessToken, getDepartments);
 memberRoutes.get("/sub-departments/:departmentId", verifyAccessToken, getSubDepartmentsByDept);
 memberRoutes.get("/designations/:subDepartmentId", verifyAccessToken, getDesignationsBySubDept);
-
+memberRoutes.get("/history/:userId", verifyAccessToken, getUserHistory);
+memberRoutes.post("/leave-membership", verifyAccessToken, leaveMembership);
+memberRoutes.get("/membership/reapply-eligibility", verifyAccessToken, checkReapplyEligibility);
 // memberRoutes.put('/form-details/:formId/note', verifyAccessToken,updateRejectionNote);
-
+memberRoutes.get("/last-membership-details", verifyAccessToken, lastMembership);
 
 module.exports = memberRoutes;
 

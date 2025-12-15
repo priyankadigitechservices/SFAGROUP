@@ -14,6 +14,7 @@ const {
   getAllCoordinatorAssignments,
   updateMemberActiveStatus,
   updateProfilePhoto,
+  terminateMembership
 } = require("../Controller/lobbyAdminController");
 
 const { verifyAccessToken } = require("../Middleware/authMiddleware");
@@ -125,4 +126,5 @@ lobbyRoutes.get(
 );
 
 lobbyRoutes.put("/update-profile-photo", verifyAccessToken, verifyLobbyAdmin, upload.single('profilePhoto'), updateProfilePhoto);
+lobbyRoutes.post("/terminate-membership", verifyAccessToken, verifyLobbyAdmin, terminateMembership);
 module.exports = lobbyRoutes;

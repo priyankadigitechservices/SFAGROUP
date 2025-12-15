@@ -12,7 +12,7 @@ const useAuth = () => {
     mutationFn: logoutApi,
     onSuccess: () => {
       dispatch(logout());
-      navigate("/");
+      navigate("/login");
       toast.success("Logout successful");
     },
     onError: (error) => {

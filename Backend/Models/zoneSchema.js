@@ -11,8 +11,14 @@ const zoneSchema = new mongoose.Schema(
     code: {
       type: String,
       trim: true,
-      // unique: true,
+      unique: true,
       required: false,
+    },
+    numericCode: {
+      type: String,
+      trim: true,
+      unique: true,
+      required: true,
     },
     description: {
       type: String,

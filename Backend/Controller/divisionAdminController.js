@@ -4,10 +4,16 @@ const { Form } = require("../Models/Forms"); // adjust path if needed
 const { HQ } = require("../Models/headquarterSchema");
 const mongoose = require("mongoose");
 const Announcement = require("../Models/announcementSchema");
-const { Division } = require("../Models/divisionSchema");
-const { Zone } = require("../Models/zoneSchema");
+// const { Division } = require("../Models/divisionSchema");
+// const { Zone } = require("../Models/zoneSchema");
 const { Collection } = require("../Models/collectionSchema");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
+
+
+const { SfaCounter } = require("../Models/sfaCounterSchema");
+const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
+const { LegacyHistory } = require("../Models/legacyHistorySchema");
+
 
 const getDivisionDashboardStats = async (req, res) => {
   try {
@@ -714,119 +720,142 @@ const getDivisionAdminApplications = async (req, res) => {
   }
 };
 
+
+// ---------------------------------------------------------
+// Generate atomic unique member number
+// ---------------------------------------------------------
+async function getNextMemberNumber(zoneCode, divisionCode) {
+  const key = `SFA_${zoneCode}_${divisionCode}`;
+
+  const counter = await SfaCounter.findByIdAndUpdate(
+    key,
+    { $inc: { seq: 1 } },
+    { new: true, upsert: true }
+  );
+
+  return counter.seq;
+}
+
+// ---------------------------------------------------------
+// Build final SFA ID
+// ---------------------------------------------------------
+function buildSfaId(zoneCode, divisionCode, num) {
+  return `SFA${zoneCode}${divisionCode}${String(num).padStart(7, "0")}`;
+}
+
+// ---------------------------------------------------------
+// MAIN APPROVAL CONTROLLER
+// ---------------------------------------------------------
+
 const updateDivisionApprovalStatus = async (req, res) => {
   try {
     const { formId } = req.params;
     const { status, rejectionNote } = req.body;
-    const role = req.user.role;
     const reviewerId = req.user.id;
-
-    if (!role.includes("Division Admin")) {
-      return res.status(403).json({ message: "Access denied. Invalid role." });
-    }
 
     const form = await Form.findOne({ formId });
     if (!form) {
-      return res.status(404).json({ message: "Form not found" });
-    }
-
-    // ✅ Correct key: hqAdmin not HqAdmin
-    if (form.approvalFlow?.hqAdmin?.status !== "approved") {
-      return res.status(400).json({
+      return res.status(404).json({
         success: false,
-        message: "Cannot review this form. HQ Admin has not approved it yet.",
+        message: "Form not found",
       });
     }
 
-    // ---------------------------
-    //   HANDLE REJECTION
-    // ---------------------------
-    if (status === "rejected") {
-      const finalNote = rejectionNote || "No note provided by Division Admin";
+    // HQ must approve first
+    if (form.approvalFlow?.hqAdmin?.status !== "approved") {
+      return res.status(400).json({
+        success: false,
+        message: "HQ Admin has not approved this form yet.",
+      });
+    }
 
-      // Global note
-      form.rejectionNote = finalNote;
+    // ✅ CHECK IF DECISION IS ALREADY FINAL
+    if (form.approvalFlow?.divisionAdmin?.isDecisionFinal) {
+      return res.status(403).json({
+        success: false,
+        message: "Decision has already been finalized and cannot be changed.",
+      });
+    }
+
+    // ---------------- REJECT ----------------
+    if (status === "rejected") {
+      const note = rejectionNote || "Rejected by Division Admin";
+
       form.formStatus = "rejected";
       form.currentStage = "Division";
+      form.rejectionNote = note;
 
-      // Division Admin flow
       form.approvalFlow.divisionAdmin = {
         status: "rejected",
         reviewer: reviewerId,
         reviewedAt: new Date(),
-        note: finalNote,
+        note,
+        isDecisionFinal: true, // ✅ FINALIZE DECISION
       };
 
-      // Zone Admin should be marked rejected automatically
-      form.approvalFlow.zoneAdmin = {
-        status: "rejected",
-        reviewer: null,
-        reviewedAt: new Date(),
-        note: "Cannot proceed further as rejected by Division Admin",
-      };
+      await form.save();
+
+      return res.status(200).json({
+        success: true,
+        message: "Form rejected by Division Admin.",
+      });
     }
 
-    // ---------------------------
-    //   HANDLE PENDING RESET
-    // ---------------------------
-    else if (status === "pending") {
-      form.rejectionNote = ""; // Reset global rejection note
+    // ---------------- RESET TO PENDING ----------------
+    if (status === "pending") {
       form.formStatus = "pending";
       form.currentStage = "Division";
+      form.rejectionNote = "";
 
-      // Reset Division Admin flow
       form.approvalFlow.divisionAdmin = {
         status: "pending",
         reviewer: reviewerId,
         reviewedAt: new Date(),
         note: "",
+        isDecisionFinal: false, // ✅ CLEAR FINAL FLAG
       };
 
-      // Reset Zone Admin back to pending
-      form.approvalFlow.zoneAdmin = {
-        status: "pending",
-        reviewer: null,
-        reviewedAt: null,
-        note: "",
-      };
+      await form.save();
+
+      return res.status(200).json({
+        success: true,
+        message: "Form reset to pending.",
+      });
     }
 
-    // ---------------------------
-    //   HANDLE APPROVAL
-    // ---------------------------
-    else if (status === "approved") {
-      form.rejectionNote = "";
-      form.formStatus = "pending";
-      form.currentStage = "Zone";
+    // ---------------- APPROVE ----------------
+    if (status === "approved") {
+      form.formStatus = "approved";
+      form.currentStage = "Completed";
 
       form.approvalFlow.divisionAdmin = {
         status: "approved",
         reviewer: reviewerId,
         reviewedAt: new Date(),
         note: rejectionNote || "",
+        isDecisionFinal: true, // ✅ FINALIZE DECISION
       };
 
-      // Zone should now handle workflow
-      form.approvalFlow.zoneAdmin.status = "pending";
-      form.approvalFlow.zoneAdmin.note = "";
+      await form.save();
+
+      return res.status(200).json({
+        success: true,
+        message: "Form approved. Ready for SFA ID generation.",
+      });
     }
 
-    await form.save();
-
-    return res.status(200).json({
-      success: true,
-      message: "Division Admin approval updated successfully",
-      form,
+    return res.status(400).json({
+      success: false,
+      message: "Invalid status value.",
     });
   } catch (error) {
-    console.error("❌ Error in updateDivisionApprovalStatus:", error.message);
+    console.error("❌ Division Approval Error:", error);
     return res.status(500).json({
       success: false,
-      message: "Server error while updating division approval",
+      message: "Server error during division approval.",
     });
   }
 };
-
 
 
 // PUT /update-profile-photo
@@ -863,6 +892,313 @@ const updateProfilePhoto = async (req, res) => {
   }
 };
 
+const checkLegacyHistory = async (req, res) => {
+  try {
+    const { formId } = req.params;
+
+    const form = await Form.findOne({ formId });
+    if (!form) {
+      return res.status(404).json({
+        success: false,
+        message: "Form not found",
+      });
+    }
+
+    const { cmsId, whatsappNumber } = form.formData;
+
+    const legacyRecords = await LegacyHistory.find({
+      $or: [
+        { cmsId },
+        { mobile: whatsappNumber },
+      ],
+    });
+
+    return res.status(200).json({
+      success: true,
+      legacyFound: legacyRecords.length > 0,
+      records: legacyRecords,
+    });
+  } catch (error) {
+    console.error("❌ Legacy Check Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while checking legacy history.",
+    });
+  }
+};
+
+const generateSfaId = async (req, res) => {
+  try {
+    const { formId } = req.params;
+    const { forceGenerate = false } = req.body;
+    const reviewerId = req.user.id;
+
+    // -------------------------------------------------
+    // FETCH FORM + USER + ZONE/DIVISION CODES
+    // -------------------------------------------------
+    const form = await Form.findOne({ formId }).populate({
+      path: "userId",
+      populate: [
+        { path: "railway_zone", select: "numericCode" },
+        { path: "division", select: "numericCode" },
+      ],
+    });
+
+    if (!form) {
+      return res.status(404).json({
+        success: false,
+        message: "Form not found.",
+      });
+    }
+console.log("form", form);
+    // ✅ VERIFY DIVISION ADMIN HAS APPROVED
+    if (form.approvalFlow?.divisionAdmin?.status !== "approved") {
+      return res.status(400).json({
+        success: false,
+        message: "Division Admin has not approved this form yet.",
+      });
+    }
+
+    if (form.formStatus !== "approved") {
+      return res.status(400).json({
+        success: false,
+        message: "Form is not approved yet.",
+      });
+    }
+
+    const user = form.userId;
+console.log("user", user);
+    // -------------------------------------------------
+    // PREVENT DOUBLE MEMBERSHIP FOR SAME FORM
+    // -------------------------------------------------
+    const existingMembershipForForm = await SfaMembershipDetails.findOne({
+      formId: form._id,
+    });
+console.log("existingMembershipForForm", existingMembershipForForm);
+
+    if (existingMembershipForForm) {
+      return res.status(409).json({
+        success: false,
+        message: "Membership already created for this form.",
+      });
+    }
+
+    // =================================================
+    // 1️⃣ FETCH LAST MEMBERSHIP (IF ANY)
+    // =================================================
+    const lastMembership = await SfaMembershipDetails
+      .findOne({ userId: user._id })
+      .sort({ approvedAt: -1 });
+console.log("lastMembership", lastMembership);
+    let finalSfaId = null;
+console.log("finalSfaId", finalSfaId);
+    // =================================================
+    // 2️⃣ EXISTING USER LOGIC (REJOIN FLOW)
+    // =================================================
+    if (lastMembership) {
+      // ---- cooldown enforcement ----
+      if (
+        !lastMembership.isActive &&
+        ["banned", "suspended", "withdrawn"].includes(lastMembership.endReason)
+      ) {
+        const TWO_YEARS = 2 * 365 * 24 * 60 * 60 * 1000;
+
+        if (
+          lastMembership.endDate &&
+          Date.now() <
+            new Date(lastMembership.endDate).getTime() + TWO_YEARS
+        ) {
+          return res.status(403).json({
+            success: false,
+            message:
+              "User is not eligible to rejoin yet (2-year cooling period).",
+          });
+        }
+      }
+
+      // ---- eligible rejoin → reuse lifetime SFA ID ----
+      if (!user.sfaId) {
+        return res.status(500).json({
+          success: false,
+          message:
+            "Data inconsistency: existing membership found but user has no SFA ID.",
+        });
+      }
+console.log("user.sfaId", user.sfaId);
+      finalSfaId = user.sfaId;
+    }
+console.log("finalSfaId", finalSfaId);
+    // =================================================
+    // 3️⃣ LEGACY HISTORY CHECK (SOFT WARNING)
+    // =================================================
+    const legacyMatches = await LegacyHistory.find({
+      $or: [
+        { cmsId: form.formData.cmsId },
+        { mobile: form.formData.whatsappNumber },
+        
+      ],
+    });
+console.log("legacyMatches", legacyMatches);
+    if (legacyMatches.length > 0 && !forceGenerate) {
+      return res.status(409).json({
+        success: false,
+        type: "LEGACY_WARNING",
+        message: "Legacy history found for this member.",
+        legacyMatches,
+      });
+    }
+
+    // =================================================
+    // 4️⃣ NEW USER → GENERATE NEW SFA ID
+    // =================================================
+    if (!finalSfaId) {
+      const zoneCode = user.railway_zone?.numericCode;
+      const divisionCode = user.division?.numericCode;
+
+      if (!zoneCode || !divisionCode) {
+        return res.status(400).json({
+          success: false,
+          message: "Zone or Division numeric code missing.",
+        });
+      }
+
+      const memberNumber = await getNextMemberNumber(
+        zoneCode,
+        divisionCode
+      );
+
+      finalSfaId = `SFA${zoneCode}${divisionCode}${String(
+        memberNumber
+      ).padStart(7, "0")}`;
+    }
+
+    // =================================================
+    // 5️⃣ CREATE MEMBERSHIP (FULL SNAPSHOT)
+    // =================================================
+    const membership = await SfaMembershipDetails.create({
+      userId: user._id,
+      formId: form._id,
+      // lifecycle
+      isActive: true,
+      joiningDate: form.joiningDate,
+      endDate: null,
+      endReason: null,
+      userEndReason: null,
+
+      // snapshot from form
+      workingStatus: form.workingStatus,
+      formName: form.formName,
+
+      formData: {
+        fatherName: form.formData.fatherName,
+        pfNumber: form.formData.pfNumber,
+        hrmsId: form.formData.hrmsId,
+        cmsId: form.formData.cmsId,
+        whatsappNumber: form.formData.whatsappNumber,
+
+        passportPhoto: form.formData.passportPhoto,
+        hrmsScreenshot: form.formData.hrmsScreenshot,
+        chalakDalScreenshot: form.formData.chalakDalScreenshot,
+
+        bloodGroup: form.formData.bloodGroup,
+        dateOfBirth: form.formData.dateOfBirth,
+
+        nominees: form.formData.nominees || [],
+      },
+
+      approvedBy: reviewerId,
+      approvedAt: new Date(),
+    });
+
+    // =================================================
+    // 6️⃣ UPDATE USER STATE
+    // =================================================
+    user.sfaId = finalSfaId; // safe for both new & rejoin
+    user.membershipStatus = "approved";
+    user.membershipRecordId = membership._id;
+    user.activeFormId = null;
+
+    await user.save();
+
+    // =================================================
+    // 7️⃣ FINAL RESPONSE
+    // =================================================
+    return res.status(201).json({
+      success: true,
+      message: "Membership approved successfully.",
+      sfaId: finalSfaId,
+      sfaIdSource: lastMembership ? "EXISTING" : "NEW", // ✅ Added for frontend
+      membershipId: membership._id,
+      rejoined: Boolean(lastMembership),
+    });
+  } catch (error) {
+    console.error("❌ Generate SFA ID Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while generating SFA ID.",
+    });
+  }
+};
+
+
+const terminateMembership = async (req, res) => {
+  try {
+    const { memberId, reason } = req.body;
+    const adminDivision = req.user.division;
+
+    // 1. Validate Member
+    const member = await User.findById(memberId);
+    if (!member) {
+      return res.status(404).json({ success: false, message: "Member not found" });
+    }
+
+    // 2. Authorization Check (Same Division)
+    if (member.division.toString() !== adminDivision.toString()) {
+      return res.status(403).json({ 
+        success: false, 
+        message: "Unauthorized: Member does not belong to your division." 
+      });
+    }
+
+    // 3. Update Membership Record
+    if (member.membershipRecordId) {
+      await SfaMembershipDetails.findByIdAndUpdate(member.membershipRecordId, {
+        isActive: false,
+        endDate: new Date(),
+        endReason: "suspended", // or 'terminated'
+        userEndReason: reason || "Terminated by Division Admin",
+      });
+    }
+
+    // 4. Update Active Form
+    if (member.activeFormId) {
+       await Form.findByIdAndUpdate(member.activeFormId, {
+         isActive: false,
+         formStatus: "rejected", 
+         currentStage: "Completed", 
+         rejectionNote: reason || "Terminated by Admin"
+       });
+    }
+
+    // 5. Update User Status
+    member.membershipStatus = "suspended"; 
+    member.activeFormId = null;
+    await member.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Membership terminated successfully.",
+    });
+
+  } catch (error) {
+    console.error("Error in terminateMembership:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while terminating membership.",
+    });
+  }
+};
+
 module.exports = {
   getDivisionDashboardStats,
   getDivisionHQs,
@@ -883,5 +1219,8 @@ module.exports = {
   getCollections,
   editAmount,
   scrapCollection,
-  updateProfilePhoto
+  updateProfilePhoto,
+  terminateMembership,
+  generateSfaId,
+  checkLegacyHistory,
 };

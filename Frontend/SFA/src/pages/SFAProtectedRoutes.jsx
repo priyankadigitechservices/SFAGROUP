@@ -48,7 +48,7 @@ const DashboardSkeleton = () => (
 // --------------------------------------------------
 const SFAProtectedRoute = () => {
   const user = useSelector((state) => state.user.data);
-
+  console.log(user)
   const { data, isLoading, error } = useQuery({
     queryKey: ["verifySfaMember"], // same key
     queryFn: async () => {
@@ -69,9 +69,30 @@ const SFAProtectedRoute = () => {
     toast.error("Error verifying SFA membership.");
     return <Navigate to="/member/sfa/form" replace />;
   }
+  // Check for withdrawn, suspended, or rejected status FIRST (before any API checks)
+  if (["withdrawn", "suspended", "rejected"].includes(user?.membershipStatus)) {
+    const message = "You voluntarily left SFA. Please reapply.";
+    
+    // Use a ref or check to prevent duplicate toasts
+    if (!sessionStorage.getItem('withdrawnToastShown')) {
+      toast.info(message);
+      sessionStorage.setItem('withdrawnToastShown', 'true');
+    }
+    
+    return <Navigate to="/member/sfa/form" replace />;
+  }
+  
+  // Clear the flag if user is not withdrawn
+  sessionStorage.removeItem('withdrawnToastShown');
 
-  // If user is NOT SFA member
-  if (data && !data.success) {
+  // If user has active membership but waiting for approval
+  if (user?.membership == null && data?.success == true) {
+    toast.info("Waiting for SFA ID approval.");
+    return <Navigate to="/member/dashboard" />;
+  }
+
+  // If user is NOT SFA member and has no membership
+  if (data && !data.success && user?.membership == null) {
     toast.info("Please complete your SFA form to access this section.");
     return <Navigate to="/member/sfa/form" replace />;
   }

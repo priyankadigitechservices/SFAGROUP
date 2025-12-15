@@ -16,12 +16,17 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 import { useForm } from "react-hook-form";
 import  useAuth  from "../hook/authHook";
+import { Eye, EyeOff } from "lucide-react";
+import { useState } from "react";
+
 
 export default function LoginForm() {
   const { loginMutation } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
+
 
   const onSubmit = (data) => {
-    loginMutation.mutate(data);
+    loginMutation.mutate(data);f
   };
 
   const {
@@ -119,29 +124,49 @@ export default function LoginForm() {
                   )}
                 </div>
 
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="password" className="text-xs sm:text-sm md:text-base">
-                      Password
-                    </Label>
-                    <Link
-                      to="/forgot-password"
-                      className="text-xs sm:text-sm md:text-base text-blue-600 hover:underline"
-                    >
-                      Forgot password?
-                    </Link>
-                  </div>
-                  <Input
-                    id="password"
-                    type="password"
-                    {...register("password", { required: "Password is required" })}
-                    placeholder="Enter your password"
-                    className="text-xs sm:text-sm md:text-base"
-                  />
-                  {errors.password && (
-                    <p className="text-red-500 text-xs sm:text-sm">{errors.password.message}</p>
-                  )}
-                </div>
+               <div className="space-y-1">
+  <div className="flex items-center justify-between">
+    <Label htmlFor="password" className="text-xs sm:text-sm md:text-base">
+      Password
+    </Label>
+    <Link
+      to="/forgot-password"
+      className="text-xs sm:text-sm md:text-base text-blue-600 hover:underline"
+    >
+      Forgot password?
+    </Link>
+  </div>
+
+  <div className="relative">
+    <Input
+      id="password"
+      type={showPassword ? "text" : "password"}
+      {...register("password", { required: "Password is required" })}
+      placeholder="Enter your password"
+      className="pr-10 text-xs sm:text-sm md:text-base"
+    />
+
+    <button
+      type="button"
+      onClick={() => setShowPassword((prev) => !prev)}
+      className="absolute inset-y-0 right-2 flex items-center text-gray-500 hover:text-gray-700"
+      tabIndex={-1}
+    >
+      {showPassword ? (
+        <EyeOff className="h-4 w-4" />
+      ) : (
+        <Eye className="h-4 w-4" />
+      )}
+    </button>
+  </div>
+
+  {errors.password && (
+    <p className="text-red-500 text-xs sm:text-sm">
+      {errors.password.message}
+    </p>
+  )}
+</div>
+
 
                 <Button
                   type="submit"

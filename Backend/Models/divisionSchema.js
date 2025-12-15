@@ -17,6 +17,11 @@ const divisionSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    numericCode: {
+      type: String,
+      required: true,
+      trim: true
+    },
     zone: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Zone", // link to Zone

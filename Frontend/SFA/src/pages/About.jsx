@@ -124,7 +124,7 @@ const AboutPage = () => {
                 Mr. Dambar Singh
               </h3>
               <p className="text-blue-600 font-medium text-sm mb-4">
-                LPG, TKD
+                LP/TKD/DLI/NR 
               </p>
               <div className="h-1 w-16 bg-gradient-to-r from-blue-600 to-blue-400 rounded-full mx-auto"></div>
             </div>

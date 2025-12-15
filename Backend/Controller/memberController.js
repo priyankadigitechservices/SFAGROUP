@@ -15,7 +15,6 @@ const { Collection } = require("../Models/collectionSchema");
 const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
 const logger = require("../utils/logger");
 
-
 const allowedWorkingStatus = ["working","railway sick","private sick","absent"]
 
 const getProfile = async (req, res) => {
@@ -71,6 +70,24 @@ const getProfile = async (req, res) => {
   }
 };
 
+const lastMembership = async (req, res) => {
+  try {
+    const user = req.user;
+    console.log(user);
+    const lastMembership = await SfaMembershipDetails.findOne({ userId: user.id }).sort({ endDate: -1 }).lean();
+    console.log(lastMembership);
+    return res.json({
+      success: true,
+      data: lastMembership,
+    });
+  } catch (error) {
+    console.error("Error in lastMembership:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while fetching last membership",
+    });
+  }
+};
 
 
 const sfaFormSubmission = async (req, res, next) => {
@@ -85,6 +102,7 @@ const sfaFormSubmission = async (req, res, next) => {
       fatherName = "Not defined",
       bloodGroup = "Not defined",
       nominees,
+      whatsappNumber,
       currentStatus,
     } = req.body;
 
@@ -164,6 +182,7 @@ const sfaFormSubmission = async (req, res, next) => {
         chalakDalScreenshot: imageUrls[2],
         nominees: parsedNominees,
         currentStage: "HQ",
+        whatsappNumber
       },
     });
 
@@ -185,9 +204,22 @@ const sfaFormSubmission = async (req, res, next) => {
 const isSFAMember = async (req, res) => {
   try {
     const userId = req.user.id;
+    logger.info(`🔍 Checking SFA membership for userId: ${userId}`);
+    
     // Find only active SFA form
     const sfaDetails = await Form.findOne({ userId, isActive: true });
-    logger.info(sfaDetails);
+    logger.info(`📋 SFA Details found: ${sfaDetails ? 'YES' : 'NO'}`);
+    
+    if (!sfaDetails) {
+      // Check if user has ANY form (active or not) for debugging
+      const anyForm = await Form.findOne({ userId });
+      if (anyForm) {
+        logger.warn(`⚠️ User has a form but it's not active. Form ID: ${anyForm._id}, isActive: ${anyForm.isActive}, status: ${anyForm.status}`);
+      } else {
+        logger.info("❌ User has no form at all in the database.");
+      }
+    }
+    
     if (!sfaDetails) {
       logger.info("User is not an active SFA member.");
       return res.status(200).json({
@@ -211,7 +243,6 @@ const isSFAMember = async (req, res) => {
   }
 };
 
-
 const getSfaDetails = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -228,7 +259,6 @@ const getSfaDetails = async (req, res) => {
   }
 };
 
-// const Payment = require("../Models/paymentSchema");
 const paymentHistory = async (req, res, next) => {
   try {
     const userId = req.user.id; // From auth middleware
@@ -536,7 +566,231 @@ const getDesignationsBySubDept = async (req, res, next) => {
   }
 }
 
+const getUserHistory = async (req, res) => {
+  try {
+    const userId = req.params.userId;
+
+    // Validate user exists
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // ------------------------------
+    // 1️⃣ Get all SFA forms submitted by user
+    // ------------------------------
+    const formHistory = await Form.find({ userId })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // ------------------------------
+    // 2️⃣ Get all membership cycles
+    // ------------------------------
+    const membershipHistory = await SfaMembershipDetails.find({ userId })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // ------------------------------
+    // 3️⃣ Build unified timeline (optional but useful)
+    // ------------------------------
+    const timeline = [];
+
+    // Add form events
+    formHistory.forEach((form) => {
+      timeline.push({
+        type: "form",
+        eventTitle: "SFA Form Submission",
+        formStatus: form.formStatus,
+        stage: form.currentStage,
+        formId: form.formId,
+        createdAt: form.createdAt,
+        updatedAt: form.updatedAt,
+        note: form.rejectionNote || "",
+      });
+    });
+
+    // Add membership events
+    membershipHistory.forEach((m) => {
+      timeline.push({
+        type: "membership",
+        eventTitle: "Membership Cycle",
+        membershipId: m.membershipId,
+        status: m.membershipStatus || (m.isActive ? "active" : "inactive"),
+        joiningDate: m.joiningDate,
+        approvedAt: m.approvedAt,
+        endDate: m.endDate || null,
+        approvedBy: m.approvedBy,
+        createdAt: m.createdAt,
+      });
+    });
+
+    // ------------------------------
+    // 4️⃣ Sort timeline by date desc
+    // ------------------------------
+    timeline.sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+
+    // ------------------------------
+    // 5️⃣ Send Response
+    // ------------------------------
+    return res.status(200).json({
+      success: true,
+      user: {
+        id: user._id,
+        name: user.name,
+        sfaId: user.sfaId || null,
+        membershipStatus: user.membershipStatus,
+      },
+      membershipHistory,
+      formHistory,
+      timeline,
+    });
+  } catch (err) {
+    console.error("❌ Error fetching user history:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while fetching history",
+    });
+  }
+};
+
+
+
+const leaveMembership = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { reason } = req.body;
+
+    // 1. Validate User
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    if (user.membershipStatus !== "approved") {
+      return res.status(400).json({ 
+        success: false, 
+        message: "You are not an active member or already withdrawn." 
+      });
+    }
+
+    // 2. Update Membership Record
+    if (user.membershipRecordId) {
+      await SfaMembershipDetails.findByIdAndUpdate(user.membershipRecordId, {
+        isActive: false,
+        endDate: new Date(),
+        endReason: "withdrawn",
+        userEndReason: reason || "User left voluntarily",
+      });
+    }
+
+    // 3. Update Form (if exists) implementation
+    // Find the active form or the one linked to membership
+    if (user.activeFormId) {
+       await Form.findByIdAndUpdate(user.activeFormId, {
+         isActive: false,
+         formStatus: "withdrawn",
+         currentStage: "Withdrawn",
+         withdrawalNote: "Member voluntarily left membership after approval",
+         isWithdrawn: true
+       });
+    } else {
+      // Fallback: find any active form for this user
+      await Form.updateMany(
+        { userId, isActive: true },
+        { 
+          isActive: false,
+          formStatus: "withdrawn",
+          currentStage: "Withdrawn",
+          withdrawalNote: "Member voluntarily left membership"
+        }
+      );
+    }
+
+    // 4. Update User Status
+    user.membershipStatus = "withdrawn";
+    user.activeFormId = null; 
+    user.membershipRecordId = null;
+    // We keep membershipRecordId for history reference? 
+    // Actually, usually we might keep it or clear it. 
+    // If we clear it, `getProfile` might not show the "last" membership. 
+    // Let's Keep it, but rely on `membershipStatus` to know they are out.
+    // Or better, `getProfile` checks `SfaMembershipDetails` which is now `isActive: false`.
+    
+    await user.save();
+
+    logger.info(`User ${userId} left membership. Reason: ${reason}`);
+
+    return res.status(200).json({
+      success: true,
+      message: "Membership ended successfully.",
+    });
+
+  } catch (error) {
+    console.error("Error in leaveMembership:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while processing membership withdrawal.",
+    });
+  }
+};
+
+
+
+const checkReapplyEligibility = async (req, res, next) => {
+  try {
+    const userId = req.user.userId;
+
+    // Fetch the latest membership (ended most recently)
+    const lastMembership = await SfaMembershipDetails.findOne({ user: userId })
+      .sort({ endDate: -1 })
+      .select("endDate");
+
+    // If user was never a member → eligible
+    if (!lastMembership) {
+      return res.status(200).json({
+        eligible: true,
+        message: "User is eligible to apply for membership"
+      });
+    }
+
+    const today = new Date();
+    const endDate = new Date(lastMembership.endDate);
+
+    const diffInMs = today - endDate;
+    const diffInYears = diffInMs / (1000 * 60 * 60 * 24 * 365.25);
+
+    if (diffInYears < 2) {
+      return res.status(200).json({
+        eligible: false,
+        message: "User is not eligible to reapply for membership",
+        reasons: [
+          "Minimum gap of 2 years is required after last membership ended",
+          `Last membership ended on ${endDate.toDateString()}`
+        ],
+        eligibleAfter: new Date(
+          endDate.setFullYear(endDate.getFullYear() + 2)
+        )
+      });
+    }
+
+    return res.status(200).json({
+      eligible: true,
+      message: "User is eligible to reapply for membership"
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+
+
 module.exports = {
+  leaveMembership,
   getProfile,
   sfaFormSubmission,
   getSfaDetails,
@@ -554,4 +808,7 @@ module.exports = {
   getDepartments,
   getSubDepartmentsByDept,
   getDesignationsBySubDept,
+  getUserHistory,
+  checkReapplyEligibility,
+  lastMembership
 };

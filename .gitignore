@@ -6,7 +6,9 @@
 /Backend/customErrors.zip
 *.log
 /Frontend/SFA/.env
-
+/Backend/Models/counterSync.js
+/Backend/Models/*.csv
+/Backend/Models/legacyHistory.js
 
 dist
 dist-ssr

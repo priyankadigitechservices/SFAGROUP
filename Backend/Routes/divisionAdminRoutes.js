@@ -24,6 +24,9 @@ const {
   editAmount,
   scrapCollection,
   updateProfilePhoto,
+  terminateMembership,
+  checkLegacyHistory,
+  generateSfaId
 } = require("../Controller/divisionAdminController");
 const { upload } = require("../Middleware/upload");
 
@@ -135,5 +138,8 @@ divisionAdminRouter.post("/collection/initiate", verifyAccessToken, verifyDivisi
 divisionAdminRouter.get("/collection/all", verifyAccessToken, verifyDivisionAdmin, getCollections);
 divisionAdminRouter.post("/collection/edit-amount", verifyAccessToken, verifyDivisionAdmin, editAmount);
 divisionAdminRouter.post("/collection/scrap", verifyAccessToken, verifyDivisionAdmin, scrapCollection);
+divisionAdminRouter.post("/terminate-membership", verifyAccessToken, verifyDivisionAdmin, terminateMembership);
+divisionAdminRouter.post("/form-details/:formId/generate-sfa-id", verifyAccessToken, verifyDivisionAdmin, generateSfaId);
+divisionAdminRouter.get("/form-details/:formId/legacy-check", verifyAccessToken, verifyDivisionAdmin, checkLegacyHistory);
 
 module.exports = divisionAdminRouter;

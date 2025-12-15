@@ -61,12 +61,30 @@ export function ProfileContent() {
   const [newPhone, setNewPhone] = React.useState(user?.phone || "");
   const [loading, setLoading] = React.useState(false);
   const [uploadingPhoto, setUploadingPhoto] = React.useState(false);
+  const [openLeaveDialog, setOpenLeaveDialog] = React.useState(false);
+  const [leaveConfirmation, setLeaveConfirmation] = React.useState("");
+  const [activityLoading, setActivityLoading] = React.useState(false);
   const fileInputRef = React.useRef(null);
   React.useEffect(() => {
     if (membership) {
       dispatch(setApplications(membership));
     }
   }, [membership, dispatch]);
+
+
+  const handleLeaveMembership = async () => {
+    try {
+      setActivityLoading(true);
+      await axiosInstance.post("/leave-membership", { reason: "User voluntarily left" });
+      toast.success("Membership ended successfully.");
+      setOpenLeaveDialog(false);
+      queryClient.invalidateQueries(["user"]);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to leave membership");
+    } finally {
+      setActivityLoading(false);
+    }
+  };
 
   const handleProfilePhotoClick = () => {
     fileInputRef.current?.click();
@@ -317,7 +335,7 @@ export function ProfileContent() {
 
         {/* User Info Cards */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <Card className="hover:shadow-lg transition-all duration-300 animate-in slide-in-from-left duration-500">
+          <Card className="hover:shadow-lg transition-all animate-in slide-in-from-left duration-500">
             <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <User className="h-5 w-5 text-blue-600" />
@@ -332,7 +350,7 @@ export function ProfileContent() {
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-all duration-300 animate-in slide-in-from-bottom duration-500 delay-100">
+          <Card className="hover:shadow-lg transition-all animate-in slide-in-from-bottom duration-500 delay-100">
             <CardHeader className="bg-gradient-to-r from-green-50 to-teal-50">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Briefcase className="h-5 w-5 text-green-600" />
@@ -347,7 +365,7 @@ export function ProfileContent() {
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-all duration-300 animate-in slide-in-from-right duration-500 delay-200">
+          <Card className="hover:shadow-lg transition-all animate-in slide-in-from-right duration-500 delay-200">
             <CardHeader className="bg-gradient-to-r from-purple-50 to-pink-50">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Shield className="h-5 w-5 text-purple-600" />
@@ -557,6 +575,71 @@ export function ProfileContent() {
                 Close
               </Button>
             </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Leave Membership Section */}
+        {user?.membershipStatus === "approved" && (
+          <div className="mt-8 pt-6 border-t border-red-100">
+            <h3 className="text-xl font-bold text-red-600 mb-4 flex items-center gap-2">
+              <AlertCircle className="w-6 h-6" />
+              Membership Management
+            </h3>
+            <Card className="border-red-200 bg-red-50/50">
+              <CardContent className="pt-6">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                  <div>
+                    <h4 className="text-lg font-semibold text-gray-900">Leave Membership</h4>
+                    <p className="text-sm text-gray-600 mt-1">
+                      Voluntarily leave the SFA membership. This action is irreversible.
+                    </p>
+                  </div>
+                  <Button
+                    variant="destructive"
+                    onClick={() => setOpenLeaveDialog(true)}
+                  >
+                    Leave Membership
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Leave Confirmation Dialog */}
+        <Dialog open={openLeaveDialog} onOpenChange={setOpenLeaveDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="text-red-600 font-bold flex items-center gap-2">
+                 <AlertCircle className="w-5 h-5" /> 
+                 Leave Membership
+              </DialogTitle>
+              <div className="py-4">
+                <p className="text-sm text-gray-600 mb-4">
+                  This will cancel your SFA membership. You will lose all access to member benefits.
+                  <br /><br />
+                  To confirm, please type <strong>I am Leaving This Membership</strong> below.
+                </p>
+                <Input
+                  value={leaveConfirmation}
+                  onChange={(e) => setLeaveConfirmation(e.target.value)}
+                  placeholder="Type the confirmation phrase"
+                  className="border-red-300 focus:ring-red-500"
+                />
+              </div>
+              <DialogFooter>
+                <Button variant="ghost" onClick={() => setOpenLeaveDialog(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleLeaveMembership}
+                  disabled={leaveConfirmation !== "I am Leaving This Membership" || activityLoading}
+                >
+                  {activityLoading ? "Processing..." : "Confirm & Leave"}
+                </Button>
+              </DialogFooter>
+            </DialogHeader>
           </DialogContent>
         </Dialog>
       </div>

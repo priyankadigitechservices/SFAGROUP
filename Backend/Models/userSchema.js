@@ -39,7 +39,7 @@ const userSchema = mongoose.Schema(
         "Zone Admin",
         "Division Admin",
         "HQ Admin",
-        "Collection Coordinator",
+        "Collection Admin",
         "Member",
       ],
       default: ["Member"],
@@ -82,8 +82,8 @@ const userSchema = mongoose.Schema(
     },
     membershipStatus: {
       type: String,
-      enum: ["none", "pending", "approved", "rejected", "withdrawn"],
-      default: "none",
+      enum: ["suspended", "pending", "approved", "rejected", "withdrawn", "none"],
+      default: "pending",
     },
 
     activeFormId: {
@@ -96,6 +96,7 @@ const userSchema = mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "SfaMembershipDetails",
       default: null,
+      
     },
   },
   {

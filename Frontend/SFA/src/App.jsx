@@ -16,7 +16,7 @@ import Unauthorized from "./pages/Unauthorized";
 
 // Member dashboard pages
 import Dashboard from "./pages/MemberPages/Dashboard";
-import HistoryPage from "./pages/HistoryPage";
+import HistoryPage from "./pages/MemberPages/HistoryPage";
 import PaymentPage from "./pages/paymentPage";
 import SettingPage from "./pages/SettingPage";
 import MyApplication from "./pages/MemberPages/MyApplication";
@@ -102,12 +102,13 @@ export default function App() {
       <Route element={<RequireRole allowedRoles={["Member"]} />}>
         <Route path="/member" element={<DashboardLayout />}>
           <Route path="success" element={<Success />} />
-
+          <Route path="dashboard" element={<Dashboard />} />
           <Route path="sfa/success/page" element={<SFASuccessPage />} />
           <Route path="sfa/form" element={<MainFormLayout />} />
-          <Route element={<SFAProtectedRoute />}>
-            <Route path="dashboard" element={<Dashboard />} />
             <Route path="my-applications" element={<MyApplication />} />
+            <Route path="form-details/:id" element={<FormDetails />} />
+
+          <Route element={<SFAProtectedRoute />}>
             <Route path="transfer-request" element={<TransferRequestPage />} />
             <Route path="transfer-history" element={<TransferRequestHistory />} />
             <Route path="all-announcements" element={<AllAnnouncements />} />
@@ -115,7 +116,6 @@ export default function App() {
             <Route path="payments" element={<PaymentPage />} />
             <Route path="stripe" element={<StripePayment />} />
             <Route path="settings" element={<SettingPage />} />
-            <Route path="form-details/:id" element={<FormDetails />} />
             <Route path="myprofile" element={<ProfileContent />} />
           </Route>
           <Route path="cancel" element={<Cancel />} />

@@ -118,12 +118,12 @@ const limiter = rateLimit({
 // ===================================================
 logger.info("Mounting routes...");
 app.use("/api", authRoutes);
-app.use("/api",limiter, memberRoutes);
+app.use("/api", memberRoutes);
 app.use("/api/hq-admin", lobbyRoutes);
 app.use("/api/division-admin", divisionAdminRouter);
 app.use("/api/public", publicRoutes);
 app.use("/api/master-admin", masterAdminRoute);
-app.use("/api/otp",limiter, otpRouter);
+app.use("/api/otp", otpRouter);
 
 // ===================================================
 // ERROR HANDLER

@@ -118,7 +118,7 @@ export default function MyApplication() {
               <TableCell>
                 <Link
                   to={`/member/form-details/${form.formId}`}
-                  target="_blank"
+                  // target="_blank"
                   className="text-blue-600 hover:underline"
                   rel="noopener noreferrer"
                 >

@@ -26,12 +26,12 @@ const membershipDetailsSchema = new mongoose.Schema(
       required: true,
     },
 
-    // Unique membership ID generated once approved
-    membershipId: {
-      type: String,
-      required: true,
-      unique: true,
-    },
+    // Unique membership ID generated once approved  --> no need for this membershipID 
+    // membershipId: {
+    //   type: String,
+    //   required: true,
+    //   unique: true,
+    // },
 
     // Exact values copied from the approved Form -----------
 
@@ -39,6 +39,20 @@ const membershipDetailsSchema = new mongoose.Schema(
       type: String,
       enum: ["working", "railway sick", "private sick", "absent"],
       required: true,
+    },
+    endDate: {
+      type: Date,
+      default: null,
+    },
+
+    endReason: {
+      type: String,
+      enum: ["withdrawn", "suspended", "banned", "completed", "No Payment", "Other"],
+      default: null,
+    },
+    userEndReason: {
+      type: String,
+      default: null,
     },
 
     isActive: { type: Boolean, default: true },

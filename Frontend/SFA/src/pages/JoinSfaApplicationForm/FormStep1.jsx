@@ -33,7 +33,7 @@ export default function FormStep1({ hasExistingSfaId = false }) {
   });
 
   const  user  = useSelector((state) => state.user.data);
-
+  console.log(user)
   const dob = new Date(user?.dob).toLocaleString("en-IN", {
     day: "numeric",
     month: "long",
@@ -81,12 +81,14 @@ export default function FormStep1({ hasExistingSfaId = false }) {
           </div>
 
           {/* PF Number */}
-          <div className="space-y-2">
+          <div className={`space-y-2 ${hasExistingSfaId ? 'hover:cursor-not-allowed' : ''}`}>
             <Label htmlFor="pfNumber">
               PF Number <span className="text-red-500">*</span>
             </Label>
             <Input
               id="pfNumber"
+              disabled={hasExistingSfaId}
+              className={hasExistingSfaId ? "cursor-not-allowed opacity-60" : ""}
               {...register("pfNumber", { 
                 required: "PF number is required",
                 pattern: {
@@ -114,12 +116,14 @@ export default function FormStep1({ hasExistingSfaId = false }) {
           </div>
 
           {/* HRMS ID */}
-          <div className="space-y-2">
+          <div className={`space-y-2 ${hasExistingSfaId ? 'hover:cursor-not-allowed' : ''}`}>
             <Label htmlFor="hrmsId">
               HRMS ID <span className="text-red-500">*</span>
             </Label>
             <Input
               id="hrmsId"
+              disabled={hasExistingSfaId}
+              className={hasExistingSfaId ? "cursor-not-allowed opacity-60" : ""}
               {...register("hrmsId", { 
                 required: "HRMS ID is required",
                 pattern: {
@@ -144,14 +148,12 @@ export default function FormStep1({ hasExistingSfaId = false }) {
           </div>
 
           {/* CMS ID */}
-          <div className={`space-y-2 ${hasExistingSfaId ? 'hover:cursor-not-allowed' : ''}`}>
+          <div className={`space-y-2`}>
             <Label htmlFor="cmsId">
               CMS ID <span className="text-red-500">*</span>
             </Label>
             <Input
               id="cmsId"
-              disabled={hasExistingSfaId}
-              className={hasExistingSfaId ? "cursor-not-allowed opacity-60" : ""}
               {...register("cmsId", { 
                 required: "CMS ID is required",
                 pattern: {
@@ -177,7 +179,7 @@ export default function FormStep1({ hasExistingSfaId = false }) {
                 }
               }}
               maxLength={8}
-              placeholder={hasExistingSfaId ? "CMS ID already assigned" : "e.g., ABC1234"}
+              placeholder="e.g., ABC1234"
             />
             {errors.cmsId && (
               <p className="text-sm text-red-500">{errors.cmsId.message}</p>
@@ -290,6 +292,7 @@ export default function FormStep1({ hasExistingSfaId = false }) {
               name="bloodGroup"
               control={control}
               rules={{ required: "Blood group is required" }}
+              value={hasExistingSfaId && user?.membership?.formData?.bloodGroup}
               render={({ field }) => (
                 <Select onValueChange={field.onChange} value={field.value}>
                   <SelectTrigger id="bloodGroup">

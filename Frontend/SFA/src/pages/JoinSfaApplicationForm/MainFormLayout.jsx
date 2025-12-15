@@ -12,15 +12,51 @@ import FinalFormReview from "./FinalFormReview";
 import useSfaFormUpload from "@/hook/sfaFormUpload";
 import { useLocation } from "react-router-dom";
 import axiosInstance from "@/services/api/api";
+import IneligibilityCard from "./IneligibilityCard";
 
 function MainFormLayout() {
   const [currentStep, setCurrentStep] = useState(1);
   const { uploadMutation } = useSfaFormUpload();
-  
+  const [eligibility, setEligibility] = useState(null);
+  const [checkingEligibility, setCheckingEligibility] = useState(true);
+  const [lastMembership, setLastMembership] = useState(null);
+
   // Get user data to check for existing SFA ID
   const user = useSelector((state) => state.user.data);
   const hasExistingSfaId = Boolean(user?.sfaId);
 
+  // Check reapply eligibility on component mount
+useEffect(() => {
+  const checkEligibilityAndFetchMembership = async () => {
+    try {
+      // 1️⃣ Check eligibility
+      const eligibilityRes = await axiosInstance.get(
+        "/membership/reapply-eligibility"
+      );
+
+      setEligibility(eligibilityRes.data);
+
+      // 2️⃣ Only if eligible → fetch last membership details
+      if (eligibilityRes.data?.eligible) {
+        const membershipRes = await axiosInstance.get(
+          "/last-membership-details"
+        );
+        setLastMembership(membershipRes.data.data);
+      }
+
+    } catch (error) {
+      console.error("Eligibility check failed:", error);
+      // Fail-open strategy (your existing approach)
+      setEligibility({ eligible: true });
+    } finally {
+      setCheckingEligibility(false);
+    }
+  };
+
+  checkEligibilityAndFetchMembership();
+}, []);
+
+console.log(lastMembership);
   const renderStepIndicator = () => {
     return (
       <div className="">
@@ -108,60 +144,87 @@ function MainFormLayout() {
   const location = useLocation();
 
   // If navigated here in edit mode, prefill the form with existing data
-  useEffect(() => {
-    const sfa = location.state?.sfaDetails;
-    if (sfa) {
-      const fd = sfa.formData || {};
-      
-      // Format workingStatus to match select options (capitalize each word)
-      let formattedStatus = "";
-      if (sfa.workingStatus) {
-        formattedStatus = sfa.workingStatus
-          .split(' ')
-          .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-          .join(' ');
-      }
-      
-      methods.reset({
-        fatherName: fd.fatherName || "",
-        pfNumber: fd.pfNumber || "",
-        hrmsId: fd.hrmsId || "",
-        cmsId: fd.cmsId || "",
-        dateOfBirth: fd.dateOfBirth || "",
-        whatsappNumber: fd.whatsappNumber || "",
-        designation: fd.designation || "",
-        bloodGroup: fd.bloodGroup || "",
-        currentStatus: formattedStatus || fd.currentStatus || "",
-        nominees: Array.isArray(fd.nominees)
-          ? fd.nominees.map((n) => ({
-              name: n.name || "",
-              relation: n.relation || "",
-              percentage: n.percentage || n.sharePercentage || "",
-            }))
-          : [],
-      });
-    } else if (hasExistingSfaId) {
-      // If user has existing SFA ID, fetch their SFA details to get workingStatus
-      const fetchSfaDetails = async () => {
-        try {
-          const response = await axiosInstance.get("/sfa-member-details");
-          const sfaDetails = response.data?.SFADetails;
-          if (sfaDetails?.workingStatus) {
-            // Capitalize first letter to match the select options format
-            const formattedStatus = sfaDetails.workingStatus
-              .split(' ')
-              .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-              .join(' ');
-            methods.setValue("currentStatus", formattedStatus);
-          }
-        } catch (error) {
-          console.error("Failed to fetch SFA details:", error);
-        }
-      };
-      fetchSfaDetails();
+useEffect(() => {
+  // Edit mode always wins
+  const sfa = location.state?.sfaDetails;
+  if (sfa) {
+    const fd = sfa.formData || {};
+
+    let formattedStatus = "";
+    if (sfa.workingStatus) {
+      formattedStatus = sfa.workingStatus
+        .split(" ")
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(" ");
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.state, hasExistingSfaId]);
+
+    methods.reset({
+      fatherName: fd.fatherName || "",
+      pfNumber: fd.pfNumber || "",
+      hrmsId: fd.hrmsId || "",
+      cmsId: fd.cmsId || "",
+      dateOfBirth: fd.dateOfBirth || "",
+      whatsappNumber: fd.whatsappNumber || "",
+      designation: fd.designation || "",
+      bloodGroup: fd.bloodGroup || "",
+      currentStatus: formattedStatus || fd.currentStatus || "",
+      nominees: Array.isArray(fd.nominees)
+        ? fd.nominees.map((n) => ({
+            name: n.name || "",
+            relation: n.relation || "",
+            percentage: n.percentage || n.sharePercentage || "",
+          }))
+        : [],
+    });
+
+    return;
+  }
+
+  // 🔐 Eligibility gate
+  if (!eligibility?.eligible) return;
+
+  // Existing SFA user → prefill from lastMembership
+  if (hasExistingSfaId && lastMembership) {
+    if (lastMembership.workingStatus) {
+      const formattedStatus = lastMembership.workingStatus
+        .split(" ")
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(" ");
+
+      methods.setValue("currentStatus", formattedStatus);
+    }
+
+    if (lastMembership.formData?.cmsId)
+      methods.setValue("cmsId", lastMembership.formData.cmsId);
+
+    if (lastMembership.formData?.fatherName)
+      methods.setValue("fatherName", lastMembership.formData.fatherName);
+
+    if (lastMembership.formData?.bloodGroup)
+      methods.setValue("bloodGroup", lastMembership.formData.bloodGroup);
+
+    if (lastMembership.formData?.pfNumber)
+      methods.setValue("pfNumber", lastMembership.formData.pfNumber);
+
+    if (lastMembership.formData?.hrmsId)
+      methods.setValue("hrmsId", lastMembership.formData.hrmsId);
+
+    if (lastMembership.formData?.whatsappNumber)
+      methods.setValue("whatsappNumber", lastMembership.formData.whatsappNumber);
+
+    // Auto-fill nominees from last membership
+    if (lastMembership.formData?.nominees && Array.isArray(lastMembership.formData.nominees)) {
+      const formattedNominees = lastMembership.formData.nominees.map((nominee) => ({
+        name: nominee.name || "",
+        relation: nominee.relation || "",
+        percentage: nominee.percentage || "",
+      }));
+      methods.setValue("nominees", formattedNominees);
+    }
+  }
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [location.state, hasExistingSfaId, lastMembership, eligibility]);
 
   const onSubmit = async (data) => {
     const formData = new FormData();
@@ -216,6 +279,25 @@ function MainFormLayout() {
 
   // Determine if Next button should be disabled
   const isNextDisabled = currentStep === 1 && currentStatus !== "Working";
+
+  // Show loading state while checking eligibility
+  if (checkingEligibility) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen w-full bg-gray-100 p-4">
+        <Card className="w-full max-w-2xl p-6 shadow-lg bg-white rounded-lg">
+          <div className="flex flex-col items-center justify-center py-12">
+            <Loader2 className="h-12 w-12 animate-spin text-blue-600 mb-4" />
+            <p className="text-gray-600">Checking eligibility...</p>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  // Show ineligibility card if user is not eligible
+  if (eligibility && !eligibility.eligible) {
+    return <IneligibilityCard eligibility={eligibility} />;
+  }
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen w-full bg-gray-100 p-4">

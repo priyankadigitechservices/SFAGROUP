@@ -850,10 +850,69 @@ const updateProfilePhoto = async (req, res) => {
 };
 
 
+const terminateMembership = async (req, res) => {
+  try {
+    const { memberId, reason } = req.body;
+    const adminHq = req.user.hq;
+
+    // 1. Validate Member
+    const member = await User.findById(memberId);
+    if (!member) {
+      return res.status(404).json({ success: false, message: "Member not found" });
+    }
+
+    // 2. Authorization Check (Same HQ)
+    if (member.hq.toString() !== adminHq.toString()) {
+      return res.status(403).json({ 
+        success: false, 
+        message: "Unauthorized: Member does not belong to your HQ." 
+      });
+    }
+
+    // 3. Update Membership Record
+    if (member.membershipRecordId) {
+      await SfaMembershipDetails.findByIdAndUpdate(member.membershipRecordId, {
+        isActive: false,
+        endDate: new Date(),
+        endReason: "suspended",
+        userEndReason: reason || "Terminated by HQ Admin",
+      });
+    }
+
+    // 4. Update Active Form
+    if (member.activeFormId) {
+       await Form.findByIdAndUpdate(member.activeFormId, {
+         isActive: false,
+         formStatus: "rejected", 
+         currentStage: "Completed", 
+         rejectionNote: reason || "Terminated by HQ Admin"
+       });
+    }
+
+    // 5. Update User Status
+    member.membershipStatus = "suspended"; 
+    member.activeFormId = null;
+    await member.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Membership terminated successfully.",
+    });
+
+  } catch (error) {
+    console.error("Error in terminateMembership:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while terminating membership.",
+    });
+  }
+};
+
 module.exports = {
   getLobbyAdminApplications,
   updateLobbyApprovalStatus,
   getAllMembers,
+  getApplicationStatusCounts,
   getApplicationStatusCounts,
   getCollectionCoordinators,
   assignCollectionCoordinatorRights,
@@ -863,5 +922,6 @@ module.exports = {
   unassignMemberFromCollectionCoordinator,
   getAllCoordinatorAssignments,
   updateMemberActiveStatus,
-  updateProfilePhoto
+  updateProfilePhoto,
+  terminateMembership
 };

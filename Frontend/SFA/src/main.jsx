@@ -21,16 +21,16 @@ createRoot(document.getElementById("root")).render(
           <LanguageProvider>
             <App />
             <ToastContainer 
-              position="top-right"
-              autoClose={1000}
-              hideProgressBar={false}
+              position="top-center"
+              autoClose={1500}
+              hideProgressBar={true}
               newestOnTop={true}
               closeOnClick
               rtl={false}
               pauseOnFocusLoss
               draggable
               pauseOnHover
-              theme="light"
+              theme="dark"
             />
           </LanguageProvider>
         </PersistGate>

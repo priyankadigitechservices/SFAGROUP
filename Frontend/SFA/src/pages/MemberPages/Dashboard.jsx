@@ -17,7 +17,7 @@ import { Wallet, User, TrendingUp, Calendar } from "lucide-react";
 import { getDetailedJoinDuration } from "@/utils/dateUtils";
 import AnnouncementsPreview from "@/components/AnnouncementsPreview";
 import { PaymentsChart } from "../chart";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/services/api/api";
 import { toast } from "react-toastify";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,23 +27,26 @@ import { getBeneficiaryCollections } from "@/services/api/beneficiaryCollection.
 
 function Dashboard() {
   const user = useSelector((state) => state.user.data);
+  console.log(user)
   const role = useSelector((state) => state.auth.currentRole);
-  // Fetch SFA membership status
+  const queryClient = useQueryClient();
+
+  // Invalidate and refetch user data when dashboard mounts
+  React.useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ["user"] });
+  }, [queryClient]);
+
+  // Check if user has submitted SFA form (pending approval)
   const {
-    data: isSFAMember,
-    isLoading,
-    error,
+    data: sfaFormStatus,
+    isLoading: formStatusLoading,
   } = useQuery({
     queryKey: ["verifySfaMember", user?._id],
     queryFn: async () => {
-      try {
-        const response = await axiosInstance.get("/verify-sfa-member");
-        return response.data;
-      } catch (err) {
-        throw err;
-      }
+      const response = await axiosInstance.get("/verify-sfa-member");
+      return response.data;
     },
-    enabled: !!user,
+    enabled: !!user && !user?.membership, // Only check if user doesn't have membership
     staleTime: 0,
   });
 
@@ -55,24 +58,18 @@ function Dashboard() {
   } = useQuery({
     queryKey: ["beneficiaryCollections"],
     queryFn: getBeneficiaryCollections,
-    enabled: !!user,
+    enabled: !!user && !!user?.membership, // Only fetch if user has membership
   });
 
   // Handle API Errors
-  React.useEffect(() => {
-    if (error) {
-      toast.error(error.message || "Failed to verify membership status");
-    }
-  }, [error]);
-
   React.useEffect(() => {
     if (collectionsError) {
       toast.error("Failed to load beneficiary collections");
     }
   }, [collectionsError]);
 
-  // Show full page skeleton while user or API data is loading
-  if (!user || isLoading) {
+  // Show full page skeleton while user is loading
+  if (!user || formStatusLoading) {
     return (
       <div className="container w-full mx-auto space-y-6 p-4">
         {/* Announcements Skeleton */}
@@ -101,12 +98,73 @@ function Dashboard() {
     );
   }
 
-  // Redirect if user is not an SFA member
-  if (error || (isSFAMember && !isSFAMember.success)) {
-    // Toast is handled in useEffect for error, but we might need one for !success if no error
-    if (!error && isSFAMember && !isSFAMember.success) {
-        toast.error(isSFAMember?.message || "Error verifying SFA membership.");
-    }
+  // Check if user is SFA member by checking if membership exists
+  const isSFAMember = !!user?.membership && user?.sfaId;
+
+  // Check if user has submitted form but pending approval
+  const hasPendingForm = !isSFAMember && sfaFormStatus?.success;
+
+  // Show pending approval card if form is submitted but not approved
+  if (hasPendingForm) {
+    return (
+      <div className="container w-full mx-auto p-4 flex items-center justify-center min-h-[80vh]">
+        <Card className="max-w-2xl w-full rounded-2xl shadow-2xl border-none bg-gradient-to-br from-yellow-50 via-orange-50 to-amber-50 dark:from-gray-800 dark:to-gray-900 overflow-hidden">
+          <div className="h-2 bg-gradient-to-r from-yellow-500 via-orange-500 to-amber-500 animate-pulse"></div>
+          <CardContent className="p-8 md:p-12 text-center space-y-6">
+            <div className="relative inline-block">
+              <div className="absolute inset-0 bg-yellow-400 rounded-full blur-2xl opacity-30 animate-pulse"></div>
+              <div className="relative bg-gradient-to-br from-yellow-100 to-orange-100 dark:from-yellow-900 dark:to-orange-900 p-8 rounded-full">
+                <FaCalendarAlt className="text-6xl text-yellow-600 dark:text-yellow-400" />
+              </div>
+            </div>
+            
+            <div className="space-y-3">
+              <h1 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-yellow-600 to-orange-600 bg-clip-text text-transparent">
+                Application Submitted Successfully! 🎉
+              </h1>
+              <p className="text-lg text-gray-700 dark:text-gray-300">
+                Your SFA membership application has been received
+              </p>
+            </div>
+
+            <div className="bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm rounded-xl p-6 space-y-4">
+              <div className="flex items-center justify-center gap-3">
+                <div className="w-3 h-3 bg-yellow-500 rounded-full animate-pulse"></div>
+                <p className="text-xl font-semibold text-gray-800 dark:text-gray-200">
+                  Awaiting Admin Approval
+                </p>
+              </div>
+              
+              <p className="text-gray-600 dark:text-gray-400">
+                Your application is currently being reviewed by the Lobby Admin. 
+                You will be notified once your membership is approved.
+              </p>
+              
+              <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  <strong>Note:</strong> This process typically takes 1-2 business days. 
+                  Please check back later or contact the admin if you have any questions.
+                </p>
+              </div>
+            </div>
+
+            <Badge className="bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300 text-base px-6 py-2">
+              Status: Pending Review
+            </Badge>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Redirect if user hasn't submitted form at all
+  if (["withdrawn", "suspended", "rejected"].includes(user?.membershipStatus)) {
+    const message = "You voluntarily left SFA. Please reapply.";
+    toast.info(message);
+    return <Navigate to="/member/sfa/form" replace />;
+  }
+  if (!isSFAMember) {
+    toast.info("You are not a SFA member. Please complete your SFA form to access this section.");
     return <Navigate to="/member/sfa/form" replace />;
   }
 

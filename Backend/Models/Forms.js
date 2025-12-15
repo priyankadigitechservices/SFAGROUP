@@ -23,7 +23,7 @@ const sfaSchema = mongoose.Schema(
     formName: { type: String, required: true, default: "SFA Details Form" },
     workingStatus: {type: String,enum:["working","railway sick","private sick","absent"], required:true},
 
-    formId: { type: String, required: true, default: "No ID" },
+    formId: { type: String, required: true, default: "No ID", unique:true},
     withdrawalNote: { type: String, default: "" },
     isWithdrawn: { type: Boolean, default: false },
     formStatus: {
@@ -56,6 +56,7 @@ const sfaSchema = mongoose.Schema(
         },
         reviewedAt: { type: Date, default: null },
         note: { type: String, default: "" },
+        isDecisionFinal: { type: Boolean, default: false },
       },
 
       divisionAdmin: {
@@ -71,6 +72,7 @@ const sfaSchema = mongoose.Schema(
         },
         reviewedAt: { type: Date, default: null },
         note: { type: String, default: "" },
+        isDecisionFinal: { type: Boolean, default: false },
       },
 
       zoneAdmin: {
@@ -86,6 +88,7 @@ const sfaSchema = mongoose.Schema(
         },
         reviewedAt: { type: Date, default: null },
         note: { type: String, default: "" },
+        isDecisionFinal: { type: Boolean, default: false },
       },
     },
 

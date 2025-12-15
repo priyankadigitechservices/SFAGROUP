@@ -49,7 +49,7 @@ function FinalFormReview() {
                   formData?.whatsappNumber || user?.phone || "—",
                 ],
                 ["Email", user?.email || "—"],
-                ["Designation", user?.designation || "—"],
+                ["Designation", user?.designation?.name || "—"],
                 ["Blood Group", formData?.bloodGroup || "—"],
                 ["Current Status", formData?.currentStatus || "—"],
               ].map(([label, value]) => (

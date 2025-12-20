@@ -94,11 +94,19 @@ const sfaSchema = mongoose.Schema(
 
     rejectionNote: { type: String, default: "" },
 
+    legacyCheckStatus: {
+      checked: { type: Boolean, default: false },
+      checkedAt: { type: Date },
+      checkedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      hasBypass: { type: Boolean, default: false },
+      bypassedAt: { type: Date }
+    },
+    
     formData: {
       fatherName: { type: String, default: "Not defined" },
-      pfNumber: { type: String, default: "Not defined",unique:true },
-      hrmsId: { type: String, default: "Not defined",unique:true },
-      cmsId: { type: String, default: "Not defined",unique:true },
+      pfNumber: { type: String, unique:true },
+      hrmsId: { type: String, unique:true },
+      cmsId: { type: String, unique:true },
       bloodGroup: { type: String, default: "Not defined" },
       whatsappNumber:{type: String, default: "Not defined" },
       passportPhoto: { type: String, default: "no-pic-available" },
@@ -110,5 +118,9 @@ const sfaSchema = mongoose.Schema(
   },
   { timestamps: true }
 );
+
+sfaSchema.index({ 'formData.pfNumber': 1 }, { unique: true, partialFilterExpression: { "formData.pfNumber": { $exists: true }, isActive: true, formStatus: "approved" } });
+sfaSchema.index({ 'formData.hrmsId': 1 }, { unique: true, partialFilterExpression: { "formData.hrmsId": { $exists: true }, isActive: true, formStatus: "approved" } });
+sfaSchema.index({ 'formData.cmsId': 1 }, { unique: true, partialFilterExpression: { "formData.cmsId": { $exists: true }, isActive: true, formStatus: "approved" } });
 
 module.exports.Form = mongoose.model("forms", sfaSchema);

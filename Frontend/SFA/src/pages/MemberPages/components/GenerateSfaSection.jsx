@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Sparkles, AlertCircle, CheckCircle2, Loader2, Info, Zap } from "lucide-react";
@@ -6,7 +6,7 @@ import axiosInstance from "@/services/api/api";
 import { toast } from "react-toastify";
 import LegacyHistoryDialog from "./LegacyHistoryDialog";
 
-export default function GenerateSfaSection({ formId, onSuccess }) {
+export default function GenerateSfaSection({ formId, form, onSuccess }) {
   // ============================================
   // STATE MANAGEMENT (Backend-Driven)
   // ============================================
@@ -15,6 +15,18 @@ export default function GenerateSfaSection({ formId, onSuccess }) {
   const [sfaIdSource, setSfaIdSource] = useState(null); // "NEW" | "EXISTING"
   const [legacyWarning, setLegacyWarning] = useState(null);
   const [showLegacyDialog, setShowLegacyDialog] = useState(false);
+
+  // ============================================
+  // CHECK FOR EXISTING SFA ID (REJOIN CASE)
+  // ============================================
+  // If user already has an SFA ID, this is a rejoin/reactivation
+  useEffect(() => {
+    const existingSfaId = form?.userId?.sfaId;
+    if (existingSfaId && !sfaId) {
+      setSfaId(existingSfaId);
+      setSfaIdSource("EXISTING");
+    }
+  }, [form?.userId?.sfaId, sfaId]);
 
   // ============================================
   // SINGLE API CALL - Backend Handles Everything

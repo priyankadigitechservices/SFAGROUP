@@ -2,43 +2,49 @@ const mongoose = require("mongoose");
 
 const legacyHistorySchema = new mongoose.Schema(
   {
-    // -------- SFA ID reuse history --------
+    // =====================================================
+    // LEGACY SFA INFORMATION (READ-ONLY / HISTORICAL)
+    // =====================================================
+
     sfaIdIs: {
       type: String, // ISSUED TO / REMOVED FROM
       trim: true,
     },
 
     sfaId: {
-      type: String, // legacy SFA ID (not used for logic)
+      type: String, // Legacy SFA ID (NOT used for logic)
       trim: true,
       index: true,
     },
 
-    // -------- Dates & eligibility --------
+    // ---------------- Dates & eligibility ----------------
+
     date: {
-      type: String, // legacy DATE column
+      type: String, // Legacy DATE column
       trim: true,
     },
 
     nextJoiningAfter: {
-      type: String, // NEXT JOINING AFTER
+      type: String,
       trim: true,
     },
 
     bannedForMonths: {
-      type: String, // BANNED FOR (MONTH(S))
+      type: String,
       trim: true,
     },
 
-    // -------- Reason / status --------
+    // ---------------- Reason / status ----------------
+
     reason: {
       type: String, // NEW MEMBER, UNPAID, SELF LEFT, etc.
       trim: true,
     },
 
-    // -------- Member identity --------
+    // ---------------- Member identity (legacy) ----------------
+
     memberName: {
-      type: String, // MEMBER'S NAME
+      type: String,
       trim: true,
     },
 
@@ -54,19 +60,20 @@ const legacyHistorySchema = new mongoose.Schema(
       index: true,
     },
 
-    // -------- Org & profile --------
+    // ---------------- Org & profile ----------------
+
     hq: {
       type: String,
       trim: true,
     },
 
     bg: {
-      type: String, // Blood Group
+      type: String,
       trim: true,
     },
 
     designation: {
-      type: String, // DESIG
+      type: String,
       trim: true,
     },
 
@@ -76,11 +83,59 @@ const legacyHistorySchema = new mongoose.Schema(
     },
 
     doj: {
-      type: String, // Date of Joining
+      type: String,
       trim: true,
     },
 
-    // -------- Metadata --------
+    // =====================================================
+    //  BYPASS AUDIT LOG (APPEND-ONLY)
+    // =====================================================
+
+    bypassHistory: [
+      {
+        // -------- WHO performed bypass --------
+        bypassedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User", // Admin
+          required: true,
+        },
+
+        bypassedByRole: {
+          type: String, // HQ Admin / Division Admin / Master Admin
+          required: true,
+        },
+
+        bypassedAt: {
+          type: Date,
+          default: Date.now,
+        },
+
+        // -------- WHY --------
+        bypassReason: {
+          type: String,
+          trim: true,
+        },
+
+        // -------- WHICH REAL USER WAS ALLOWED --------
+        allowedUserId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User", // Actual applicant/member
+          required: true,
+        },
+
+        // Snapshot for audit safety
+        allowedUserSnapshot: {
+          name: { type: String },
+          hrmsId: { type: String },
+          mobile: { type: String },
+        },
+      },
+    ],
+
+    // =====================================================
+    // METADATA
+    // =====================================================
+
     source: {
       type: String,
       default: "Legacy CSV Import",
@@ -89,7 +144,9 @@ const legacyHistorySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Indexes for fast admin-time lookup
+// =====================================================
+// INDEXES FOR ADMIN-TIME SEARCH
+// =====================================================
 legacyHistorySchema.index({
   cmsId: 1,
   mobile: 1,

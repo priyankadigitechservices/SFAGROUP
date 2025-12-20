@@ -90,13 +90,18 @@ const lastMembership = async (req, res) => {
 };
 
 
-const sfaFormSubmission = async (req, res, next) => {
+const sfaFormSubmission = async (req, res) => {
   try {
     const uploadPromises = [];
-    const {
-      pfNumber = "Not defined",
-      hrmsId = "Not defined",
-      cmsId = "Not defined",
+
+    /* ===============================
+       1️⃣ READ & NORMALIZE INPUT
+    =============================== */
+
+    let {
+      pfNumber = "",
+      hrmsId = "",
+      cmsId = "",
       dateOfBirth = "Not defined",
       formName = "No Name Provided",
       fatherName = "Not defined",
@@ -106,83 +111,125 @@ const sfaFormSubmission = async (req, res, next) => {
       currentStatus,
     } = req.body;
 
-    if (!allowedWorkingStatus.includes(currentStatus.toLowerCase())) {
+    // Normalize identifiers (VERY IMPORTANT)
+    const normalizedPfNumber = pfNumber?.trim().toUpperCase();
+    const normalizedHrmsId = hrmsId?.trim().toUpperCase();
+    const normalizedCmsId = cmsId?.trim().toUpperCase();
+
+    if (!allowedWorkingStatus.includes(currentStatus?.toLowerCase())) {
       return res.status(400).json({
         success: false,
         message: "Invalid Working Status!",
       });
     }
 
-    // Access files from req.files
+    /* ===============================
+       2️⃣ DUPLICATE OWNERSHIP CHECK
+       (Submission-level validation)
+    =============================== */
+
+    const duplicateQuery = {
+      userId: { $ne: req.user.id }, // block ONLY other users
+      isActive: true,               // only active claims matter
+      $or: [],
+    };
+
+    if (normalizedHrmsId) {
+      duplicateQuery.$or.push({ "formData.hrmsId": normalizedHrmsId });
+    }
+
+    if (normalizedPfNumber) {
+      duplicateQuery.$or.push({ "formData.pfNumber": normalizedPfNumber });
+    }
+
+    if (normalizedCmsId) {
+      duplicateQuery.$or.push({ "formData.cmsId": normalizedCmsId });
+    }
+
+    if (duplicateQuery.$or.length > 0) {
+      const duplicate = await Form.findOne(duplicateQuery).lean();
+
+      if (duplicate) {
+        return res.status(409).json({
+          success: false,
+          message:
+            "HRMS / PF / CMS already belongs to another member. Please verify your details.",
+        });
+      }
+    }
+
+    /* ===============================
+       3️⃣ FILE UPLOAD HANDLING
+    =============================== */
+
     const passportPhoto = req.files?.passportPhoto?.[0];
     const hrmsScreenshot = req.files?.hrmsScreenshot?.[0];
     const chalakDalScreenshot = req.files?.chalakDalScreenshot?.[0];
 
-    // Uploading to Cloudinary if file exists (or use defaults)
-    if (passportPhoto) {
-      uploadPromises.push(uploadToCloudinary(passportPhoto.buffer));
-    } else {
-      uploadPromises.push(Promise.resolve({ secure_url: "no-pic-available" }));
-    }
+    uploadPromises.push(
+      passportPhoto
+        ? uploadToCloudinary(passportPhoto.buffer)
+        : Promise.resolve({ secure_url: "no-pic-available" })
+    );
 
-    if (hrmsScreenshot) {
-      uploadPromises.push(uploadToCloudinary(hrmsScreenshot.buffer));
-    } else {
-      uploadPromises.push(
-        Promise.resolve({ secure_url: "no-hrms-screenshot" })
-      );
-    }
+    uploadPromises.push(
+      hrmsScreenshot
+        ? uploadToCloudinary(hrmsScreenshot.buffer)
+        : Promise.resolve({ secure_url: "no-hrms-screenshot" })
+    );
 
-    if (chalakDalScreenshot) {
-      uploadPromises.push(uploadToCloudinary(chalakDalScreenshot.buffer));
-    } else {
-      uploadPromises.push(
-        Promise.resolve({ secure_url: "no-chalakdal-screenshot" })
-      );
-    }
+    uploadPromises.push(
+      chalakDalScreenshot
+        ? uploadToCloudinary(chalakDalScreenshot.buffer)
+        : Promise.resolve({ secure_url: "no-chalakdal-screenshot" })
+    );
 
-    // Wait for all uploads (or default values) to resolve
     const uploadedImages = await Promise.all(uploadPromises);
-    const imageUrls = uploadedImages.map((file) => file.secure_url);
+    const [passportUrl, hrmsUrl, chalakDalUrl] = uploadedImages.map(
+      (img) => img.secure_url
+    );
 
-    // Parse nominees from JSON string if needed
+    /* ===============================
+       4️⃣ PARSE NOMINEES
+    =============================== */
+
     const parsedNominees =
       typeof nominees === "string" ? JSON.parse(nominees) : nominees || [];
 
-    // Before saving a new form, mark any existing active forms for this
-    // user as inactive. This allows users to "update" their SFA details by
-    // submitting a new form which becomes the active one.
-    try {
-      await Form.updateMany(
-        { userId: req.user.id, isActive: true },
-        { isActive: false }
-      );
-    } catch (e) {
-      console.warn("Failed to mark existing SFA forms inactive:", e.message);
-    }
+    /* ===============================
+       5️⃣ DEACTIVATE OLD FORMS
+       (Same user reapplication)
+    =============================== */
 
-    // Save to MongoDB (new form will be active by default)
+    await Form.updateMany(
+      { userId: req.user.id, isActive: true },
+      { isActive: false }
+    );
+
+    /* ===============================
+       6️⃣ CREATE NEW SFA FORM
+    =============================== */
+
     const newSFA = new Form({
       userId: req.user.id,
       formId: FormReferenceNumberGenerator("SFA"),
       formStatus: "pending",
       isActive: true,
       formName,
-      workingStatus:currentStatus.trim().toLowerCase(),
+      workingStatus: currentStatus.trim().toLowerCase(),
       joiningDate: new Date().toISOString(),
       formData: {
         fatherName,
-        pfNumber,
-        hrmsId,
-        cmsId,
+        pfNumber: normalizedPfNumber,
+        hrmsId: normalizedHrmsId,
+        cmsId: normalizedCmsId,
         bloodGroup,
         dateOfBirth,
-        passportPhoto: imageUrls[0],
-        hrmsScreenshot: imageUrls[1],
-        chalakDalScreenshot: imageUrls[2],
+        whatsappNumber,
+        passportPhoto: passportUrl,
+        hrmsScreenshot: hrmsUrl,
+        chalakDalScreenshot: chalakDalUrl,
         nominees: parsedNominees,
-        currentStage: "HQ",
-        whatsappNumber
       },
     });
 
@@ -194,13 +241,15 @@ const sfaFormSubmission = async (req, res, next) => {
       data: newSFA,
     });
   } catch (error) {
-    console.error("Error in sfaFormSubmission:", error);
+    console.error("❌ Error in sfaFormSubmission:", error);
+
     return res.status(500).json({
       success: false,
       message: "Server Error while submitting SFA form.",
     });
   }
 };
+
 const isSFAMember = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -314,13 +363,14 @@ const formDetails = async (req, res) => {
     const form = await Form.findOne({
       formId: req.params.formId,
       // userId: (req.user.id),
-    });
+    }).populate("userId",{sfaId:1});
 
     if (!form) {
       return res
         .status(404)
         .json({ message: "Form not found", success: false });
     }
+    console.log(form)
     res.json(form);
   } catch (error) {
     console.error("Error fetching form:", error);

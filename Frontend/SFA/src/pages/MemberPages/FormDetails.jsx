@@ -145,6 +145,7 @@ export default function FormDetails() {
           form.approvalFlow?.divisionAdmin?.isDecisionFinal && (
             <GenerateSfaSection
               formId={formId}
+              form={form}
               onSuccess={() => {
                 // Refresh form data after SFA ID generation
                 axiosInstance.get(`/form-details/${id}`).then((res) => setForm(res.data));

@@ -904,18 +904,53 @@ const checkLegacyHistory = async (req, res) => {
       });
     }
 
-    const { cmsId, whatsappNumber } = form.formData;
+    // If already checked and bypassed, skip
+    if (form.legacyCheckStatus?.checked && form.legacyCheckStatus?.hasBypass) {
+      return res.status(200).json({
+        success: true,
+        legacyFound: false,
+        alreadyBypassed: true,
+        message: "Legacy check already completed and bypassed",
+      });
+    }
+
+    const { cmsId, whatsappNumber, hrmsId } = form.formData;
+    const userId = form.userId;
+    const user = await User.findById(userId);
+    
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
 
     const legacyRecords = await LegacyHistory.find({
       $or: [
         { cmsId },
-        { mobile: whatsappNumber },
+        { memberName: user.name },
+        { mobile: user.phone }
       ],
     });
 
+    // Build update object conditionally
+    const updateFields = {
+      'legacyCheckStatus.checked': true,
+      'legacyCheckStatus.checkedAt': new Date(),
+      'legacyCheckStatus.checkedBy': req.user.id
+    };
+
+    // If no legacy records found, auto-bypass
+    if (legacyRecords.length === 0) {
+      updateFields['legacyCheckStatus.hasBypass'] = true;
+      updateFields['legacyCheckStatus.bypassedAt'] = new Date();
+    }
+
+    await Form.updateOne({ formId }, { $set: updateFields });
     return res.status(200).json({
       success: true,
       legacyFound: legacyRecords.length > 0,
+      alreadyBypassed: false,
       records: legacyRecords,
     });
   } catch (error) {
@@ -927,10 +962,109 @@ const checkLegacyHistory = async (req, res) => {
   }
 };
 
+const bypassLegacyHistoryBulk = async (req, res) => {
+  try {
+    const {
+      legacyIds,
+      allowedUserId,
+      bypassReason,
+      formId,
+    } = req.body;
+    // console.log(req.user)
+    if (!Array.isArray(legacyIds) || legacyIds.length === 0) {
+      return res.status(400).json({ message: "legacyIds must be a non-empty array" });
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(allowedUserId)) {
+      return res.status(400).json({ message: "Invalid allowedUserId" });
+    }
+
+    const allowedUser = await User.findById(allowedUserId).populate("membershipRecordId");
+    if (!allowedUser) {
+      return res.status(404).json({ message: "Allowed user not found" });
+    }
+    const results = {
+      bypassed: [],
+      skipped: [],
+    };
+
+    for (const legacyId of legacyIds) {
+      if (!mongoose.Types.ObjectId.isValid(legacyId)) {
+        results.skipped.push({ legacyId, reason: "Invalid legacyId" });
+        continue;
+      }
+      const legacy = await LegacyHistory.findById(legacyId);
+      if (!legacy) {
+        results.skipped.push({ legacyId, reason: "Legacy record not found" });
+        continue;
+      }
+
+      const alreadyBypassed = legacy.bypassHistory?.some(
+        (h) => h.allowedUserId.toString() === allowedUserId
+      );
+
+      if (alreadyBypassed) {
+        results.skipped.push({ legacyId, reason: "Already bypassed for this user" });
+        continue;
+      }
+      let hrms = null
+      if(!allowedUser.membershipRecordId){
+        hrms = "not found | new user"
+      }else{
+        hrms = allowedUser.membershipDetails.formData.hrmsId
+      }
+
+      legacy.bypassHistory.push({
+        bypassedBy: req.user.id,
+        bypassedByRole: req.user.currentRole,
+        bypassReason,
+        allowedUserId: allowedUser._id,
+        allowedUserSnapshot: {
+          name: allowedUser.name,
+          hrmsId: hrms,
+          mobile: allowedUser.phone,
+        },
+      });
+      await legacy.save();
+      results.bypassed.push(legacyId);
+    }
+  
+    
+    if (formId && results.bypassed.length > 0) {
+      
+      const updateResult = await Form.updateOne(
+        { formId },
+        {
+          $set: {
+            'legacyCheckStatus.hasBypass': true,
+            'legacyCheckStatus.bypassedAt': new Date()
+          }
+        }
+      );
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Bulk legacy bypass completed",
+      summary: {
+        totalRequested: legacyIds.length,
+        bypassed: results.bypassed.length,
+        skipped: results.skipped.length,
+      },
+      details: results,
+    });
+  } catch (error) {
+    console.error("Bulk legacy bypass error:", error);
+    return res.status(500).json({
+      message: "Internal server error during bulk legacy bypass",
+    });
+  }
+};
+
+
 const generateSfaId = async (req, res) => {
   try {
     const { formId } = req.params;
-    const { forceGenerate = false } = req.body;
     const reviewerId = req.user.id;
 
     // -------------------------------------------------
@@ -950,8 +1084,7 @@ const generateSfaId = async (req, res) => {
         message: "Form not found.",
       });
     }
-console.log("form", form);
-    // ✅ VERIFY DIVISION ADMIN HAS APPROVED
+
     if (form.approvalFlow?.divisionAdmin?.status !== "approved") {
       return res.status(400).json({
         success: false,
@@ -967,14 +1100,12 @@ console.log("form", form);
     }
 
     const user = form.userId;
-console.log("user", user);
     // -------------------------------------------------
     // PREVENT DOUBLE MEMBERSHIP FOR SAME FORM
     // -------------------------------------------------
     const existingMembershipForForm = await SfaMembershipDetails.findOne({
       formId: form._id,
     });
-console.log("existingMembershipForForm", existingMembershipForForm);
 
     if (existingMembershipForForm) {
       return res.status(409).json({
@@ -989,9 +1120,7 @@ console.log("existingMembershipForForm", existingMembershipForForm);
     const lastMembership = await SfaMembershipDetails
       .findOne({ userId: user._id })
       .sort({ approvedAt: -1 });
-console.log("lastMembership", lastMembership);
     let finalSfaId = null;
-console.log("finalSfaId", finalSfaId);
     // =================================================
     // 2️⃣ EXISTING USER LOGIC (REJOIN FLOW)
     // =================================================
@@ -1024,33 +1153,14 @@ console.log("finalSfaId", finalSfaId);
             "Data inconsistency: existing membership found but user has no SFA ID.",
         });
       }
-console.log("user.sfaId", user.sfaId);
+
       finalSfaId = user.sfaId;
     }
-console.log("finalSfaId", finalSfaId);
+    
     // =================================================
-    // 3️⃣ LEGACY HISTORY CHECK (SOFT WARNING)
+    // 3️⃣ NEW USER → GENERATE NEW SFA ID
     // =================================================
-    const legacyMatches = await LegacyHistory.find({
-      $or: [
-        { cmsId: form.formData.cmsId },
-        { mobile: form.formData.whatsappNumber },
-        
-      ],
-    });
-console.log("legacyMatches", legacyMatches);
-    if (legacyMatches.length > 0 && !forceGenerate) {
-      return res.status(409).json({
-        success: false,
-        type: "LEGACY_WARNING",
-        message: "Legacy history found for this member.",
-        legacyMatches,
-      });
-    }
 
-    // =================================================
-    // 4️⃣ NEW USER → GENERATE NEW SFA ID
-    // =================================================
     if (!finalSfaId) {
       const zoneCode = user.railway_zone?.numericCode;
       const divisionCode = user.division?.numericCode;
@@ -1223,4 +1333,5 @@ module.exports = {
   terminateMembership,
   generateSfaId,
   checkLegacyHistory,
+  bypassLegacyHistoryBulk,
 };

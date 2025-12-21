@@ -15,6 +15,8 @@ const { Collection } = require("../Models/collectionSchema");
 const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
 const logger = require("../utils/logger");
 const mongoose = require("mongoose");
+const checkIdentityConflict = require("../utils/checkIdentityConflict");
+
 
 const allowedWorkingStatus = ["working","railway sick","private sick","absent"]
 
@@ -91,6 +93,7 @@ const lastMembership = async (req, res) => {
 };
 
 
+
 const sfaFormSubmission = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -113,50 +116,29 @@ const sfaFormSubmission = async (req, res) => {
       currentStatus,
     } = req.body;
 
-    // Normalize identifiers
-    const normalizedPfNumber = pfNumber.trim().toUpperCase();
-    const normalizedHrmsId = hrmsId.trim().toUpperCase();
-    const normalizedCmsId = cmsId.trim().toUpperCase();
+    const normalizedPfNumber = pfNumber?.trim().toUpperCase();
+    const normalizedHrmsId = hrmsId?.trim().toUpperCase();
+    const normalizedCmsId = cmsId?.trim().toUpperCase();
 
     if (!allowedWorkingStatus.includes(currentStatus?.toLowerCase())) {
       throw new Error("INVALID_WORKING_STATUS");
     }
 
     /* ===============================
-       2️⃣ DUPLICATE CHECK
-       - Exclude same user
-       - Check ONLY active + withdrawn
-       - Compare HRMS / PF / CMS
+       2️⃣ SHARED IDENTITY CONFLICT CHECK
+       (approved forms + SFA-ID members)
     =============================== */
 
-    const duplicateQuery = {
-      userId: { $ne: req.user.id }, // ❌ exclude self
-      formStatus: { $in: ["approved", "withdrawn"] }, // ✅ real members only
-      $or: [],
-    };
+    const hasConflict = await checkIdentityConflict({
+      session,
+      currentUserId: req.user.id,
+      hrmsId: normalizedHrmsId,
+      cmsId: normalizedCmsId,
+      pfNumber: normalizedPfNumber,
+    });
 
-    if (normalizedHrmsId) {
-      duplicateQuery.$or.push({ "formData.hrmsId": normalizedHrmsId });
-    }
-
-    if (normalizedPfNumber) {
-      duplicateQuery.$or.push({ "formData.pfNumber": normalizedPfNumber });
-    }
-
-    if (normalizedCmsId) {
-      duplicateQuery.$or.push({ "formData.cmsId": normalizedCmsId });
-    }
-
-    if (duplicateQuery.$or.length > 0) {
-      const duplicate = await Form.findOne(
-        duplicateQuery,
-        null,
-        { session }
-      ).select("_id userId formStatus");
-
-      if (duplicate) {
-        throw new Error("DUPLICATE_IDENTITY");
-      }
+    if (hasConflict) {
+      throw new Error("DUPLICATE_IDENTITY");
     }
 
     /* ===============================
@@ -237,7 +219,7 @@ const sfaFormSubmission = async (req, res) => {
     await newForm.save({ session });
 
     /* ===============================
-       7️⃣ COMMIT TRANSACTION
+       7️⃣ COMMIT
     =============================== */
 
     await session.commitTransaction();
@@ -257,7 +239,7 @@ const sfaFormSubmission = async (req, res) => {
       return res.status(409).json({
         success: false,
         message:
-          "HRMS / PF / CMS already belongs to another active member.",
+          "HRMS / PF / CMS already belongs to another approved or SFA-ID-issued member.",
       });
     }
 
@@ -272,10 +254,11 @@ const sfaFormSubmission = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Server Error while submitting SFA form.",
+      message: "Server error while submitting SFA form.",
     });
   }
 };
+
 
 const isSFAMember = async (req, res) => {
   try {

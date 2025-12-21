@@ -13,6 +13,8 @@ const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 const { SfaCounter } = require("../Models/sfaCounterSchema");
 const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
 const { LegacyHistory } = require("../Models/legacyHistorySchema");
+const checkIdentityConflict = require("../utils/checkIdentityConflict");
+
 
 
 const getDivisionDashboardStats = async (req, res) => {
@@ -747,6 +749,7 @@ function buildSfaId(zoneCode, divisionCode, num) {
 // MAIN APPROVAL CONTROLLER
 // ---------------------------------------------------------
  
+
 const updateDivisionApprovalStatus = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -756,10 +759,17 @@ const updateDivisionApprovalStatus = async (req, res) => {
     const { status, rejectionNote } = req.body;
     const reviewerId = req.user.id;
 
+    /* ===============================
+       FETCH FORM
+    =============================== */
     const form = await Form.findOne({ formId }).session(session);
     if (!form) {
       throw new Error("FORM_NOT_FOUND");
     }
+
+    /* ===============================
+       PRE-CONDITIONS
+    =============================== */
 
     // HQ must approve first
     if (form.approvalFlow?.hqAdmin?.status !== "approved") {
@@ -826,44 +836,28 @@ const updateDivisionApprovalStatus = async (req, res) => {
     }
 
     /* ===============================
-       APPROVE (WITH FINAL CONSTRAINT)
+       APPROVE (SHARED INVARIANT)
     =============================== */
     if (status === "approved") {
       const { pfNumber, hrmsId, cmsId } = form.formData;
 
-      // 🔐 FINAL INVARIANT CHECK
-      const conflictQuery = {
-        _id: { $ne: form._id },        // ❌ exclude same form
-        userId: { $ne: form.userId },  // ❌ exclude same user
-        formStatus: { $in: ["approved", "withdrawn"] },
-        $or: [],
-      };
+      const hasConflict = await checkIdentityConflict({
+        session,
+        currentUserId: form.userId,
+        currentFormId: form._id,
+        hrmsId,
+        cmsId,
+        pfNumber,
+      });
 
-      if (pfNumber) {
-        conflictQuery.$or.push({ "formData.pfNumber": pfNumber });
-      }
-      if (hrmsId) {
-        conflictQuery.$or.push({ "formData.hrmsId": hrmsId });
-      }
-      if (cmsId) {
-        conflictQuery.$or.push({ "formData.cmsId": cmsId });
-      }
-
-      if (conflictQuery.$or.length > 0) {
-        const conflict = await Form.findOne(
-          conflictQuery,
-          null,
-          { session }
-        ).select("_id userId formStatus");
-
-        if (conflict) {
-          throw new Error("IDENTITY_CONFLICT");
-        }
+      if (hasConflict) {
+        throw new Error("IDENTITY_CONFLICT");
       }
 
       // ✅ Safe to approve
       form.formStatus = "approved";
       form.currentStage = "Completed";
+      form.rejectionNote = "";
 
       form.approvalFlow.divisionAdmin = {
         status: "approved",
@@ -893,7 +887,7 @@ const updateDivisionApprovalStatus = async (req, res) => {
       return res.status(409).json({
         success: false,
         message:
-          "Approval blocked. HRMS / PF / CMS already belongs to another active member.",
+          "Approval blocked. HRMS / PF / CMS already belongs to another approved or SFA-ID-issued member.",
       });
     }
 

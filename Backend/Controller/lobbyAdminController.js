@@ -2,6 +2,7 @@ const { User } = require("../Models/userSchema");
 const { Form } = require("../Models/Forms");
 const { MemberAssignment } = require("../Models/memberSchema");
 const {SfaMembershipDetails} = require("../Models/membershipDetailsSchema")
+const checkIdentityConflict = require("../utils/checkIdentityConflict");
 
 const mongoose = require("mongoose");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
@@ -116,6 +117,7 @@ const getLobbyAdminApplications = async (req, res) => {
   }
 };
 
+
 const updateLobbyApprovalStatus = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -123,9 +125,19 @@ const updateLobbyApprovalStatus = async (req, res) => {
   try {
     const { formId } = req.params;
     const { status, rejectionNote } = req.body;
-    const role = req.user.role;
     const reviewerId = req.user.id;
+    const roles = req.user.role;
 
+    /* ===============================
+       AUTHORIZATION
+    =============================== */
+    if (!roles.includes("HQ Admin")) {
+      throw new Error("ACCESS_DENIED");
+    }
+
+    /* ===============================
+       FETCH FORM
+    =============================== */
     const form = await Form.findOne({ formId }).session(session);
     if (!form) {
       throw new Error("FORM_NOT_FOUND");
@@ -136,13 +148,15 @@ const updateLobbyApprovalStatus = async (req, res) => {
     =============================== */
     if (status === "pending") {
       form.rejectionNote = "";
-      form.approvalFlow.hqAdmin.note = "";
-      form.approvalFlow.hqAdmin.status = "pending";
-      form.approvalFlow.hqAdmin.reviewer = reviewerId;
-      form.approvalFlow.hqAdmin.reviewedAt = new Date();
-
-      form.currentStage = "HQ";
       form.formStatus = "pending";
+      form.currentStage = "HQ";
+
+      form.approvalFlow.hqAdmin = {
+        status: "pending",
+        reviewer: reviewerId,
+        reviewedAt: new Date(),
+        note: "",
+      };
 
       await form.save({ session });
       await session.commitTransaction();
@@ -156,39 +170,38 @@ const updateLobbyApprovalStatus = async (req, res) => {
     }
 
     /* ===============================
-       HANDLE REJECTION
+       REJECT
     =============================== */
     if (status === "rejected") {
-      const rejectionText = rejectionNote || "No note provided";
+      const note = rejectionNote || "Rejected by HQ Admin";
 
-      form.rejectionNote = rejectionText;
+      form.rejectionNote = note;
+      form.formStatus = "rejected";
+      form.currentStage = "HQ";
 
       form.approvalFlow.hqAdmin = {
         status: "rejected",
         reviewer: reviewerId,
         reviewedAt: new Date(),
-        note: rejectionText,
+        note,
       };
 
-      const autoRejectNote =
-        "Cannot proceed further as rejected by HQ Admin";
-
+      // Auto-reject downstream
       form.approvalFlow.divisionAdmin = {
         status: "rejected",
         reviewer: null,
         reviewedAt: new Date(),
-        note: autoRejectNote,
+        note: "Rejected at HQ level",
+        isDecisionFinal: true,
       };
 
       form.approvalFlow.zoneAdmin = {
         status: "rejected",
         reviewer: null,
         reviewedAt: new Date(),
-        note: autoRejectNote,
+        note: "Rejected at HQ level",
+        isDecisionFinal: true,
       };
-
-      form.currentStage = "HQ";
-      form.formStatus = "rejected";
 
       await form.save({ session });
       await session.commitTransaction();
@@ -202,52 +215,37 @@ const updateLobbyApprovalStatus = async (req, res) => {
     }
 
     /* ===============================
-       HANDLE APPROVAL (WITH CONSTRAINT)
+       APPROVE (SHARED IDENTITY CHECK)
     =============================== */
     if (status === "approved") {
-      const { pfNumber, hrmsId, cmsId } = form.formData;
+      const { hrmsId, cmsId, pfNumber } = form.formData;
+      console.log("hrmsId",hrmsId);
+      console.log("cmsId",cmsId);
+      console.log("pfNumber",pfNumber);
+      const hasConflict = await checkIdentityConflict({
+        session,
+        currentUserId: form.userId,
+        currentFormId: form._id,
+        hrmsId,
+        cmsId,
+        pfNumber,
+      });
 
-      // 🔐 FINAL SAFETY CHECK (authoritative)
-      const conflictQuery = {
-        _id: { $ne: form._id },          // ❌ exclude same form
-        userId: { $ne: form.userId },    // ❌ exclude same user
-        formStatus: { $in: ["approved", "withdrawn"] },
-        $or: [],
-      };
-
-      if (pfNumber) {
-        conflictQuery.$or.push({ "formData.pfNumber": pfNumber });
+      if (hasConflict) {
+        throw new Error("IDENTITY_CONFLICT");
       }
-      if (hrmsId) {
-        conflictQuery.$or.push({ "formData.hrmsId": hrmsId });
-      }
-      if (cmsId) {
-        conflictQuery.$or.push({ "formData.cmsId": cmsId });
-      }
-
-      if (conflictQuery.$or.length > 0) {
-        const conflict = await Form.findOne(
-          conflictQuery,
-          null,
-          { session }
-        ).select("_id userId formStatus");
-
-        if (conflict) {
-          throw new Error("IDENTITY_CONFLICT");
-        }
-      }
-
+console.log("hasConflict",hasConflict);
       // ✅ Safe to approve
       form.rejectionNote = "";
+      form.formStatus = "pending";
+      form.currentStage = "Division";
+
       form.approvalFlow.hqAdmin = {
         status: "approved",
         reviewer: reviewerId,
         reviewedAt: new Date(),
         note: rejectionNote || "",
       };
-
-      form.currentStage = "Division";
-      form.formStatus = "pending";
 
       await form.save({ session });
       await session.commitTransaction();
@@ -270,25 +268,25 @@ const updateLobbyApprovalStatus = async (req, res) => {
       return res.status(409).json({
         success: false,
         message:
-          "Approval blocked. HRMS / PF / CMS already belongs to another active member.",
+          "Approval blocked. HRMS / PF / CMS already belongs to another approved or SFA-ID-issued member.",
       });
     }
 
     if (error.message === "ACCESS_DENIED") {
       return res.status(403).json({
         success: false,
-        message: "Access denied. Invalid role.",
+        message: "Access denied. Only HQ Admin can perform this action.",
       });
     }
 
     if (error.message === "FORM_NOT_FOUND") {
       return res.status(404).json({
         success: false,
-        message: "Form not found",
+        message: "Form not found.",
       });
     }
 
-    console.error("❌ Error in updateLobbyApprovalStatus:", error.message);
+    console.error("❌ Error in updateLobbyApprovalStatus:", error);
 
     return res.status(500).json({
       success: false,
@@ -296,6 +294,7 @@ const updateLobbyApprovalStatus = async (req, res) => {
     });
   }
 };
+
 
 
 const getAllMembers = async (req, res) => {

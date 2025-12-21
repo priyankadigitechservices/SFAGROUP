@@ -40,6 +40,7 @@ export default function AdminReviewSection({
   register,
   errors,
   isSubmitting,
+  submissionError,
 }) {
   const [isCheckingLegacy, setIsCheckingLegacy] = useState(false);
   const [showLegacyDialog, setShowLegacyDialog] = useState(false);
@@ -48,6 +49,7 @@ export default function AdminReviewSection({
   const [bypassSuccessful, setBypassSuccessful] = useState(
     form.legacyCheckStatus?.hasBypass || false
   );
+  console.log(isSubmitting)
 
   const handleCheckLegacy = async () => {
     setIsCheckingLegacy(true);
@@ -92,6 +94,40 @@ export default function AdminReviewSection({
           </CardTitle>
         </CardHeader>
         <CardContent className="pt-6">
+          {/* Error Alert - Show submission errors */}
+          {submissionError && (
+            <div className={`mb-6 p-4 rounded-lg border-2 ${
+              submissionError.type === 'conflict' 
+                ? 'bg-red-50 border-red-300' 
+                : 'bg-orange-50 border-orange-300'
+            }`}>
+              <div className="flex items-start gap-3">
+                <AlertCircle className={`h-5 w-5 mt-0.5 flex-shrink-0 ${
+                  submissionError.type === 'conflict' ? 'text-red-600' : 'text-orange-600'
+                }`} />
+                <div className="flex-1">
+                  <p className={`font-semibold mb-2 ${
+                    submissionError.type === 'conflict' ? 'text-red-900' : 'text-orange-900'
+                  }`}>
+                    {submissionError.type === 'conflict' ? '⚠️ Approval Blocked - Duplicate Identity' : '⚠️ Error'}
+                  </p>
+                  <p className={`text-sm mb-2 ${
+                    submissionError.type === 'conflict' ? 'text-red-800' : 'text-orange-800'
+                  }`}>
+                    {submissionError.message}
+                  </p>
+                  {submissionError.details && (
+                    <p className={`text-xs ${
+                      submissionError.type === 'conflict' ? 'text-red-700' : 'text-orange-700'
+                    }`}>
+                      {submissionError.details}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+          
           {isEditableRole ? (
             // Check if decision is already final
             form.approvalFlow?.[currentRoleInfo.key]?.isDecisionFinal ? (
@@ -191,7 +227,9 @@ export default function AdminReviewSection({
                       <Label htmlFor="status" className="text-base font-semibold">Status</Label>
                       <Select
                         value={watch("status")}
-                        onValueChange={(value) => setValue("status", value)}
+                        onValueChange={(value) => {
+                          setValue("status", value);
+                        }}
                       >
                         <SelectTrigger className="mt-2">
                           <SelectValue />
@@ -210,9 +248,8 @@ export default function AdminReviewSection({
                           Rejection Note *
                         </Label>
                         <Textarea
-                          {...register("rejectionNote", {
-                            required: "Rejection note is required when rejecting.",
-                          })}
+                          value={watch("rejectionNote") || ""}
+                          onChange={(e) => setValue("rejectionNote", e.target.value)}
                           rows={4}
                           className="mt-2"
                           placeholder="Please provide a detailed reason for rejection..."

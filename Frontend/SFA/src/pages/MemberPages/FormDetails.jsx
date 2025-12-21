@@ -21,6 +21,7 @@ export default function FormDetails() {
   const { currentRole: role } = useSelector(selectAuth);
   const user = useSelector((state) => state.user.data);
   const [form, setForm] = useState(null);
+  const [submissionError, setSubmissionError] = useState(null);
 
   const {
     register,
@@ -73,8 +74,17 @@ export default function FormDetails() {
   // Handle update (status + note)
   const onSubmit = async (data) => {
     try {
+      // Clear previous errors
+      setSubmissionError(null);
+      
       if (!isEditableRole) {
         toast.warning("You are not allowed to update this form");
+        return;
+      }
+
+      // Validate rejection note when rejecting
+      if (data.status === "rejected" && !data.rejectionNote?.trim()) {
+        toast.error("Rejection note is required when rejecting");
         return;
       }
 
@@ -84,14 +94,37 @@ export default function FormDetails() {
         status: data.status,
       });
 
-      toast.success("Status and note updated successfully");
+      toast.success("Status updated successfully");
 
       // Refresh updated data
       const res = await axiosInstance.get(`/form-details/${id}`);
       setForm(res.data);
     } catch (err) {
       console.error(err);
-      toast.error("Failed to update status");
+      
+      // Handle 409 Conflict Error (Duplicate HRMS/PF/CMS)
+      if (err.response?.status === 409) {
+        const errorMessage = err.response?.data?.message || "Duplicate identity detected";
+        
+        // Set detailed error for display in AdminReviewSection
+        setSubmissionError({
+          type: "conflict",
+          message: errorMessage,
+          details: "The HRMS ID, PF Number, or CMS ID in this application already belongs to another active member. Please verify the identity details before approving.",
+        });
+        
+        // Brief toast notification
+        toast.error("⚠️ Approval blocked - Duplicate identity detected");
+        return;
+      }
+
+      // Handle other errors
+      const errorMessage = err.response?.data?.message || "Failed to update status";
+      setSubmissionError({
+        type: "error",
+        message: errorMessage,
+      });
+      toast.error(errorMessage);
     }
   };
 
@@ -137,6 +170,7 @@ export default function FormDetails() {
           register={register}
           errors={errors}
           isSubmitting={isSubmitting}
+          submissionError={submissionError}
         />
 
         {/* Generate SFA ID Section - Division Admin Only */}

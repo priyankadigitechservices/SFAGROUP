@@ -14,6 +14,7 @@ const { designation } = require("../Models/designationSchema");
 const { Collection } = require("../Models/collectionSchema");
 const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
 const logger = require("../utils/logger");
+const mongoose = require("mongoose");
 
 const allowedWorkingStatus = ["working","railway sick","private sick","absent"]
 
@@ -91,9 +92,10 @@ const lastMembership = async (req, res) => {
 
 
 const sfaFormSubmission = async (req, res) => {
-  try {
-    const uploadPromises = [];
+  const session = await mongoose.startSession();
+  session.startTransaction();
 
+  try {
     /* ===============================
        1️⃣ READ & NORMALIZE INPUT
     =============================== */
@@ -111,26 +113,25 @@ const sfaFormSubmission = async (req, res) => {
       currentStatus,
     } = req.body;
 
-    // Normalize identifiers (VERY IMPORTANT)
-    const normalizedPfNumber = pfNumber?.trim().toUpperCase();
-    const normalizedHrmsId = hrmsId?.trim().toUpperCase();
-    const normalizedCmsId = cmsId?.trim().toUpperCase();
+    // Normalize identifiers
+    const normalizedPfNumber = pfNumber.trim().toUpperCase();
+    const normalizedHrmsId = hrmsId.trim().toUpperCase();
+    const normalizedCmsId = cmsId.trim().toUpperCase();
 
     if (!allowedWorkingStatus.includes(currentStatus?.toLowerCase())) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid Working Status!",
-      });
+      throw new Error("INVALID_WORKING_STATUS");
     }
 
     /* ===============================
-       2️⃣ DUPLICATE OWNERSHIP CHECK
-       (Submission-level validation)
+       2️⃣ DUPLICATE CHECK
+       - Exclude same user
+       - Check ONLY active + withdrawn
+       - Compare HRMS / PF / CMS
     =============================== */
 
     const duplicateQuery = {
-      userId: { $ne: req.user.id }, // block ONLY other users
-      isActive: true,               // only active claims matter
+      userId: { $ne: req.user.id }, // ❌ exclude self
+      formStatus: { $in: ["approved", "withdrawn"] }, // ✅ real members only
       $or: [],
     };
 
@@ -147,20 +148,22 @@ const sfaFormSubmission = async (req, res) => {
     }
 
     if (duplicateQuery.$or.length > 0) {
-      const duplicate = await Form.findOne(duplicateQuery).lean();
+      const duplicate = await Form.findOne(
+        duplicateQuery,
+        null,
+        { session }
+      ).select("_id userId formStatus");
 
       if (duplicate) {
-        return res.status(409).json({
-          success: false,
-          message:
-            "HRMS / PF / CMS already belongs to another member. Please verify your details.",
-        });
+        throw new Error("DUPLICATE_IDENTITY");
       }
     }
 
     /* ===============================
-       3️⃣ FILE UPLOAD HANDLING
+       3️⃣ FILE UPLOADS
     =============================== */
+
+    const uploadPromises = [];
 
     const passportPhoto = req.files?.passportPhoto?.[0];
     const hrmsScreenshot = req.files?.hrmsScreenshot?.[0];
@@ -169,7 +172,7 @@ const sfaFormSubmission = async (req, res) => {
     uploadPromises.push(
       passportPhoto
         ? uploadToCloudinary(passportPhoto.buffer)
-        : Promise.resolve({ secure_url: "no-pic-available" })
+        : Promise.resolve({ secure_url: "no-passport-photo" })
     );
 
     uploadPromises.push(
@@ -184,10 +187,7 @@ const sfaFormSubmission = async (req, res) => {
         : Promise.resolve({ secure_url: "no-chalakdal-screenshot" })
     );
 
-    const uploadedImages = await Promise.all(uploadPromises);
-    const [passportUrl, hrmsUrl, chalakDalUrl] = uploadedImages.map(
-      (img) => img.secure_url
-    );
+    const [passport, hrms, chalakDal] = await Promise.all(uploadPromises);
 
     /* ===============================
        4️⃣ PARSE NOMINEES
@@ -198,26 +198,27 @@ const sfaFormSubmission = async (req, res) => {
 
     /* ===============================
        5️⃣ DEACTIVATE OLD FORMS
-       (Same user reapplication)
+       (same user re-submission)
     =============================== */
 
     await Form.updateMany(
       { userId: req.user.id, isActive: true },
-      { isActive: false }
+      { isActive: false },
+      { session }
     );
 
     /* ===============================
-       6️⃣ CREATE NEW SFA FORM
+       6️⃣ CREATE NEW FORM
     =============================== */
 
-    const newSFA = new Form({
+    const newForm = new Form({
       userId: req.user.id,
       formId: FormReferenceNumberGenerator("SFA"),
       formStatus: "pending",
       isActive: true,
       formName,
       workingStatus: currentStatus.trim().toLowerCase(),
-      joiningDate: new Date().toISOString(),
+      joiningDate: new Date(),
       formData: {
         fatherName,
         pfNumber: normalizedPfNumber,
@@ -226,21 +227,47 @@ const sfaFormSubmission = async (req, res) => {
         bloodGroup,
         dateOfBirth,
         whatsappNumber,
-        passportPhoto: passportUrl,
-        hrmsScreenshot: hrmsUrl,
-        chalakDalScreenshot: chalakDalUrl,
+        passportPhoto: passport.secure_url,
+        hrmsScreenshot: hrms.secure_url,
+        chalakDalScreenshot: chalakDal.secure_url,
         nominees: parsedNominees,
       },
     });
 
-    await newSFA.save();
+    await newForm.save({ session });
+
+    /* ===============================
+       7️⃣ COMMIT TRANSACTION
+    =============================== */
+
+    await session.commitTransaction();
+    session.endSession();
 
     return res.status(201).json({
       success: true,
       message: "SFA Form submitted successfully",
-      data: newSFA,
+      data: newForm,
     });
+
   } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+
+    if (error.message === "DUPLICATE_IDENTITY") {
+      return res.status(409).json({
+        success: false,
+        message:
+          "HRMS / PF / CMS already belongs to another active member.",
+      });
+    }
+
+    if (error.message === "INVALID_WORKING_STATUS") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Working Status!",
+      });
+    }
+
     console.error("❌ Error in sfaFormSubmission:", error);
 
     return res.status(500).json({

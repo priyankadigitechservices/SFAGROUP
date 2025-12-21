@@ -746,38 +746,34 @@ function buildSfaId(zoneCode, divisionCode, num) {
 // ---------------------------------------------------------
 // MAIN APPROVAL CONTROLLER
 // ---------------------------------------------------------
-
+ 
 const updateDivisionApprovalStatus = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
   try {
     const { formId } = req.params;
     const { status, rejectionNote } = req.body;
     const reviewerId = req.user.id;
 
-    const form = await Form.findOne({ formId });
+    const form = await Form.findOne({ formId }).session(session);
     if (!form) {
-      return res.status(404).json({
-        success: false,
-        message: "Form not found",
-      });
+      throw new Error("FORM_NOT_FOUND");
     }
 
     // HQ must approve first
     if (form.approvalFlow?.hqAdmin?.status !== "approved") {
-      return res.status(400).json({
-        success: false,
-        message: "HQ Admin has not approved this form yet.",
-      });
+      throw new Error("HQ_NOT_APPROVED");
     }
 
-    // ✅ CHECK IF DECISION IS ALREADY FINAL
+    // Decision already final
     if (form.approvalFlow?.divisionAdmin?.isDecisionFinal) {
-      return res.status(403).json({
-        success: false,
-        message: "Decision has already been finalized and cannot be changed.",
-      });
+      throw new Error("DECISION_FINAL");
     }
 
-    // ---------------- REJECT ----------------
+    /* ===============================
+       REJECT
+    =============================== */
     if (status === "rejected") {
       const note = rejectionNote || "Rejected by Division Admin";
 
@@ -790,10 +786,12 @@ const updateDivisionApprovalStatus = async (req, res) => {
         reviewer: reviewerId,
         reviewedAt: new Date(),
         note,
-        isDecisionFinal: true, // ✅ FINALIZE DECISION
+        isDecisionFinal: true,
       };
 
-      await form.save();
+      await form.save({ session });
+      await session.commitTransaction();
+      session.endSession();
 
       return res.status(200).json({
         success: true,
@@ -801,7 +799,9 @@ const updateDivisionApprovalStatus = async (req, res) => {
       });
     }
 
-    // ---------------- RESET TO PENDING ----------------
+    /* ===============================
+       RESET TO PENDING
+    =============================== */
     if (status === "pending") {
       form.formStatus = "pending";
       form.currentStage = "Division";
@@ -812,10 +812,12 @@ const updateDivisionApprovalStatus = async (req, res) => {
         reviewer: reviewerId,
         reviewedAt: new Date(),
         note: "",
-        isDecisionFinal: false, // ✅ CLEAR FINAL FLAG
+        isDecisionFinal: false,
       };
 
-      await form.save();
+      await form.save({ session });
+      await session.commitTransaction();
+      session.endSession();
 
       return res.status(200).json({
         success: true,
@@ -823,8 +825,43 @@ const updateDivisionApprovalStatus = async (req, res) => {
       });
     }
 
-    // ---------------- APPROVE ----------------
+    /* ===============================
+       APPROVE (WITH FINAL CONSTRAINT)
+    =============================== */
     if (status === "approved") {
+      const { pfNumber, hrmsId, cmsId } = form.formData;
+
+      // 🔐 FINAL INVARIANT CHECK
+      const conflictQuery = {
+        _id: { $ne: form._id },        // ❌ exclude same form
+        userId: { $ne: form.userId },  // ❌ exclude same user
+        formStatus: { $in: ["approved", "withdrawn"] },
+        $or: [],
+      };
+
+      if (pfNumber) {
+        conflictQuery.$or.push({ "formData.pfNumber": pfNumber });
+      }
+      if (hrmsId) {
+        conflictQuery.$or.push({ "formData.hrmsId": hrmsId });
+      }
+      if (cmsId) {
+        conflictQuery.$or.push({ "formData.cmsId": cmsId });
+      }
+
+      if (conflictQuery.$or.length > 0) {
+        const conflict = await Form.findOne(
+          conflictQuery,
+          null,
+          { session }
+        ).select("_id userId formStatus");
+
+        if (conflict) {
+          throw new Error("IDENTITY_CONFLICT");
+        }
+      }
+
+      // ✅ Safe to approve
       form.formStatus = "approved";
       form.currentStage = "Completed";
 
@@ -833,10 +870,12 @@ const updateDivisionApprovalStatus = async (req, res) => {
         reviewer: reviewerId,
         reviewedAt: new Date(),
         note: rejectionNote || "",
-        isDecisionFinal: true, // ✅ FINALIZE DECISION
+        isDecisionFinal: true,
       };
 
-      await form.save();
+      await form.save({ session });
+      await session.commitTransaction();
+      session.endSession();
 
       return res.status(200).json({
         success: true,
@@ -844,19 +883,49 @@ const updateDivisionApprovalStatus = async (req, res) => {
       });
     }
 
-    return res.status(400).json({
-      success: false,
-      message: "Invalid status value.",
-    });
+    throw new Error("INVALID_STATUS");
+
   } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+
+    if (error.message === "IDENTITY_CONFLICT") {
+      return res.status(409).json({
+        success: false,
+        message:
+          "Approval blocked. HRMS / PF / CMS already belongs to another active member.",
+      });
+    }
+
+    if (error.message === "HQ_NOT_APPROVED") {
+      return res.status(400).json({
+        success: false,
+        message: "HQ Admin has not approved this form yet.",
+      });
+    }
+
+    if (error.message === "DECISION_FINAL") {
+      return res.status(403).json({
+        success: false,
+        message: "Decision has already been finalized and cannot be changed.",
+      });
+    }
+
+    if (error.message === "FORM_NOT_FOUND") {
+      return res.status(404).json({
+        success: false,
+        message: "Form not found",
+      });
+    }
+
     console.error("❌ Division Approval Error:", error);
+
     return res.status(500).json({
       success: false,
       message: "Server error during division approval.",
     });
   }
 };
-
 
 // PUT /update-profile-photo
 const updateProfilePhoto = async (req, res) => {

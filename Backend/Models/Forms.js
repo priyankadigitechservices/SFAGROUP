@@ -119,8 +119,8 @@ const sfaSchema = mongoose.Schema(
   { timestamps: true }
 );
 
-sfaSchema.index({ 'formData.pfNumber': 1 }, { unique: true, partialFilterExpression: { "formData.pfNumber": { $exists: true }, isActive: true, formStatus: "approved" } });
-sfaSchema.index({ 'formData.hrmsId': 1 }, { unique: true, partialFilterExpression: { "formData.hrmsId": { $exists: true }, isActive: true, formStatus: "approved" } });
-sfaSchema.index({ 'formData.cmsId': 1 }, { unique: true, partialFilterExpression: { "formData.cmsId": { $exists: true }, isActive: true, formStatus: "approved" } });
+// sfaSchema.index({ 'formData.pfNumber': 1 }, { unique: true, partialFilterExpression: { "formData.pfNumber": { $exists: true }, isActive: true, formStatus: "approved" } });
+// sfaSchema.index({ 'formData.hrmsId': 1 }, { unique: true, partialFilterExpression: { "formData.hrmsId": { $exists: true }, isActive: true, formStatus: "approved" } });
+// sfaSchema.index({ 'formData.cmsId': 1 }, { unique: true, partialFilterExpression: { "formData.cmsId": { $exists: true }, isActive: true, formStatus: "approved" } });
 
 module.exports.Form = mongoose.model("forms", sfaSchema);

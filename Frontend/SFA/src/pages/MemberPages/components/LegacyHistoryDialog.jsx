@@ -44,7 +44,6 @@ export default function LegacyHistoryDialog({
         toast.error("No valid legacy records to bypass");
         return;
       }
-      console.log(userId)
       const response = await axiosInstance.post("/division-admin/legacy-bypass-bulk", {
         legacyIds,
         allowedUserId: userId._id,

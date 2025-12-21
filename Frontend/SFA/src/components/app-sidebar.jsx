@@ -12,6 +12,7 @@ import {
   Bell,
   Shield,
   Wallet,
+  Lock,
 } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -203,6 +204,12 @@ export function AppSidebar() {
             href: "/lobby-admin/assign-member-to-collection-coordinator",
           },
         ],
+      },
+
+      {
+        title: "Reset Password",
+        href: "/lobby-admin/reset-member-password",
+        icon: Lock,
       },
       {
         title: "Announcements",

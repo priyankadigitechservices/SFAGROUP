@@ -48,7 +48,6 @@ const DashboardSkeleton = () => (
 // --------------------------------------------------
 const SFAProtectedRoute = () => {
   const user = useSelector((state) => state.user.data);
-  console.log(user)
   const { data, isLoading, error } = useQuery({
     queryKey: ["verifySfaMember"], // same key
     queryFn: async () => {

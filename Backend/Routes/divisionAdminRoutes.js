@@ -27,7 +27,8 @@ const {
   terminateMembership,
   checkLegacyHistory,
   generateSfaId,
-  bypassLegacyHistoryBulk
+  bypassLegacyHistoryBulk,
+  changePassword
 } = require("../Controller/divisionAdminController");
 const { upload } = require("../Middleware/upload");
 
@@ -143,5 +144,6 @@ divisionAdminRouter.post("/terminate-membership", verifyAccessToken, verifyDivis
 divisionAdminRouter.post("/form-details/:formId/generate-sfa-id", verifyAccessToken, verifyDivisionAdmin, generateSfaId);
 divisionAdminRouter.get("/form-details/:formId/legacy-check", verifyAccessToken, verifyDivisionAdmin, checkLegacyHistory);
 divisionAdminRouter.post("/legacy-bypass-bulk", verifyAccessToken, verifyDivisionAdmin, bypassLegacyHistoryBulk);
+divisionAdminRouter.post("/change-password", verifyAccessToken, verifyDivisionAdmin, changePassword);
 
 module.exports = divisionAdminRouter;

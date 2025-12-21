@@ -23,7 +23,8 @@ const {
   getUserHistory,
   leaveMembership,
   checkReapplyEligibility,
-  lastMembership
+  lastMembership,
+  changePassword
 } = require("../Controller/memberController"); 
 const memberRoutes = Router();
 
@@ -108,6 +109,7 @@ memberRoutes.post("/leave-membership", verifyAccessToken, leaveMembership);
 memberRoutes.get("/membership/reapply-eligibility", verifyAccessToken, checkReapplyEligibility);
 // memberRoutes.put('/form-details/:formId/note', verifyAccessToken,updateRejectionNote);
 memberRoutes.get("/last-membership-details", verifyAccessToken, lastMembership);
+memberRoutes.post("/change-password", verifyAccessToken, changePassword);
 
 module.exports = memberRoutes;
 

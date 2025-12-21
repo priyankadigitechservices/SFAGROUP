@@ -75,6 +75,7 @@ import BetaNoticeModal from "./components/BetaNoticeModal";
 import TransferRequestPage from "./pages/MemberPages/TransferRequest";
 import ManageTransferRequests from "./pages/AdminPages/LobbyAdmin/ManageTransferRequests";
 import TransferRequestHistory from "./pages/MemberPages/TransferRequestHistory";
+import ResetPasswordPage from "./pages/AdminPages/LobbyAdmin/ResetPassword/page";
 
 export default function App() {
   return (
@@ -143,6 +144,7 @@ export default function App() {
             path="applications/rejected"
             element={<RejectedApplicationsPage />}
           />
+          <Route path="reset-member-password" element={<ResetPasswordPage />} />
           <Route path="manage-transfer-requests" element={<ManageTransferRequests />} />
           <Route path="members" element={<MembersPage />} />
 

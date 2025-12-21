@@ -33,7 +33,6 @@ export default function FormStep1({ hasExistingSfaId = false }) {
   });
 
   const  user  = useSelector((state) => state.user.data);
-  console.log(user)
   const dob = new Date(user?.dob).toLocaleString("en-IN", {
     day: "numeric",
     month: "long",

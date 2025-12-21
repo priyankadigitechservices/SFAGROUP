@@ -18,6 +18,9 @@ import {
   ExternalLink,
   Landmark,
   Building2,
+  Lock,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -65,7 +68,20 @@ export function ProfileContent() {
   const [leaveConfirmation, setLeaveConfirmation] = React.useState("");
   const [activityLoading, setActivityLoading] = React.useState(false);
   const fileInputRef = React.useRef(null);
+  
+  // Password change states
+  const [openPasswordDialog, setOpenPasswordDialog] = React.useState(false);
+  const [currentPassword, setCurrentPassword] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = React.useState(false);
+  const [showNewPassword, setShowNewPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
+  const [passwordLoading, setPasswordLoading] = React.useState(false);
+  const currentRole = useSelector((state) => state.auth.currentRole);
+
   React.useEffect(() => {
+    
     if (membership) {
       dispatch(setApplications(membership));
     }
@@ -182,6 +198,63 @@ export function ProfileContent() {
       toast.error("Failed to update phone");
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Change password handler
+  const handleChangePassword = async () => {
+    // Validation
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      toast.error("All fields are required");
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      toast.error("New password must be at least 8 characters long");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      toast.error("New passwords do not match");
+      return;
+    }
+
+    try {
+      setPasswordLoading(true);
+      // Determine endpoint based on user role
+      let endpoint = "/change-password";
+      if (currentRole?.includes("HQ Admin")) {
+        endpoint = "/hq-admin/change-password";
+      } else if (currentRole?.includes("Division Admin")) {
+        endpoint = "/division-admin/change-password";
+      } else if (currentRole?.includes("Master Admin")) {
+        endpoint = "/master-admin/change-password";
+      }
+
+      await axiosInstance.post(endpoint, {
+        currentPassword,
+        newPassword,
+      });
+
+      toast.success("Password changed successfully! Logging out...");
+      setOpenPasswordDialog(false);
+      
+      // Clear form
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+
+      // Logout after 2 seconds
+      setTimeout(() => {
+        localStorage.clear();
+        sessionStorage.clear();
+        window.location.href = "/login";
+      }, 2000);
+
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Failed to change password");
+    } finally {
+      setPasswordLoading(false);
     }
   };
 
@@ -640,6 +713,155 @@ export function ProfileContent() {
                 </Button>
               </DialogFooter>
             </DialogHeader>
+          </DialogContent>
+        </Dialog>
+
+        {/* Change Password Section */}
+        <div className="mt-8 pt-6 border-t border-blue-100">
+          <h3 className="text-xl font-bold text-blue-600 mb-4 flex items-center gap-2">
+            <Lock className="w-6 h-6" />
+            Security Settings
+          </h3>
+          <Card className="border-blue-200 bg-blue-50/50">
+            <CardContent className="pt-6">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                  <h4 className="text-lg font-semibold text-gray-900">Change Password</h4>
+                  <p className="text-sm text-gray-600 mt-1">
+                    Update your password to keep your account secure
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  className="gap-2 border-blue-300 hover:bg-blue-100"
+                  onClick={() => setOpenPasswordDialog(true)}
+                >
+                  <Lock className="w-4 h-4" />
+                  Change Password
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Change Password Dialog */}
+        <Dialog open={openPasswordDialog} onOpenChange={setOpenPasswordDialog}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-blue-600 font-bold flex items-center gap-2">
+                <Lock className="w-5 h-5" />
+                Change Password
+              </DialogTitle>
+            </DialogHeader>
+            
+            <div className="space-y-4 py-4">
+              {/* Current Password */}
+              <div>
+                <Label className="text-sm font-semibold">Current Password</Label>
+                <div className="relative mt-2">
+                  <Input
+                    type={showCurrentPassword ? "text" : "password"}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Enter current password"
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  >
+                    {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {/* New Password */}
+              <div>
+                <Label className="text-sm font-semibold">New Password</Label>
+                <div className="relative mt-2">
+                  <Input
+                    type={showNewPassword ? "text" : "password"}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Enter new password (min 8 characters)"
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword(!showNewPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  >
+                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {newPassword && newPassword.length < 8 && (
+                  <p className="text-xs text-red-600 mt-1">Password must be at least 8 characters</p>
+                )}
+              </div>
+
+              {/* Confirm New Password */}
+              <div>
+                <Label className="text-sm font-semibold">Confirm New Password</Label>
+                <div className="relative mt-2">
+                  <Input
+                    type={showConfirmPassword ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter new password"
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  >
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {confirmPassword && newPassword !== confirmPassword && (
+                  <p className="text-xs text-red-600 mt-1">Passwords do not match</p>
+                )}
+              </div>
+
+              {/* Info Message */}
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                  <p className="text-xs text-amber-800">
+                    After changing your password, you will be logged out and need to login again with your new password.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setOpenPasswordDialog(false);
+                  setCurrentPassword("");
+                  setNewPassword("");
+                  setConfirmPassword("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleChangePassword}
+                disabled={
+                  !currentPassword || 
+                  !newPassword || 
+                  !confirmPassword || 
+                  newPassword !== confirmPassword || 
+                  newPassword.length < 8 ||
+                  passwordLoading
+                }
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {passwordLoading ? "Changing..." : "Change Password"}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>

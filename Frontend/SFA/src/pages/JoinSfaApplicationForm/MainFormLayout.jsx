@@ -56,7 +56,6 @@ useEffect(() => {
   checkEligibilityAndFetchMembership();
 }, []);
 
-console.log(lastMembership);
   const renderStepIndicator = () => {
     return (
       <div className="">

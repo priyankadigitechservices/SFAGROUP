@@ -26,7 +26,7 @@ export default function LoginForm() {
 
 
   const onSubmit = (data) => {
-    loginMutation.mutate(data);f
+    loginMutation.mutate(data);
   };
 
   const {

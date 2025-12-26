@@ -76,6 +76,13 @@ import TransferRequestPage from "./pages/MemberPages/TransferRequest";
 import ManageTransferRequests from "./pages/AdminPages/LobbyAdmin/ManageTransferRequests";
 import TransferRequestHistory from "./pages/MemberPages/TransferRequestHistory";
 import ResetPasswordPage from "./pages/AdminPages/LobbyAdmin/ResetPassword/page";
+import FinancialAidRequestPage from "./pages/MemberPages/FinancialAidRequest/page";
+import FinancialAidRequestHistory from "./pages/MemberPages/FinancialAidRequest/FinancialAidRequestHistory";
+import FinancialAidRequestDetails from "./pages/MemberPages/FinancialAidRequest/FinancialAidRequestDetails";
+import HQAdminFinancialRequests from "./pages/AdminPages/LobbyAdmin/FinancialRequests/page";
+import ManageCommittee from "./pages/AdminPages/DivisionAdmin/FormCommittee/page";
+import CommitteeFinancialRequests from "./pages/DecisionCommitteeMembers/FinancialRequests/page";
+import RequestReview from "./pages/DecisionCommitteeMembers/FinancialRequests/RequestReview";
 
 export default function App() {
   return (
@@ -118,6 +125,9 @@ export default function App() {
             <Route path="stripe" element={<StripePayment />} />
             <Route path="settings" element={<SettingPage />} />
             <Route path="myprofile" element={<ProfileContent />} />
+            <Route path="financial-aid-request" element={<FinancialAidRequestPage />} />
+            <Route path="financial-aid-request-history" element={<FinancialAidRequestHistory />} />
+            <Route path="financial-aid-request/:id" element={<FinancialAidRequestDetails />} />
           </Route>
           <Route path="cancel" element={<Cancel />} />
         </Route>
@@ -161,6 +171,7 @@ export default function App() {
             element={<AssignCollectionCoordinatorToMember />}
           />
           <Route path="all-announcements" element={<AllAnnouncements />} />
+          <Route path="financial-requests-forms" element={<HQAdminFinancialRequests />} />
         </Route>
       </Route>
 
@@ -217,6 +228,7 @@ export default function App() {
             path="/division-admin/announcements/:id"
             element={<ViewAnnouncementPage />}
           />
+          <Route path="manage-committee" element={<ManageCommittee />} />
         </Route>
       </Route>
 
@@ -240,6 +252,14 @@ export default function App() {
           <Route path="dashboard" element={<MasterDashboard />} />
           <Route path="manage-zones-divisions-hqs" element={<ManageZonesDivisionsHQs />} />
           <Route path="manage-designations" element={<ManageDesignations />} />
+        </Route>
+      </Route>
+      {/* Committee Member Dashboard */}
+      {/* Committee Member Dashboard */}
+      <Route element={<RequireRole allowedRoles={["Committee Member"]} />}>
+        <Route path="/committee">
+          <Route path="dashboard" element={<CommitteeFinancialRequests />} />
+          <Route path="financial-request/:requestId/review" element={<RequestReview />} />
         </Route>
       </Route>
     </Routes>

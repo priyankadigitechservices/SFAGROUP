@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Pagination,
   PaginationContent,
@@ -12,7 +13,8 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import InitiateCollectionModal from "./InitiateCollectionModal";
-import { Search, User, Wallet, Users } from "lucide-react";
+import BulkCollectionModal from "./BulkCollectionModal";
+import { Search, User, Wallet, Users, CheckSquare } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
@@ -22,6 +24,10 @@ export default function BeneficiaryList({ members, isLoading }) {
   const [selected, setSelected] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  
+  // Multi-select state
+  const [selectedMembers, setSelectedMembers] = useState([]);
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
 
   // Filter members based on search
   const filteredMembers = members?.filter(
@@ -41,6 +47,31 @@ export default function BeneficiaryList({ members, isLoading }) {
   const handleSearch = (value) => {
     setSearchTerm(value);
     setCurrentPage(1);
+  };
+
+  // Multi-select handlers
+  const toggleMemberSelection = (member) => {
+    setSelectedMembers((prev) =>
+      prev.find((m) => m._id === member._id)
+        ? prev.filter((m) => m._id !== member._id)
+        : [...prev, member]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedMembers.length === paginatedMembers.length) {
+      setSelectedMembers([]);
+    } else {
+      setSelectedMembers([...paginatedMembers]);
+    }
+  };
+
+  const isAllSelected = paginatedMembers.length > 0 && selectedMembers.length === paginatedMembers.length;
+  const isSomeSelected = selectedMembers.length > 0;
+
+  const handleBulkModalClose = () => {
+    setIsBulkModalOpen(false);
+    setSelectedMembers([]);
   };
 
   // Skeleton Loader
@@ -91,7 +122,7 @@ export default function BeneficiaryList({ members, isLoading }) {
       <Card className="p-6 bg-white dark:bg-gray-800 shadow-lg">
         {/* Header with Search */}
         <div className="mb-6 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
               <Users className="w-6 h-6 text-blue-600" />
               Select Beneficiaries
@@ -112,6 +143,36 @@ export default function BeneficiaryList({ members, isLoading }) {
               className="pl-10 bg-gray-50 dark:bg-gray-700 border-gray-200 dark:border-gray-600"
             />
           </div>
+
+          {/* Select All & Bulk Action Bar */}
+          <div className="flex items-center justify-between flex-wrap gap-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+            <div className="flex items-center gap-3">
+              <Checkbox
+                id="select-all"
+                checked={isAllSelected}
+                onCheckedChange={toggleSelectAll}
+              />
+              <label htmlFor="select-all" className="text-sm font-medium cursor-pointer">
+                {isAllSelected ? "Deselect All" : "Select All"} ({paginatedMembers.length})
+              </label>
+            </div>
+
+            {isSomeSelected && (
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-blue-600 dark:text-blue-400 font-medium">
+                  {selectedMembers.length} selected
+                </span>
+                <Button
+                  onClick={() => setIsBulkModalOpen(true)}
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                  size="sm"
+                >
+                  <Wallet className="w-4 h-4 mr-2" />
+                  Initiate Collection
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* No Results */}
@@ -129,51 +190,71 @@ export default function BeneficiaryList({ members, isLoading }) {
           <>
             {/* Member Cards Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
-              {paginatedMembers.map((m, index) => (
-                <Card
-                  key={m._id}
-                  className="p-4 shadow-md hover:shadow-xl transition-all duration-300 border border-gray-200 dark:border-gray-700 hover:border-blue-400 dark:hover:border-blue-600 group cursor-pointer"
-                  style={{
-                    animation: `fadeIn 0.3s ease-in-out ${index * 0.05}s both`,
-                  }}
-                >
-                  <div className="flex items-center gap-3 mb-3">
-                    <Avatar className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600">
-                      <AvatarFallback className="text-white font-semibold">
-                        {m.name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-900 dark:text-white truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                        {m.name}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        Member
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1 mb-3 text-sm">
-                    <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
-                      <span className="font-medium text-gray-500 dark:text-gray-400">HRMS:</span>
-                      <span className="font-mono">{m.hrmsId || "N/A"}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
-                      <span className="font-medium text-gray-500 dark:text-gray-400">CMS:</span>
-                      <span className="font-mono">{m.cmsId || "N/A"}</span>
-                    </div>
-                  </div>
-
-                  <Button
-                    onClick={() => setSelected(m)}
-                    className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all duration-200"
-                    size="sm"
+              {paginatedMembers.map((m, index) => {
+                const isChecked = selectedMembers.some((sm) => sm._id === m._id);
+                return (
+                  <Card
+                    key={m._id}
+                    className={`p-4 shadow-md hover:shadow-xl transition-all duration-300 border-2 cursor-pointer ${
+                      isChecked
+                        ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
+                        : "border-gray-200 dark:border-gray-700 hover:border-blue-400 dark:hover:border-blue-600"
+                    } group`}
+                    style={{
+                      animation: `fadeIn 0.3s ease-in-out ${index * 0.05}s both`,
+                    }}
+                    onClick={() => toggleMemberSelection(m)}
                   >
-                    <Wallet className="w-4 h-4 mr-2" />
-                    Initiate Collection
-                  </Button>
-                </Card>
-              ))}
+                    <div className="flex items-start gap-3 mb-3">
+                      <Checkbox
+                        checked={isChecked}
+                        onCheckedChange={() => toggleMemberSelection(m)}
+                        onClick={(e) => e.stopPropagation()}
+                        className="mt-1"
+                      />
+                      <Avatar className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600">
+                        <AvatarFallback className="text-white font-semibold text-sm">
+                          {m.name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <p className={`font-semibold truncate transition-colors ${
+                          isChecked ? "text-blue-700 dark:text-blue-300" : "text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400"
+                        }`}>
+                          {m.name}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          Member
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 mb-3 text-sm pl-8">
+                      <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                        <span className="font-medium text-gray-500 dark:text-gray-400">HRMS:</span>
+                        <span className="font-mono">{m.hrmsId || "N/A"}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+                        <span className="font-medium text-gray-500 dark:text-gray-400">CMS:</span>
+                        <span className="font-mono">{m.cmsId || "N/A"}</span>
+                      </div>
+                    </div>
+
+                    <Button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelected(m);
+                      }}
+                      variant="outline"
+                      className="w-full border-blue-300 text-blue-600 hover:bg-blue-50"
+                      size="sm"
+                    >
+                      <Wallet className="w-4 h-4 mr-2" />
+                      Single Collection
+                    </Button>
+                  </Card>
+                );
+              })}
             </div>
 
             {/* Pagination */}
@@ -189,7 +270,6 @@ export default function BeneficiaryList({ members, isLoading }) {
 
                   {[...Array(totalPages)].map((_, i) => {
                     const page = i + 1;
-                    // Show first, last, current, and adjacent pages
                     if (
                       page === 1 ||
                       page === totalPages ||
@@ -229,7 +309,15 @@ export default function BeneficiaryList({ members, isLoading }) {
         )}
       </Card>
 
+      {/* Single collection modal (existing) */}
       <InitiateCollectionModal selected={selected} setSelected={setSelected} />
+
+      {/* Bulk collection modal (new) */}
+      <BulkCollectionModal
+        selectedMembers={selectedMembers}
+        isOpen={isBulkModalOpen}
+        onClose={handleBulkModalClose}
+      />
 
       <style>{`
         @keyframes fadeIn {

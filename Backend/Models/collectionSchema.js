@@ -14,6 +14,13 @@ const collectionSchema = new mongoose.Schema(
       required: true,
     },
 
+    collectionType: {
+      type: String,
+      enum: ["general", "special"],
+      required: true,
+      default: "general",
+    },
+
     initiatedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User", // division admin

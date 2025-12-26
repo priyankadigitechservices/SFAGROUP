@@ -1,0 +1,315 @@
+const mongoose = require("mongoose");
+
+const FinancialHelpRequestSchema = new mongoose.Schema({
+  // ========== BASIC REQUEST INFORMATION ==========
+  memberId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
+    index: true
+  },
+  memberName: String, // Cached for quick access
+  memberCMSID: String, // Cached for quick access
+  
+  // Request Period
+  requestMonth: {
+    type: String,
+    required: true
+  },
+  requestYear: {
+    type: String,
+    required: true
+  },
+  
+  // Brief Description (reason for help)
+  briefDescription: {
+    type: String,
+    required: true,
+    trim: true
+  },
+  
+  // ========== STATUS DETAILS (from form - multiple rows) ==========
+  statusDetails: [
+    {
+      startDate: {
+        type: Date,
+        required: true
+      },
+      endDate: {
+        type: Date,
+        required: true
+      },
+      statusDescription: {
+        type: String,
+        required: true,
+        trim: true
+      },
+      relatedDocument: {
+        type: String, // file path
+        default: null
+      },
+      uploadedAt: {
+        type: Date,
+        default: Date.now
+      }
+    }
+  ],
+  
+  // ========== ADDITIONAL DOCUMENTS ==========
+  additionalDocuments: [
+    {
+      documentName: {
+        type: String,
+        required: true
+      },
+      documentPath: {
+        type: String,
+        required: true
+      },
+      uploadedAt: {
+        type: Date,
+        default: Date.now
+      }
+    }
+  ],
+  
+  // Pay Slip Document
+  paySlipFile: {
+    type: String, // Cloudinary URL
+    required: true
+  },
+  
+  // Declaration
+  declarationAccepted: {
+    type: Boolean,
+    required: true,
+    default: false
+  },
+  
+  // ========== CURRENT STATUS ==========
+  currentStatus: {
+    type: String,
+    enum: [
+      "submitted",           // Initial submission by member
+      "hq_review",          // Under HQ Admin review
+      "hq_approved",        // HQ Admin approved
+      "hq_rejected",        // HQ Admin rejected
+      "in_committee_review", // With decision committee
+      "committee_approved",  // All committee members approved
+      "committee_rejected",  // Any committee member rejected
+      "collection_initiated", // Division admin started collection
+      "completed"            // Process completed
+    ],
+    default: "submitted",
+    index: true
+  },
+  
+  // ========== HQ ADMIN REVIEW ==========
+  hqAdminReview: {
+    reviewerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    reviewerName: String,
+    reviewDate: Date,
+    decision: {
+      type: String,
+      enum: ["approved", "rejected", "pending"],
+      default: "pending"
+    },
+    notes: {
+      type: String,
+      trim: true
+    },
+    reviewedAt: Date
+  },
+  
+  // ========== DECISION COMMITTEE REVIEWS (Multiple members) ==========
+  committeeReviews: [
+    {
+      committeeMemberId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true
+      },
+      memberName: String,
+      memberDesignation: String,
+      
+      // Document-wise remarks
+      documentReviews: [
+        {
+          documentId: mongoose.Schema.Types.ObjectId, // Reference to document in additionalDocuments
+          documentName: String,
+          remarks: {
+            type: String,
+            trim: true
+          }
+        }
+      ],
+      
+      // Final overall opinion/comment
+      finalComment: {
+        type: String,
+        trim: true
+      },
+      
+      // Decision
+      decision: {
+        type: String,
+        enum: ["approved", "rejected", "pending"],
+        default: "pending"
+      },
+      
+      // Timestamps
+      reviewStartedAt: {
+        type: Date,
+        default: Date.now
+      },
+      reviewSubmittedAt: Date,
+      
+      // Lock mechanism (once submitted, cannot change)
+      isLocked: {
+        type: Boolean,
+        default: false
+      }
+    }
+  ],
+  
+  // ========== COMMITTEE REVIEW SUMMARY (Auto-calculated) ==========
+  committeeReviewSummary: {
+    totalMembers: {
+      type: Number,
+      default: 0
+    },
+    approvedCount: {
+      type: Number,
+      default: 0
+    },
+    rejectedCount: {
+      type: Number,
+      default: 0
+    },
+    pendingCount: {
+      type: Number,
+      default: 0
+    },
+    allApproved: {
+      type: Boolean,
+      default: false
+    },
+    anyRejected: {
+      type: Boolean,
+      default: false
+    },
+    reviewCompletedAt: Date
+  },
+  
+  // ========== DIVISION ADMIN - COLLECTION INITIATION ==========
+  collectionDetails: {
+    divisionAdminId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    divisionAdminName: String,
+    collectionStartDate: Date,
+    collectionReferenceId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Collection",
+      default: null
+    },
+    notes: {
+      type: String,
+      trim: true
+    },
+    initiatedAt: Date
+  },
+  
+  // ========== AUDIT TRAIL / HISTORY ==========
+  history: [
+    {
+      action: {
+        type: String,
+        required: true
+      },
+      performedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+      },
+      performedByName: String,
+      performedByRole: String,
+      timestamp: {
+        type: Date,
+        default: Date.now
+      },
+      notes: String,
+      statusBefore: String,
+      statusAfter: String
+    }
+  ],
+  
+  // ========== TIMESTAMPS ==========
+  submittedAt: {
+    type: Date,
+    default: Date.now
+  },
+  lastUpdatedAt: {
+    type: Date,
+    default: Date.now
+  },
+  completedAt: Date
+  
+}, {
+  timestamps: true
+});
+
+// ========== INDEXES FOR PERFORMANCE ==========
+FinancialHelpRequestSchema.index({ memberId: 1, currentStatus: 1 });
+FinancialHelpRequestSchema.index({ submittedAt: -1 });
+FinancialHelpRequestSchema.index({ "committeeReviews.committeeMemberId": 1 });
+FinancialHelpRequestSchema.index({ "hqAdminReview.reviewerId": 1 });
+
+// ========== METHODS ==========
+
+// Method to update committee review summary
+FinancialHelpRequestSchema.methods.updateCommitteeReviewSummary = function() {
+  const totalMembers = this.committeeReviews.length;
+  const approvedCount = this.committeeReviews.filter(r => r.decision === "approved").length;
+  const rejectedCount = this.committeeReviews.filter(r => r.decision === "rejected").length;
+  const pendingCount = this.committeeReviews.filter(r => r.decision === "pending").length;
+  
+  this.committeeReviewSummary = {
+    totalMembers,
+    approvedCount,
+    rejectedCount,
+    pendingCount,
+    allApproved: totalMembers > 0 && approvedCount === totalMembers,
+    anyRejected: rejectedCount > 0,
+    reviewCompletedAt: (approvedCount + rejectedCount === totalMembers) ? new Date() : null
+  };
+};
+
+// Method to add history entry
+FinancialHelpRequestSchema.methods.addHistory = function(action, performedBy, performedByName, performedByRole, notes, statusBefore, statusAfter) {
+  this.history.push({
+    action,
+    performedBy,
+    performedByName,
+    performedByRole,
+    timestamp: new Date(),
+    notes,
+    statusBefore,
+    statusAfter
+  });
+};
+
+// ========== MIDDLEWARE ==========
+
+// Update lastUpdatedAt on save
+FinancialHelpRequestSchema.pre("save", function(next) {
+  this.lastUpdatedAt = new Date();
+  next();
+});
+
+module.exports = mongoose.model("FinancialHelpRequest", FinancialHelpRequestSchema);

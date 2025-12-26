@@ -13,6 +13,7 @@ import useSfaFormUpload from "@/hook/sfaFormUpload";
 import { useLocation } from "react-router-dom";
 import axiosInstance from "@/services/api/api";
 import IneligibilityCard from "./IneligibilityCard";
+import { toast } from "react-toastify";
 
 function MainFormLayout() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -20,6 +21,7 @@ function MainFormLayout() {
   const [eligibility, setEligibility] = useState(null);
   const [checkingEligibility, setCheckingEligibility] = useState(true);
   const [lastMembership, setLastMembership] = useState(null);
+  const [isCheckingConflict, setIsCheckingConflict] = useState(false);
 
   // Get user data to check for existing SFA ID
   const user = useSelector((state) => state.user.data);
@@ -252,6 +254,7 @@ useEffect(() => {
 
   const nextStep = async () => {
     const isStepValid = await methods.trigger();
+    if (!isStepValid) return;
     
     // Check if current status is "Working" on step 1
     if (currentStep === 1) {
@@ -263,9 +266,44 @@ useEffect(() => {
         });
         return;
       }
+
+      // Identity conflict check
+      const hrmsId = methods.getValues("hrmsId");
+      const cmsId = methods.getValues("cmsId");
+      const pfNumber = methods.getValues("pfNumber");
+
+      setIsCheckingConflict(true);
+      try {
+        const response = await axiosInstance.post("/check-identity-conflict", {
+          hrmsId,
+          cmsId,
+          pfNumber,
+        });
+
+        if (response.data.hasConflict) {
+          toast.error("Identity conflict detected. Please verify your HRMS, CMS, or PF Number.");
+          return;
+        }
+      } catch (error) {
+        if (error.response?.status === 409) {
+          toast.error(
+            error.response?.data?.message ||
+            "Identity conflict: These details already belong to another member."
+          );
+          methods.setError("hrmsId", { type: "manual", message: "Already in use by another member" });
+          methods.setError("cmsId", { type: "manual", message: "Already in use by another member" });
+          methods.setError("pfNumber", { type: "manual", message: "Already in use by another member" });
+          return;
+        }
+        console.error("Error checking identity conflict:", error);
+        toast.error("Failed to verify identity. Please try again.");
+        return;
+      } finally {
+        setIsCheckingConflict(false);
+      }
     }
     
-    if (isStepValid && currentStep < 4) {
+    if (currentStep < 4) {
       setCurrentStep((prev) => prev + 1);
     }
   };
@@ -277,7 +315,7 @@ useEffect(() => {
   };
 
   // Determine if Next button should be disabled
-  const isNextDisabled = currentStep === 1 && currentStatus !== "Working";
+  const isNextDisabled = (currentStep === 1 && currentStatus !== "Working") || isCheckingConflict;
 
   // Show loading state while checking eligibility
   if (checkingEligibility) {
@@ -354,7 +392,16 @@ useEffect(() => {
               onClick={nextStep}
               disabled={isNextDisabled}
             >
-              Next <ChevronRight className="ml-1 h-4 w-4" />
+              {isCheckingConflict ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Verifying...
+                </>
+              ) : (
+                <>
+                  Next <ChevronRight className="ml-1 h-4 w-4" />
+                </>
+              )}
             </Button>
           )}
         </CardFooter>

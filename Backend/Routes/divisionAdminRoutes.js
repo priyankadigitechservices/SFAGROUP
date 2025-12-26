@@ -20,6 +20,7 @@ const {
   updateDivisionApprovalStatus,
   getDivisionMembers,
   initiateCollection,
+  initiateBulkCollection,
   getCollections,
   editAmount,
   scrapCollection,
@@ -30,6 +31,14 @@ const {
   bypassLegacyHistoryBulk,
   changePassword
 } = require("../Controller/divisionAdminController");
+
+const {
+  getDivisionUsers,
+  getCommitteeMembers,
+  assignCommitteeMember,
+  removeCommitteeMember
+} = require("../Controller/committeeManagementController");
+
 const { upload } = require("../Middleware/upload");
 
 // GET route to fetch total members, total applications, total lobbies, and form statuses for the division
@@ -137,6 +146,7 @@ divisionAdminRouter.put("/update-profile-photo", verifyAccessToken, verifyDivisi
 
 divisionAdminRouter.get("/collection/division-members", verifyAccessToken, verifyDivisionAdmin, getDivisionMembers);
 divisionAdminRouter.post("/collection/initiate", verifyAccessToken, verifyDivisionAdmin, initiateCollection);
+divisionAdminRouter.post("/collection/initiate-bulk", verifyAccessToken, verifyDivisionAdmin, initiateBulkCollection);
 divisionAdminRouter.get("/collection/all", verifyAccessToken, verifyDivisionAdmin, getCollections);
 divisionAdminRouter.post("/collection/edit-amount", verifyAccessToken, verifyDivisionAdmin, editAmount);
 divisionAdminRouter.post("/collection/scrap", verifyAccessToken, verifyDivisionAdmin, scrapCollection);
@@ -145,5 +155,11 @@ divisionAdminRouter.post("/form-details/:formId/generate-sfa-id", verifyAccessTo
 divisionAdminRouter.get("/form-details/:formId/legacy-check", verifyAccessToken, verifyDivisionAdmin, checkLegacyHistory);
 divisionAdminRouter.post("/legacy-bypass-bulk", verifyAccessToken, verifyDivisionAdmin, bypassLegacyHistoryBulk);
 divisionAdminRouter.post("/change-password", verifyAccessToken, verifyDivisionAdmin, changePassword);
+
+// Committee Member Management Routes
+divisionAdminRouter.get("/division-users", verifyAccessToken, verifyDivisionAdmin, getDivisionUsers);
+divisionAdminRouter.get("/committee-members", verifyAccessToken, verifyDivisionAdmin, getCommitteeMembers);
+divisionAdminRouter.post("/assign-committee-member/:userId", verifyAccessToken, verifyDivisionAdmin, assignCommitteeMember);
+divisionAdminRouter.delete("/remove-committee-member/:userId", verifyAccessToken, verifyDivisionAdmin, removeCommitteeMember);
 
 module.exports = divisionAdminRouter;

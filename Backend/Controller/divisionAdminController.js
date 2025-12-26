@@ -231,20 +231,73 @@ const getDivisionMembers = async (req, res) => {
   }
 };
 
-// Initiate new collection
+// Initiate new collection (single)
 const initiateCollection = async (req, res) => {
   try {
-    const { beneficiaryId, amount } = req.body;
+    const { beneficiaryId, amount, collectionType = "general" } = req.body;
 
     const collection = await Collection.create({
       beneficiaryId,
       amount,
+      collectionType,
       division: req.user.division,
       initiatedBy: req.user.id,
     });
 
     return res.status(201).json({ success: true, collection });
   } catch (err) {
+    console.error("Error initiating collection:", err);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// Initiate bulk collections (multiple beneficiaries)
+const initiateBulkCollection = async (req, res) => {
+  try {
+    const { beneficiaryIds, collectionType, divisions, amount } = req.body;
+
+    // Validate inputs
+    if (!beneficiaryIds || !Array.isArray(beneficiaryIds) || beneficiaryIds.length === 0) {
+      return res.status(400).json({ success: false, message: "No beneficiaries selected" });
+    }
+
+    if (!collectionType || !["general", "special"].includes(collectionType)) {
+      return res.status(400).json({ success: false, message: "Invalid collection type" });
+    }
+
+    if (!divisions || !Array.isArray(divisions) || divisions.length === 0) {
+      return res.status(400).json({ success: false, message: "No divisions selected" });
+    }
+
+    if (!amount || amount <= 0) {
+      return res.status(400).json({ success: false, message: "Invalid amount" });
+    }
+
+    // Create collections for each beneficiary × division combination
+    const collectionsToCreate = [];
+    
+    for (const beneficiaryId of beneficiaryIds) {
+      for (const divisionId of divisions) {
+        collectionsToCreate.push({
+          beneficiaryId,
+          amount,
+          collectionType,
+          division: divisionId,
+          initiatedBy: req.user.id,
+        });
+      }
+    }
+
+    const createdCollections = await Collection.insertMany(collectionsToCreate);
+
+    return res.status(201).json({ 
+      success: true, 
+      message: `Created ${createdCollections.length} collections`,
+      count: createdCollections.length,
+      collections: createdCollections 
+    });
+  } catch (err) {
+    console.error("Error initiating bulk collection:", err);
     return res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -1465,6 +1518,7 @@ module.exports = {
   updateDivisionApprovalStatus,
   getDivisionMembers,
   initiateCollection,
+  initiateBulkCollection,
   getCollections,
   editAmount,
   scrapCollection,

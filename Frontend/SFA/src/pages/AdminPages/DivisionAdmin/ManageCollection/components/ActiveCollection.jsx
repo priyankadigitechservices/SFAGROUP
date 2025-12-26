@@ -20,9 +20,10 @@ import {
 } from "@/components/ui/pagination";
 import EditAmountModal from "./EditAmountModal";
 import ScrapCollectionModal from "./ScrapCollectionModal";
-import { Wallet, Edit, Trash2, Clock, TrendingUp, CheckCircle, XCircle } from "lucide-react";
+import { Wallet, Edit, Trash2, Clock, TrendingUp, CheckCircle, XCircle, Calendar } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import { format } from "date-fns";
 
 const ITEMS_PER_PAGE = 6;
 
@@ -32,8 +33,11 @@ export default function ActiveCollections({ data, isLoading }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Filter collections by status
+  // Filter collections by status (exclude scrapped - they have their own tab)
   const filteredCollections = data?.filter((c) => {
+    // Always exclude scrapped collections from this tab
+    if (c.status === "scrapped") return false;
+    
     if (statusFilter === "all") return true;
     return c.status === statusFilter;
   }) || [];
@@ -147,7 +151,6 @@ export default function ActiveCollections({ data, isLoading }) {
                   <SelectItem value="all">All Status</SelectItem>
                   <SelectItem value="active">Active</SelectItem>
                   <SelectItem value="completed">Completed</SelectItem>
-                  <SelectItem value="scrapped">Scrapped</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -220,6 +223,24 @@ export default function ActiveCollections({ data, isLoading }) {
                             )}
                           </p>
                         </div>
+                      </div>
+                    </div>
+
+                    {/* Dates */}
+                    <div className="grid grid-cols-2 gap-2 mb-3 text-xs text-gray-600 dark:text-gray-300">
+                      <div className="flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        <span className="font-medium">Created:</span>
+                      </div>
+                      <div className="text-right">
+                        {c.createdAt ? format(new Date(c.createdAt), "MMM dd, yyyy") : "N/A"}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Clock className="w-3 h-3" />
+                        <span className="font-medium">Updated:</span>
+                      </div>
+                      <div className="text-right">
+                        {c.updatedAt ? format(new Date(c.updatedAt), "MMM dd, yyyy") : "N/A"}
                       </div>
                     </div>
 

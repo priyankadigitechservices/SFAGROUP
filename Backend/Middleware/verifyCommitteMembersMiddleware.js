@@ -1,0 +1,12 @@
+
+
+async function verifyCommitteeMember(req, res, next) {
+  if (!req.user || req.user.currentRole !== "Committee Member") {
+    return res
+      .status(403)
+      .json({ message: "Access denied: Committee Member only" });
+  }
+  next();
+}
+
+module.exports = { verifyCommitteeMember };

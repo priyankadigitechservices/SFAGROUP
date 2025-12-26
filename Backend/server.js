@@ -13,12 +13,14 @@ const cookieParser = require("cookie-parser");
 const { CloudinaryConnect } = require("./config/cloudinary");
 const server = require("http").createServer(app);
 const lobbyRoutes = require("./Routes/lobbyRoutes");
+const hqAdminRoutes = require("./Routes/hqAdminRoutes");
 const divisionAdminRouter = require("./Routes/divisionAdminRoutes");
 const publicRoutes = require("./Routes/publicRoutes");
 const masterAdminRoute = require("./Routes/masterAdminRoutes");
 const { otpRouter } = require("./Routes/otpRoutes");
 const { mongoSanitize } = require('./Middleware/security');
 const hpp = require('hpp');
+const committeeMemberRoutes = require('./Routes/committeeMemberRoutes');
 const rateLimit = require('express-rate-limit');
 const logger = require('./utils/logger');
 
@@ -120,9 +122,11 @@ logger.info("Mounting routes...");
 app.use("/api", authRoutes);
 app.use("/api", memberRoutes);
 app.use("/api/hq-admin", lobbyRoutes);
+app.use("/api/hq-admin", hqAdminRoutes);
 app.use("/api/division-admin", divisionAdminRouter);
 app.use("/api/public", publicRoutes);
 app.use("/api/master-admin", masterAdminRoute);
+app.use("/api/committee-member", committeeMemberRoutes);
 app.use("/api/otp", otpRouter);
 
 // ===================================================

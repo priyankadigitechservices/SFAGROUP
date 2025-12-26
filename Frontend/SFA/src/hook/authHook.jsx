@@ -48,6 +48,9 @@ const useAuth = () => {
         case "Master Admin":
           navigate("/master-admin/dashboard");
           break;
+        case "Committee Member":
+          navigate("/committee/dashboard");
+          break;  
         default:
           navigate("/unauthorized");
       }

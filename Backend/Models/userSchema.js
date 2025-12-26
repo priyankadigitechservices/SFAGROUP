@@ -41,6 +41,7 @@ const userSchema = mongoose.Schema(
         "HQ Admin",
         "Collection Admin",
         "Member",
+        "Committee Member",
       ],
       default: ["Member"],
     },

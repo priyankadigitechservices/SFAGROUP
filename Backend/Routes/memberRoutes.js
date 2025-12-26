@@ -24,8 +24,16 @@ const {
   leaveMembership,
   checkReapplyEligibility,
   lastMembership,
-  changePassword
-} = require("../Controller/memberController"); 
+  changePassword,
+  checkIdentityConflictAPI,
+} = require("../Controller/memberController");
+
+// Financial Aid Request Controller
+const {
+  submitFinancialRequest,
+  getMemberFinancialRequests,
+  getFinancialRequestDetails,
+} = require("../Controller/financialRequestController");
 const memberRoutes = Router();
 
 
@@ -110,6 +118,23 @@ memberRoutes.get("/membership/reapply-eligibility", verifyAccessToken, checkReap
 // memberRoutes.put('/form-details/:formId/note', verifyAccessToken,updateRejectionNote);
 memberRoutes.get("/last-membership-details", verifyAccessToken, lastMembership);
 memberRoutes.post("/change-password", verifyAccessToken, changePassword);
+memberRoutes.post("/check-identity-conflict", verifyAccessToken, checkIdentityConflictAPI);
+
+// ========== FINANCIAL AID REQUEST ROUTES ==========
+memberRoutes.post(
+  "/financial-request",
+  verifyAccessToken,
+  upload.fields([
+    { name: "statusDetailsFiles", maxCount:5 },
+    { name: "additionalDocuments", maxCount: 5 },
+    { name: "paySlipFile", maxCount: 5 },
+  ]),
+  submitFinancialRequest
+);
+memberRoutes.get("/financial-requests", verifyAccessToken, getMemberFinancialRequests);
+memberRoutes.get("/financial-request/:requestId", verifyAccessToken, getFinancialRequestDetails);
+
+
 
 module.exports = memberRoutes;
 

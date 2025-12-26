@@ -100,6 +100,8 @@ export default function LoginForm() {
                     <option value="Zone Admin">Zone Admin</option>
                     <option value="Collection Admin">Collection Admin</option>
                     <option value="Master Admin">Master Admin</option>
+                    <option value="Committee Member">Committee Member</option>
+
                   </select>
                   {errors.selectedRole && (
                     <p className="text-red-500 text-xs sm:text-sm">

@@ -10,8 +10,9 @@ import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { toast } from "react-toastify";
 
-import BeneficiaryList from "./BeneficiaryList";
-import ActiveCollections from "./ActiveCollection";
+import BeneficiaryList from "./components/BeneficiaryList";
+import ActiveCollections from "./components/ActiveCollection";
+import ScrappedCollections from "./components/ScrappedCollections";
 import { useState, useEffect } from "react";
 
 export default function ManageCollection() {
@@ -146,7 +147,7 @@ export default function ManageCollection() {
       {/* Main Content with Tabs */}
       <div className="max-w-7xl mx-auto px-4 md:px-6 pb-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-6 bg-white dark:bg-gray-800 p-1 rounded-lg shadow-md">
+          <TabsList className="grid w-full grid-cols-3 mb-6 bg-white dark:bg-gray-800 p-1 rounded-lg shadow-md">
             <TabsTrigger
               value="beneficiaries"
               className="data-[state=active]:bg-blue-600 data-[state=active]:text-white rounded-md transition-all duration-200"
@@ -160,6 +161,13 @@ export default function ManageCollection() {
             >
               <Wallet className="w-4 h-4 mr-2" />
               Active Collections
+            </TabsTrigger>
+            <TabsTrigger
+              value="scrapped"
+              className="data-[state=active]:bg-blue-600 data-[state=active]:text-white rounded-md transition-all duration-200"
+            >
+              <AlertCircle className="w-4 h-4 mr-2" />
+              Scrapped
             </TabsTrigger>
           </TabsList>
 
@@ -192,6 +200,22 @@ export default function ManageCollection() {
               </Card>
             ) : (
               <ActiveCollections data={collections} isLoading={collectionsLoading} />
+            )}
+          </TabsContent>
+
+          <TabsContent value="scrapped" className="mt-0">
+            {collectionsError ? (
+              <Card className="p-8 text-center bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800">
+                <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-red-700 dark:text-red-400 mb-2">
+                  Failed to Load Scrapped Collections
+                </h3>
+                <p className="text-red-600 dark:text-red-300">
+                  {collectionsError.message || "Please try again later"}
+                </p>
+              </Card>
+            ) : (
+              <ScrappedCollections data={collections} isLoading={collectionsLoading} />
             )}
           </TabsContent>
         </Tabs>

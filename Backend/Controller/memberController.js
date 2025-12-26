@@ -234,7 +234,6 @@ const sfaFormSubmission = async (req, res) => {
   } catch (error) {
     await session.abortTransaction();
     session.endSession();
-
     if (error.message === "DUPLICATE_IDENTITY") {
       return res.status(409).json({
         success: false,
@@ -926,6 +925,61 @@ const changePassword = async (req, res) => {
 };
 
 
+/**
+ * Pre-check API for identity conflicts
+ * Called from SFA form Step 1 before proceeding
+ */
+const checkIdentityConflictAPI = async (req, res) => {
+  try {
+    const { hrmsId, cmsId, pfNumber } = req.body;
+    const userId = req.user.id;
+
+    // Normalize inputs
+    const normalizedHrmsId = hrmsId?.trim().toUpperCase() || null;
+    const normalizedCmsId = cmsId?.trim().toUpperCase() || null;
+    const normalizedPfNumber = pfNumber?.trim().toUpperCase() || null;
+
+    // At least one identifier is required
+    if (!normalizedHrmsId && !normalizedCmsId && !normalizedPfNumber) {
+      return res.status(400).json({
+        success: false,
+        message: "At least one identifier (HRMS ID, CMS ID, or PF Number) is required",
+      });
+    }
+
+    // Use existing utility (without session for lightweight check)
+    const hasConflict = await checkIdentityConflict({
+      session: null,
+      currentUserId: userId,
+      hrmsId: normalizedHrmsId,
+      cmsId: normalizedCmsId,
+      pfNumber: normalizedPfNumber,
+    });
+
+    if (hasConflict) {
+      return res.status(409).json({
+        success: false,
+        hasConflict: true,
+        message: "Identity conflict detected. HRMS ID, CMS ID, or PF Number already belongs to another approved member or SFA-ID holder.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      hasConflict: false,
+      message: "No identity conflict found. You may proceed.",
+    });
+
+  } catch (error) {
+    console.error("Error in checkIdentityConflictAPI:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while checking identity conflict",
+    });
+  }
+};
+
+
 module.exports = {
   leaveMembership,
   getProfile,
@@ -948,5 +1002,6 @@ module.exports = {
   getUserHistory,
   checkReapplyEligibility,
   lastMembership,
-  changePassword
+  changePassword,
+  checkIdentityConflictAPI,
 };

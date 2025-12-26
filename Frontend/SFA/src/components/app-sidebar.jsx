@@ -145,6 +145,11 @@ export function AppSidebar() {
         href: "/division-admin/announcements",
         icon: Bell,
       },
+      {
+        title: "Manage Committee",
+        href: "/division-admin/manage-committee",
+        icon: Shield,
+      },
     ];
   } else if (isLobbyAdmin) {
     navItems = [
@@ -205,7 +210,11 @@ export function AppSidebar() {
           },
         ],
       },
-
+      {
+        title: "Financial Requests",
+        href: "/lobby-admin/financial-requests-forms",
+        icon: BadgeIndianRupee,
+      },
       {
         title: "Reset Password",
         href: "/lobby-admin/reset-member-password",
@@ -297,7 +306,7 @@ export function AppSidebar() {
       
       {
         title: "Transfer Requests",
-        href: "/member/manage-transfer-requests",
+        // href: "/member/manage-transfer-requests",
         icon: FileText,
         submenu: [
           {
@@ -315,6 +324,22 @@ export function AppSidebar() {
         title: "Payments",
         href: "/member/payments",
         icon: BadgeIndianRupee,
+      },
+      {
+        title: "Financial Aid Request",
+        // href: "/member/financial-aid-request",
+        icon: FileText,
+        submenu: [
+          {
+            title: "Financial Aid Request Form",
+            href: "/member/financial-aid-request",
+            icon: FileText,
+          },
+          {
+            title: "Financial Aid Request History",
+            href: "/member/financial-aid-request-history",
+          },
+            ],
       },
       {
         title: "Announcements",

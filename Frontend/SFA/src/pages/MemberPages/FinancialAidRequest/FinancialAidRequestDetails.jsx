@@ -12,11 +12,14 @@ import {
   Download,
   Loader2,
   FileImage,
+  Printer,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getFinancialRequestDetails } from "@/services/api/financialRequest.api";
+import { getMemberFinancialRequests } from "@/services/api/financialRequest.api";
+
 
 export default function FinancialAidRequestDetails() {
   const { id } = useParams();
@@ -32,6 +35,7 @@ export default function FinancialAidRequestDetails() {
     try {
       setLoading(true);
       const response = await getFinancialRequestDetails(id);
+      console.log(response.data);
       setRequest(response.data);
     } catch (error) {
       console.error("Error fetching request details:", error);
@@ -127,30 +131,98 @@ export default function FinancialAidRequestDetails() {
     );
   }
 
+  // Print handler
+  const handlePrint = () => {
+    window.print();
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/member/financial-aid-request-history")}
-            className="mb-4 flex items-center gap-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to History
-          </Button>
+    <>
+      {/* Print Styles */}
+      <style>
+        {`
+          @media print {
+            /* Hide navigation and buttons during print */
+            .no-print {
+              display: none !important;
+            }
+            
+            /* Reset background for print */
+            body {
+              background: white !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            
+            /* Remove shadows and borders for cleaner print */
+            .print-container {
+              box-shadow: none !important;
+              padding: 0 !important;
+            }
+            
+            /* Ensure cards print properly */
+            .print-card {
+              break-inside: avoid;
+              page-break-inside: avoid;
+              border: 1px solid #e5e7eb !important;
+              margin-bottom: 1rem !important;
+            }
+            
+            /* Header styling for print */
+            .print-header {
+              border-bottom: 2px solid #2563eb;
+              padding-bottom: 1rem;
+              margin-bottom: 1.5rem;
+            }
+            
+            /* Ensure links show URL */
+            a[href]::after {
+              content: none;
+            }
+          }
+        `}
+      </style>
+      
+      <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8 print-container">
+        <div className="max-w-5xl mx-auto">
+          {/* Header */}
+          <div className="mb-6 print-header">
+            <div className="flex items-center justify-between mb-4 no-print">
+              <Button
+                variant="ghost"
+                onClick={() => navigate("/member/financial-aid-request-history")}
+                className="flex items-center gap-2"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back to History
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handlePrint}
+                className="flex items-center gap-2"
+              >
+                <Printer className="h-4 w-4" />
+                Print Form
+              </Button>
+            </div>
 
           <div className="flex items-start justify-between">
             <div>
               <h1 className="text-3xl font-bold text-gray-900 mb-2">
                 Request Details
               </h1>
-              <div className="flex items-center gap-2 text-gray-600">
-                <Calendar className="h-5 w-5" />
-                <span className="text-lg">
-                  {request.requestMonth} {request.requestYear}
-                </span>
+              <div className="flex items-center gap-4 text-gray-600">
+                <div className="flex items-center gap-2">
+                  <Calendar className="h-5 w-5" />
+                  <span className="text-lg">
+                    {request.requestMonth} {request.requestYear}
+                  </span>
+                </div>
+                {request.caseType && (
+                  <Badge className="bg-purple-100 text-purple-700 border-purple-200 border capitalize text-sm">
+                    Case: {request.caseType.replace(/_/g, ' ')}
+                  </Badge>
+                )}
               </div>
             </div>
             {getStatusBadge(request.currentStatus)}
@@ -164,6 +236,81 @@ export default function FinancialAidRequestDetails() {
           </h2>
           <p className="text-gray-700">{request.briefDescription}</p>
         </Card>
+
+        {/* Case-Specific Documents */}
+        {request.caseSpecificDocuments && request.caseSpecificDocuments.length > 0 && (
+          <Card className="p-6 mb-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              Case-Specific Documents
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {request.caseSpecificDocuments.map((doc, index) => (
+                <a
+                  key={index}
+                  href={doc.documentPath}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 p-4 border rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  <FileText className="h-6 w-6 text-purple-600" />
+                  <div className="flex-1">
+                    <p className="font-medium text-gray-900 capitalize">
+                      {doc.category?.replace(/_/g, ' ') || `Document ${index + 1}`}
+                    </p>
+                    <p className="text-sm text-gray-500">Click to view</p>
+                  </div>
+                  <Download className="h-5 w-5 text-gray-400" />
+                </a>
+              ))}
+            </div>
+          </Card>
+        )}
+
+        {/* Self-Declarations */}
+        {request.selfDeclarations && request.selfDeclarations.length > 0 && (
+          <Card className="p-6 mb-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              Self-Declarations
+            </h2>
+            <div className="space-y-3">
+              {request.selfDeclarations.map((declaration, index) => (
+                <div
+                  key={index}
+                  className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg"
+                >
+                  <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+                  <div className="flex-1">
+                    <p className="text-gray-800 capitalize">
+                      {declaration.declarationType?.replace(/_/g, ' ')}
+                    </p>
+                    {declaration.acceptedAt && (
+                      <p className="text-xs text-gray-500">
+                        Accepted on {formatDate(declaration.acceptedAt)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+
+        {/* Additional Case Fields */}
+        {request.additionalCaseFields && Object.keys(request.additionalCaseFields).length > 0 && (
+          <Card className="p-6 mb-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              Additional Information
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {Object.entries(request.additionalCaseFields).map(([key, value]) => (
+                <div key={key} className="p-3 bg-gray-50 rounded-lg">
+                  <p className="text-sm text-gray-500 capitalize">{key.replace(/_/g, ' ')}</p>
+                  <p className="font-medium text-gray-900">{value}</p>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
 
         {/* Status Details */}
         <Card className="p-6 mb-6">
@@ -325,7 +472,8 @@ export default function FinancialAidRequestDetails() {
             <span>Submitted on {formatDate(request.submittedAt)}</span>
           </div>
         </Card>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

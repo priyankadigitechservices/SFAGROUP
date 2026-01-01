@@ -1,16 +1,16 @@
-import React from 'react';
-import { useLanguage } from '../contexts/LanguageContext';
-import DeveloperFooter from '../components/DeveloperFooter';
-import { 
-  Users, 
-  Target, 
-  Eye, 
+import React from "react";
+import { useLanguage } from "../../contexts/LanguageContext";
+import DeveloperFooter from "../../components/DeveloperFooter";
+import {
+  Users,
+  Target,
+  Eye,
   Heart,
   Shield,
   Lightbulb,
   CheckCircle,
-  Calendar
-} from 'lucide-react';
+  Calendar,
+} from "lucide-react";
 
 const AboutPage = () => {
   const { t } = useLanguage();
@@ -21,11 +21,11 @@ const AboutPage = () => {
       <section className="bg-gradient-to-r from-blue-600 to-blue-800 text-white py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto text-center">
           <h1 className="text-5xl md:text-6xl font-bold mb-6">
-            {t('aboutPageTitle')}
+            {t("aboutPageTitle")}
           </h1>
           <div className="flex items-center justify-center gap-2 text-blue-100">
             <Calendar className="w-5 h-5" />
-            <p className="text-xl">{t('foundingYear')}</p>
+            <p className="text-xl">{t("foundingYear")}</p>
           </div>
         </div>
       </section>
@@ -35,19 +35,25 @@ const AboutPage = () => {
         <div className="max-w-7xl mx-auto">
           <div className="grid md:grid-cols-2 gap-12 items-center">
             <div>
-              <h2 className="text-4xl font-bold text-gray-900 mb-6">{t('ourStory')}</h2>
+              <h2 className="text-4xl font-bold text-gray-900 mb-6">
+                {t("ourStory")}
+              </h2>
               <p className="text-lg text-gray-600 leading-relaxed mb-8">
-                {t('ourStoryDesc')}
+                {t("ourStoryDesc")}
               </p>
-              
+
               {/* Stats */}
               <div className="grid grid-cols-2 gap-6">
                 <div className="bg-blue-50 p-6 rounded-xl">
-                  <div className="text-3xl font-bold text-blue-600 mb-2">2+</div>
+                  <div className="text-3xl font-bold text-blue-600 mb-2">
+                    2+
+                  </div>
                   <div className="text-sm text-gray-600">Years of Service</div>
                 </div>
                 <div className="bg-green-50 p-6 rounded-xl">
-                  <div className="text-3xl font-bold text-green-600 mb-2">3K+</div>
+                  <div className="text-3xl font-bold text-green-600 mb-2">
+                    3K+
+                  </div>
                   <div className="text-sm text-gray-600">Active Members</div>
                 </div>
               </div>
@@ -71,9 +77,11 @@ const AboutPage = () => {
               <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-6">
                 <Target className="w-8 h-8 text-blue-600" />
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">{t('ourMission')}</h3>
+              <h3 className="text-2xl font-bold text-gray-900 mb-4">
+                {t("ourMission")}
+              </h3>
               <p className="text-gray-600 leading-relaxed">
-                {t('ourMissionDesc')}
+                {t("ourMissionDesc")}
               </p>
             </div>
 
@@ -82,9 +90,11 @@ const AboutPage = () => {
               <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mb-6">
                 <Eye className="w-8 h-8 text-purple-600" />
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">{t('ourVision')}</h3>
+              <h3 className="text-2xl font-bold text-gray-900 mb-4">
+                {t("ourVision")}
+              </h3>
               <p className="text-gray-600 leading-relaxed">
-                {t('ourVisionDesc')}
+                {t("ourVisionDesc")}
               </p>
             </div>
           </div>
@@ -95,10 +105,11 @@ const AboutPage = () => {
       <section className="py-20 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <h2 className="text-4xl font-bold text-center text-gray-900 mb-4">
-            {t('leadership')}
+            {t("leadership")}
           </h2>
           <p className="text-center text-gray-600 mb-16 max-w-2xl mx-auto">
-            Meet the dedicated individuals who founded and lead Railway SFA with passion and commitment.
+            Meet the dedicated individuals who founded and lead Railway SFA with
+            passion and commitment.
           </p>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -107,24 +118,24 @@ const AboutPage = () => {
               {/* Round Image */}
               <div className="relative inline-block mb-6">
                 <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-blue-500 shadow-lg">
-                  <img 
-                    src="DambarSingh.jpg" 
-                    alt="Founder" 
+                  <img
+                    src="DambarSingh.jpg"
+                    alt="Founder"
                     className="w-full h-full object-cover bg-gradient-to-br from-blue-400 to-blue-600"
                   />
                 </div>
                 {/* Badge */}
                 <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 bg-blue-500 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
-                  {t('founder')}
+                  {t("founder")}
                 </div>
               </div>
-              
+
               {/* Content */}
               <h3 className="text-xl font-bold text-gray-900 mb-1">
                 Mr. Dambar Singh
               </h3>
               <p className="text-blue-600 font-medium text-sm mb-4">
-                LP/TKD/DLI/NR 
+                LP/TKD/DLI/NR
               </p>
               <div className="h-1 w-16 bg-gradient-to-r from-blue-600 to-blue-400 rounded-full mx-auto"></div>
             </div>
@@ -134,25 +145,23 @@ const AboutPage = () => {
               {/* Round Image */}
               <div className="relative inline-block mb-6">
                 <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-blue-500 shadow-lg">
-                  <img 
-                    src="Kamlesh.jpg" 
-                    alt="Founder" 
+                  <img
+                    src="Kamlesh.jpg"
+                    alt="Founder"
                     className="w-full h-full object-cover bg-gradient-to-br from-blue-400 to-blue-600"
                   />
                 </div>
                 {/* Badge */}
                 <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 bg-blue-500 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
-                  {t('founder')}
+                  {t("founder")}
                 </div>
               </div>
-              
+
               {/* Content */}
               <h3 className="text-xl font-bold text-gray-900 mb-1">
-               Mr. Kamlesh Kumar
+                Mr. Kamlesh Kumar
               </h3>
-              <p className="text-blue-600 font-medium text-sm mb-4">
-               LPG, SSB
-              </p>
+              <p className="text-blue-600 font-medium text-sm mb-4">LPG, SSB</p>
               <div className="h-1 w-16 bg-gradient-to-r from-blue-600 to-blue-400 rounded-full mx-auto"></div>
             </div>
 
@@ -161,25 +170,23 @@ const AboutPage = () => {
               {/* Round Image */}
               <div className="relative inline-block mb-6">
                 <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-blue-500 shadow-lg">
-                  <img 
-                    src="Shahid.jpg" 
-                    alt="Team Member" 
+                  <img
+                    src="Shahid.jpg"
+                    alt="Team Member"
                     className="w-full h-full object-cover bg-gradient-to-br from-blue-400 to-blue-600"
                   />
                 </div>
                 {/* Badge */}
                 <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 bg-blue-500 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-md">
-                  {t('founder')}
+                  {t("founder")}
                 </div>
               </div>
-              
+
               {/* Content */}
               <h3 className="text-xl font-bold text-gray-900 mb-1">
                 Mr. Shahid Hussain
               </h3>
-              <p className="text-blue-600 font-medium text-sm mb-4">
-                LPG, TKD
-              </p>
+              <p className="text-blue-600 font-medium text-sm mb-4">LPG, TKD</p>
               <div className="h-1 w-16 bg-gradient-to-r from-blue-600 to-blue-400 rounded-full mx-auto"></div>
             </div>
 
@@ -188,18 +195,18 @@ const AboutPage = () => {
               {/* Round Image */}
               <div className="relative inline-block mb-6">
                 <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-orange-500 shadow-lg">
-                  <img 
-                    src="Jitender.jpg" 
-                    alt="Team Member" 
+                  <img
+                    src="Jitender.jpg"
+                    alt="Team Member"
                     className="w-full h-full object-cover bg-gradient-to-br from-orange-400 to-orange-600"
                   />
                 </div>
                 {/* Badge */}
                 <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 bg-orange-500 text-white px-3 py-1 rounded-full text-xs font-semibold pxadow-md w-full">
-                  {t('cofounder')}
+                  {t("cofounder")}
                 </div>
               </div>
-              
+
               {/* Content */}
               <h3 className="text-xl font-bold text-gray-900 mb-1">
                 Mr. Jitender Kumar
@@ -215,18 +222,18 @@ const AboutPage = () => {
               {/* Round Image */}
               <div className="relative inline-block mb-6">
                 <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-orange-500 shadow-lg">
-                  <img 
-                    src="pramod.jpg" 
-                    alt="Team Member" 
+                  <img
+                    src="pramod.jpg"
+                    alt="Team Member"
                     className="w-full h-full object-cover bg-gradient-to-br from-orange-400 to-orange-600"
                   />
                 </div>
                 {/* Badge */}
                 <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 bg-orange-500 text-white px-3 py-1 rounded-full text-xs font-semibold pxadow-md w-full">
-                  {t('cofounder')}
+                  {t("cofounder")}
                 </div>
               </div>
-              
+
               {/* Content */}
               <h3 className="text-xl font-bold text-gray-900 mb-1">
                 Mr. Pramod Kumar
@@ -242,18 +249,18 @@ const AboutPage = () => {
               {/* Round Image */}
               <div className="relative inline-block mb-6">
                 <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-orange-500 shadow-lg">
-                  <img 
-                    src="meena.jpg" 
-                    alt="Team Member" 
+                  <img
+                    src="meena.jpg"
+                    alt="Team Member"
                     className="w-full h-full object-cover bg-gradient-to-br from-orange-400 to-orange-600"
                   />
                 </div>
                 {/* Badge */}
                 <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 bg-orange-500 text-white px-3 py-1 rounded-full text-xs font-semibold pxadow-md w-full">
-                  {t('cofounder')}
+                  {t("cofounder")}
                 </div>
               </div>
-              
+
               {/* Content */}
               <h3 className="text-xl font-bold text-gray-900 mb-1">
                 Mr. R K Meena
@@ -271,7 +278,7 @@ const AboutPage = () => {
       <section className="py-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-b from-blue-50 to-white">
         <div className="max-w-7xl mx-auto">
           <h2 className="text-4xl font-bold text-center text-gray-900 mb-16">
-            {t('ourValues')}
+            {t("ourValues")}
           </h2>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -280,8 +287,10 @@ const AboutPage = () => {
               <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Users className="w-8 h-8 text-blue-600" />
               </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">{t('value1Title')}</h3>
-              <p className="text-gray-600 text-sm">{t('value1Desc')}</p>
+              <h3 className="text-xl font-bold text-gray-900 mb-3">
+                {t("value1Title")}
+              </h3>
+              <p className="text-gray-600 text-sm">{t("value1Desc")}</p>
             </div>
 
             {/* Transparency */}
@@ -289,8 +298,10 @@ const AboutPage = () => {
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Eye className="w-8 h-8 text-green-600" />
               </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">{t('value2Title')}</h3>
-              <p className="text-gray-600 text-sm">{t('value2Desc')}</p>
+              <h3 className="text-xl font-bold text-gray-900 mb-3">
+                {t("value2Title")}
+              </h3>
+              <p className="text-gray-600 text-sm">{t("value2Desc")}</p>
             </div>
 
             {/* Compassion */}
@@ -298,8 +309,10 @@ const AboutPage = () => {
               <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Heart className="w-8 h-8 text-red-600" />
               </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">{t('value3Title')}</h3>
-              <p className="text-gray-600 text-sm">{t('value3Desc')}</p>
+              <h3 className="text-xl font-bold text-gray-900 mb-3">
+                {t("value3Title")}
+              </h3>
+              <p className="text-gray-600 text-sm">{t("value3Desc")}</p>
             </div>
 
             {/* Trust */}
@@ -307,8 +320,10 @@ const AboutPage = () => {
               <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Shield className="w-8 h-8 text-purple-600" />
               </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-3">{t('value4Title')}</h3>
-              <p className="text-gray-600 text-sm">{t('value4Desc')}</p>
+              <h3 className="text-xl font-bold text-gray-900 mb-3">
+                {t("value4Title")}
+              </h3>
+              <p className="text-gray-600 text-sm">{t("value4Desc")}</p>
             </div>
           </div>
         </div>
@@ -323,13 +338,16 @@ const AboutPage = () => {
                 <Lightbulb className="w-6 h-6 text-amber-600" />
               </div>
               <h2 className="text-3xl font-bold text-gray-900">
-                {t('termsConditions')}
+                {t("termsConditions")}
               </h2>
             </div>
 
             <div className="space-y-4">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
-                <div key={num} className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg hover:bg-blue-50 transition-colors">
+                <div
+                  key={num}
+                  className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg hover:bg-blue-50 transition-colors"
+                >
                   <CheckCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
                   <p className="text-gray-700 leading-relaxed">
                     {t(`term${num}`)}
@@ -340,7 +358,8 @@ const AboutPage = () => {
 
             <div className="mt-8 p-6 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg">
               <p className="text-sm text-amber-900">
-                <strong>Note:</strong> By joining SFA Group, you acknowledge and accept these terms and conditions.
+                <strong>Note:</strong> By joining SFA Group, you acknowledge and
+                accept these terms and conditions.
               </p>
             </div>
           </div>
@@ -354,14 +373,15 @@ const AboutPage = () => {
             Ready to Join Our Community?
           </h2>
           <p className="text-xl text-blue-100 mb-8">
-            Become part of a supportive network of railway employees helping each other.
+            Become part of a supportive network of railway employees helping
+            each other.
           </p>
           <button className="px-8 py-4 bg-white text-blue-600 rounded-lg hover:bg-blue-50 transition-colors font-semibold text-lg shadow-lg">
-            {t('getStarted')}
+            {t("getStarted")}
           </button>
         </div>
       </section>
-      
+
       {/* Developer Footer */}
       <DeveloperFooter />
     </div>

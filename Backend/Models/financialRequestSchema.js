@@ -28,6 +28,95 @@ const FinancialHelpRequestSchema = new mongoose.Schema({
     trim: true
   },
   
+  // ========== CASE TYPE & SPECIFIC DOCUMENTS ==========
+  // Case Type (Sick, Removal, Death, SPAD, Dismissed)
+  caseType: {
+    type: String,
+    enum: ['sick', 'removal', 'death', 'spad', 'dismissed'],
+    required: false, // Backward compatibility - will become required later
+    index: true
+  },
+  
+  // Case-specific documents (categorized by document type)
+  caseSpecificDocuments: [
+    {
+      category: {
+        type: String,
+        required: true
+      },
+      documentName: {
+        type: String,
+        required: true
+      },
+      documentPath: {
+        type: String,
+        required: true
+      },
+      isRequired: {
+        type: Boolean,
+        default: false
+      },
+      uploadedAt: {
+        type: Date,
+        default: Date.now
+      },
+      verificationStatus: {
+        type: String,
+        enum: ['pending', 'verified', 'rejected'],
+        default: 'pending'
+      },
+      remarks: {
+        type: String,
+        trim: true
+      }
+    }
+  ],
+  
+  // Auto-reject status and conditions
+  autoRejectStatus: {
+    isRejected: {
+      type: Boolean,
+      default: false
+    },
+    rejectionReasons: [{
+      type: String
+    }],
+    checkedAt: {
+      type: Date
+    }
+  },
+  
+  // Self-declarations specific to case type
+  selfDeclarations: [
+    {
+      declarationType: {
+        type: String,
+        required: true
+      },
+      declarationText: {
+        type: String,
+        required: true
+      },
+      accepted: {
+        type: Boolean,
+        required: true
+      },
+      acceptedAt: {
+        type: Date,
+        default: Date.now
+      }
+    }
+  ],
+  
+  // Additional fields for SPAD case
+  additionalCaseFields: {
+    enquiryStatus: {
+      type: String,
+      enum: ['Pending', 'Completed', 'Under Review'],
+      default: null
+    }
+  },
+  
   // ========== STATUS DETAILS (from form - multiple rows) ==========
   statusDetails: [
     {

@@ -1,10 +1,10 @@
 import React from "react";
-import { useLanguage } from '../contexts/LanguageContext';
-import { 
-  ShieldCheck, 
-  Database, 
-  Target, 
-  Share2, 
+import { useLanguage } from "../../contexts/LanguageContext";
+import {
+  ShieldCheck,
+  Database,
+  Target,
+  Share2,
   Clock,
   UserCheck,
   Cookie,
@@ -13,9 +13,9 @@ import {
   UserCog,
   Mail,
   FileText,
-  CheckCircle
-} from 'lucide-react';
-import DeveloperFooter from '../components/DeveloperFooter';
+  CheckCircle,
+} from "lucide-react";
+import DeveloperFooter from "../../components/DeveloperFooter";
 
 const PrivacyPolicy = () => {
   const { language } = useLanguage();
@@ -32,9 +32,9 @@ const PrivacyPolicy = () => {
         "Employee Details (Department, Sub-Department, Designation, Zone, Division)",
         "Documents uploaded for verification",
         "Login information (IP, device logs)",
-        "Payment contribution records (we do not store banking details)"
+        "Payment contribution records (we do not store banking details)",
       ],
-      prefix: "We collect the following personal data:"
+      prefix: "We collect the following personal data:",
     },
     {
       icon: Target,
@@ -46,10 +46,10 @@ const PrivacyPolicy = () => {
         "Enable approval workflows (HQ → Division → Zone / Admin levels)",
         "Send important alerts (SMS, email, notifications)",
         "Maintain contribution records",
-        "Improve service reliability and security"
+        "Improve service reliability and security",
       ],
       prefix: "We use your data to:",
-      note: "We never sell your data."
+      note: "We never sell your data.",
     },
     {
       icon: FileText,
@@ -57,10 +57,10 @@ const PrivacyPolicy = () => {
       color: "purple",
       content: [
         "Consent provided during signup",
-        "Contractual necessity for providing SFA services"
+        "Contractual necessity for providing SFA services",
       ],
       prefix: "Your data is processed under:",
-      note: "You may withdraw your consent at any time."
+      note: "You may withdraw your consent at any time.",
     },
     {
       icon: Share2,
@@ -68,10 +68,10 @@ const PrivacyPolicy = () => {
       color: "orange",
       content: [
         "Authorized SFA administrators (HQ, Division, Zone, etc.)",
-        "Service providers like SMS/email gateways"
+        "Service providers like SMS/email gateways",
       ],
       prefix: "We share your data only with:",
-      note: "We do not share your data with advertisers or external agencies."
+      note: "We do not share your data with advertisers or external agencies.",
     },
     {
       icon: Clock,
@@ -80,9 +80,9 @@ const PrivacyPolicy = () => {
       content: [
         "Active members: data retained as long as your membership is active",
         "Deleted/Withdrawn users: data retained for 3 years",
-        "System logs retained for 12 months"
+        "System logs retained for 12 months",
       ],
-      note: "You may request data deletion unless retention is required by law."
+      note: "You may request data deletion unless retention is required by law.",
     },
     {
       icon: UserCheck,
@@ -93,10 +93,10 @@ const PrivacyPolicy = () => {
         "Correction of inaccurate data",
         "Deletion of your data",
         "Withdrawal of consent",
-        "Filing grievances"
+        "Filing grievances",
       ],
       prefix: "You may request:",
-      note: "Response time: 7 working days"
+      note: "Response time: 7 working days",
     },
     {
       icon: Cookie,
@@ -104,8 +104,8 @@ const PrivacyPolicy = () => {
       color: "yellow",
       content: [
         "Our website uses only essential cookies for authentication",
-        "We do not use tracking or advertising cookies"
-      ]
+        "We do not use tracking or advertising cookies",
+      ],
     },
     {
       icon: Lock,
@@ -117,9 +117,9 @@ const PrivacyPolicy = () => {
         "Role-based access control",
         "Input sanitization",
         "Firewall, fail2ban, DDOS protection",
-        "Logging and monitoring"
+        "Logging and monitoring",
       ],
-      prefix: "We follow industry-standard security practices such as:"
+      prefix: "We follow industry-standard security practices such as:",
     },
     {
       icon: Baby,
@@ -127,9 +127,9 @@ const PrivacyPolicy = () => {
       color: "pink",
       content: [
         "Our platform is intended only for adults (18+)",
-        "We do not knowingly collect children's data"
-      ]
-    }
+        "We do not knowingly collect children's data",
+      ],
+    },
   ];
 
   const getColorClasses = (color) => {
@@ -142,7 +142,7 @@ const PrivacyPolicy = () => {
       orange: "bg-orange-100 text-orange-600",
       teal: "bg-teal-100 text-teal-600",
       yellow: "bg-yellow-100 text-yellow-600",
-      pink: "bg-pink-100 text-pink-600"
+      pink: "bg-pink-100 text-pink-600",
     };
     return colors[color] || colors.blue;
   };
@@ -163,11 +163,9 @@ const PrivacyPolicy = () => {
               <h1 className="text-4xl sm:text-5xl font-bold text-white mb-4">
                 Privacy Policy
               </h1>
-              <p className="text-green-100 text-lg mb-2">
-                SFA Group Platform
-              </p>
+              <p className="text-green-100 text-lg mb-2">SFA Group Platform</p>
               <p className="text-green-200 text-sm">
-                Last Updated: {new Date().toLocaleDateString('en-GB')}
+                Last Updated: {new Date().toLocaleDateString("en-GB")}
               </p>
             </div>
           </div>
@@ -175,10 +173,12 @@ const PrivacyPolicy = () => {
           {/* Introduction */}
           <div className="bg-white rounded-2xl shadow-lg p-8 mb-8">
             <p className="text-gray-700 text-lg leading-relaxed">
-              SFA Group ("we", "our", "us") operates a digital platform for Railway staff to manage 
-              membership, financial assistance contributions, and administrative workflows. Your privacy 
-              is important to us, and we comply with the <strong>Digital Personal Data Protection Act (DPDPA) 2023</strong> and 
-              the <strong>IT Act 2000</strong>.
+              SFA Group ("we", "our", "us") operates a digital platform for
+              Railway staff to manage membership, financial assistance
+              contributions, and administrative workflows. Your privacy is
+              important to us, and we comply with the{" "}
+              <strong>Digital Personal Data Protection Act (DPDPA) 2023</strong>{" "}
+              and the <strong>IT Act 2000</strong>.
             </p>
           </div>
 
@@ -187,14 +187,18 @@ const PrivacyPolicy = () => {
             {sections.map((section, index) => {
               const Icon = section.icon;
               return (
-                <div 
+                <div
                   key={index}
                   className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow"
                 >
                   {/* Section Header */}
                   <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-6 border-b border-gray-200">
                     <div className="flex items-center gap-4">
-                      <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getColorClasses(section.color)}`}>
+                      <div
+                        className={`w-12 h-12 rounded-lg flex items-center justify-center ${getColorClasses(
+                          section.color
+                        )}`}
+                      >
                         <Icon className="w-6 h-6" />
                       </div>
                       <h2 className="text-2xl font-bold text-gray-900">
@@ -214,7 +218,9 @@ const PrivacyPolicy = () => {
                       {section.content.map((item, idx) => (
                         <li key={idx} className="flex items-start gap-3">
                           <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
-                          <span className="text-gray-700 leading-relaxed">{item}</span>
+                          <span className="text-gray-700 leading-relaxed">
+                            {item}
+                          </span>
                         </li>
                       ))}
                     </ul>
@@ -245,22 +251,24 @@ const PrivacyPolicy = () => {
               <p className="text-blue-100 mb-6">
                 As required under DPDPA 2023:
               </p>
-              
+
               <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6 max-w-md mx-auto">
                 <div className="space-y-3 text-left">
                   <div className="flex items-center gap-3">
                     <UserCog className="w-5 h-5 text-blue-200" />
                     <div>
                       <p className="text-blue-200 text-sm">Name</p>
-                      <p className="text-white font-semibold">Saurav Kumar Mishra</p>
+                      <p className="text-white font-semibold">
+                        Saurav Kumar Mishra
+                      </p>
                     </div>
                   </div>
-                  
+
                   <div className="flex items-center gap-3">
                     <Mail className="w-5 h-5 text-blue-200" />
                     <div>
                       <p className="text-blue-200 text-sm">Email</p>
-                      <a 
+                      <a
                         href="mailto:support@sfa-group.in"
                         className="text-white font-semibold hover:text-blue-100 transition-colors"
                       >
@@ -268,12 +276,14 @@ const PrivacyPolicy = () => {
                       </a>
                     </div>
                   </div>
-                  
+
                   <div className="flex items-center gap-3">
                     <Clock className="w-5 h-5 text-blue-200" />
                     <div>
                       <p className="text-blue-200 text-sm">Response Time</p>
-                      <p className="text-white font-semibold">Within 7 working days</p>
+                      <p className="text-white font-semibold">
+                        Within 7 working days
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -291,9 +301,14 @@ const PrivacyPolicy = () => {
                 Compliance & Protection
               </h3>
               <p className="text-gray-700 text-lg leading-relaxed max-w-3xl mx-auto">
-                This Privacy Policy is compliant with the <strong>Digital Personal Data Protection Act (DPDPA) 2023</strong> and 
-                the <strong>Information Technology Act 2000</strong>. We are committed to protecting your personal data and 
-                ensuring transparency in how we collect, use, and safeguard your information.
+                This Privacy Policy is compliant with the{" "}
+                <strong>
+                  Digital Personal Data Protection Act (DPDPA) 2023
+                </strong>{" "}
+                and the <strong>Information Technology Act 2000</strong>. We are
+                committed to protecting your personal data and ensuring
+                transparency in how we collect, use, and safeguard your
+                information.
               </p>
             </div>
           </div>

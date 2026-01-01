@@ -17,6 +17,7 @@ import {
   Clock,
   FileCheck,
   Users,
+  CheckCircle,
 } from "lucide-react";
 
 export default function RequestDetailsDrawer({ open, onClose, request }) {
@@ -90,9 +91,16 @@ export default function RequestDetailsDrawer({ open, onClose, request }) {
                 Request Period
               </h3>
             </div>
-            <p className="text-lg font-bold text-gray-900 ml-6">
-              {request.requestMonth} {request.requestYear}
-            </p>
+            <div className="ml-6 flex items-center gap-3">
+              <p className="text-lg font-bold text-gray-900">
+                {request.requestMonth} {request.requestYear}
+              </p>
+              {request.caseType && (
+                <Badge className="bg-purple-100 text-purple-700 border-purple-200 border capitalize">
+                  {request.caseType.replace(/_/g, ' ')}
+                </Badge>
+              )}
+            </div>
           </div>
 
           <Separator className="my-4" />
@@ -129,7 +137,89 @@ export default function RequestDetailsDrawer({ open, onClose, request }) {
             </p>
           </div>
 
-          <Separator className="my-4" />
+          {/* Case-Specific Documents */}
+          {request.caseSpecificDocuments && request.caseSpecificDocuments.length > 0 && (
+            <>
+              <Separator className="my-4" />
+              <div>
+                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
+                  Case-Specific Documents ({request.caseSpecificDocuments.length})
+                </h3>
+                <div className="space-y-2">
+                  {request.caseSpecificDocuments.map((doc, index) => (
+                    <a
+                      key={index}
+                      href={doc.documentPath}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 p-3 border rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-colors group"
+                    >
+                      <FileText className="h-5 w-5 text-purple-600 flex-shrink-0 group-hover:text-purple-700" />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm text-gray-900 truncate capitalize group-hover:text-purple-700">
+                          {doc.category?.replace(/_/g, ' ') || `Document ${index + 1}`}
+                        </p>
+                        <p className="text-xs text-gray-500">Click to view</p>
+                      </div>
+                      <Download className="h-4 w-4 text-gray-400 flex-shrink-0 group-hover:text-purple-600" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Self-Declarations */}
+          {request.selfDeclarations && request.selfDeclarations.length > 0 && (
+            <>
+              <Separator className="my-4" />
+              <div>
+                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
+                  Self-Declarations
+                </h3>
+                <div className="space-y-2">
+                  {request.selfDeclarations.map((declaration, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg"
+                    >
+                      <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+                      <div className="flex-1">
+                        <p className="text-sm text-gray-800 capitalize">
+                          {declaration.declarationType?.replace(/_/g, ' ')}
+                        </p>
+                        {declaration.acceptedAt && (
+                          <p className="text-xs text-gray-500">
+                            Accepted on {formatDate(declaration.acceptedAt)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Additional Case Fields */}
+          {request.additionalCaseFields && Object.keys(request.additionalCaseFields).length > 0 && (
+            <>
+              <Separator className="my-4" />
+              <div>
+                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
+                  Additional Information
+                </h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {Object.entries(request.additionalCaseFields).map(([key, value]) => (
+                    <div key={key} className="p-3 bg-gray-50 rounded-lg border">
+                      <p className="text-xs text-gray-500 capitalize">{key.replace(/_/g, ' ')}</p>
+                      <p className="text-sm font-medium text-gray-900">{value}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
 
           {/* Status Details */}
           <div>

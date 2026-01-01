@@ -13,6 +13,9 @@ import StatusDetailsSection from "./components/StatusDetailsSection";
 import PaySlipSection from "./components/PaySlipSection";
 import AdditionalDocumentsSection from "./components/AdditionalDocumentsSection";
 import DeclarationSection from "./components/DeclarationSection";
+import CaseTypeSelector from "./components/CaseTypeSelector";
+import CaseSpecificDocuments from "./components/CaseSpecificDocuments";
+import CommonMandatoryDocuments from "./components/CommonMandatoryDocuments";
 
 export default function FinancialAidRequestPage() {
   const navigate = useNavigate();
@@ -24,6 +27,13 @@ export default function FinancialAidRequestPage() {
   const [briefDescription, setBriefDescription] = useState("");
   const [paySlipFile, setPaySlipFile] = useState(null);
   const [declarationAccepted, setDeclarationAccepted] = useState(false);
+
+  // NEW: Case Type State
+  const [caseType, setCaseType] = useState("");
+  const [caseSpecificDocs, setCaseSpecificDocs] = useState({});
+  const [commonDocs, setCommonDocs] = useState({});
+  const [selfDeclarations, setSelfDeclarations] = useState({});
+  const [additionalCaseFields, setAdditionalCaseFields] = useState({});
 
   // Status Details State (at least one row)
   const [statusDetails, setStatusDetails] = useState([
@@ -109,12 +119,67 @@ export default function FinancialAidRequestPage() {
   };
 
   // ========== PAY SLIP HANDLER ==========
-  const handlePaySlipChange = (file) => {
-    if (file && file.size > 5 * 1024 * 1024) {
-      toast.error("File size must be less than 5MB");
+  const handlePaySlipChange = (file, error) => {
+    if (error) {
+      toast.error(error);
+      setPaySlipFile(null);
       return;
     }
+    
+    if (file && file.size > 5 * 1024 * 1024) {
+      toast.error("File size must be less than 5MB");
+      setPaySlipFile(null);
+      return;
+    }
+    
     setPaySlipFile(file);
+    
+    // Clear the pay slip error if file is uploaded successfully
+    if (file && errors.paySlip) {
+      setErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors.paySlip;
+        return newErrors;
+      });
+    }
+  };
+
+  // ========== NEW: CASE-SPECIFIC DOCUMENT HANDLERS ==========
+  const handleCaseDocChange = (category, file) => {
+    setCaseSpecificDocs(prev => ({
+      ...prev,
+      [category]: file
+    }));
+  };
+
+  const handleCommonDocChange = (category, file) => {
+    setCommonDocs(prev => ({
+      ...prev,
+      [category]: file
+    }));
+  };
+
+  const handleDeclarationChange = (declarationType, accepted) => {
+    setSelfDeclarations(prev => ({
+      ...prev,
+      [declarationType]: accepted
+    }));
+  };
+
+  const handleAdditionalFieldChange = (fieldName, value) => {
+    setAdditionalCaseFields(prev => ({
+      ...prev,
+      [fieldName]: value
+    }));
+  };
+
+  const handleCaseTypeChange = (newCaseType) => {
+    // Reset case-specific state when case type changes
+    setCaseType(newCaseType);
+    setCaseSpecificDocs({});
+    setCommonDocs({});
+    setSelfDeclarations({});
+    setAdditionalCaseFields({});
   };
 
   // ========== VALIDATION ==========
@@ -201,6 +266,44 @@ export default function FinancialAidRequestPage() {
       formData.append("requestYear", requestYear);
       formData.append("briefDescription", briefDescription);
 
+      // NEW: Case Type Data
+      if (caseType) {
+        formData.append("caseType", caseType);
+
+        // Case-specific documents
+        const caseDocCategories = [];
+        Object.entries(caseSpecificDocs).forEach(([category, file]) => {
+          if (file) {
+            formData.append("caseSpecificDocuments", file);
+            caseDocCategories.push(category);
+          }
+        });
+        formData.append("caseDocumentCategories", JSON.stringify(caseDocCategories));
+
+        // Common documents
+        const commonDocCategories = [];
+        Object.entries(commonDocs).forEach(([category, file]) => {
+          if (file) {
+            formData.append("commonDocuments", file);
+            commonDocCategories.push(category);
+          }
+        });
+        formData.append("commonDocumentCategories", JSON.stringify(commonDocCategories));
+
+        // Self-declarations
+        const declarationsArray = Object.entries(selfDeclarations).map(([type, accepted]) => ({
+          declarationType: type,
+          accepted,
+          acceptedAt: new Date().toISOString()
+        }));
+        formData.append("selfDeclarations", JSON.stringify(declarationsArray));
+
+        // Additional case fields
+        if (Object.keys(additionalCaseFields).length > 0) {
+          formData.append("additionalCaseFields", JSON.stringify(additionalCaseFields));
+        }
+      }
+
       // Status Details (JSON)
       const statusDetailsData = statusDetails.map((status) => ({
         startDate: status.startDate,
@@ -268,6 +371,36 @@ export default function FinancialAidRequestPage() {
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* NEW: Case Type Selection */}
+          <CaseTypeSelector
+            value={caseType}
+            onChange={handleCaseTypeChange}
+            error={errors.caseType}
+          />
+
+          {/* NEW: Case-Specific Documents (shown only when case type is selected) */}
+          {caseType && (
+            <CaseSpecificDocuments
+              caseType={caseType}
+              documents={caseSpecificDocs}
+              onChange={handleCaseDocChange}
+              declarations={selfDeclarations}
+              onDeclarationChange={handleDeclarationChange}
+              additionalFields={additionalCaseFields}
+              onAdditionalFieldChange={handleAdditionalFieldChange}
+              errors={errors.caseSpecific}
+            />
+          )}
+
+          {/* NEW: Common Mandatory Documents (shown only when case type is selected) */}
+          {caseType && (
+            <CommonMandatoryDocuments
+              documents={commonDocs}
+              onChange={handleCommonDocChange}
+              errors={errors.commonDocs}
+            />
+          )}
+
           {/* Request Period */}
           <RequestPeriodSection
             requestMonth={requestMonth}
@@ -296,8 +429,8 @@ export default function FinancialAidRequestPage() {
 
           {/* Pay Slip */}
           <PaySlipSection
-            file={paySlipFile}
-            onChange={handlePaySlipChange}
+            paySlipFile={paySlipFile}
+            onFileChange={handlePaySlipChange}
             error={errors.paySlip}
           />
 

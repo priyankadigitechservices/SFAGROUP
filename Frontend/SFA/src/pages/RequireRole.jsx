@@ -7,7 +7,7 @@ export default function RequireRole({ allowedRoles }) {
   const currentRole = useSelector(selectAuth).currentRole;
 
   if (!currentRole) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/login" replace />;
   }
 
   return allowedRoles.includes(currentRole) ? (

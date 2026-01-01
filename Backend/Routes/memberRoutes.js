@@ -125,9 +125,11 @@ memberRoutes.post(
   "/financial-request",
   verifyAccessToken,
   upload.fields([
-    { name: "statusDetailsFiles", maxCount:5 },
+    { name: "statusDetailsFiles", maxCount: 5 },
     { name: "additionalDocuments", maxCount: 5 },
-    { name: "paySlipFile", maxCount: 5 },
+    { name: "paySlipFile", maxCount: 1 },
+    { name: "caseSpecificDocuments", maxCount: 10 },
+    { name: "commonDocuments", maxCount: 10 },
   ]),
   submitFinancialRequest
 );

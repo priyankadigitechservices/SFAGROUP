@@ -1,6 +1,6 @@
 import React from "react";
-import Header from "../pages/header"; // fix path as needed
-import Footer from "../pages/footer";
+import Header from "../pages/LandingPages/header"; // fix path as needed
+import Footer from "../pages/LandingPages/footer";
 import { Outlet, useLocation } from "react-router-dom";
 
 export default function PublicLayout() {

@@ -29,6 +29,7 @@ export const getMemberFinancialRequests = async () => {
  */
 export const getFinancialRequestDetails = async (requestId) => {
   const response = await axiosInstance.get(`/financial-request/${requestId}`);
+  console.log(response.data);
   return response.data;
 };
 

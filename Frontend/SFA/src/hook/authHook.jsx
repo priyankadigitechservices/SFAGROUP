@@ -12,11 +12,15 @@ const useAuth = () => {
     mutationFn: logoutApi,
     onSuccess: () => {
       dispatch(logout());
-      navigate("/login");
       toast.success("Logout successful");
+      navigate("/login", { replace: true });
     },
     onError: (error) => {
       console.error("Logout failed", error);
+      // Still logout locally even if API fails
+      dispatch(logout());
+      toast.info("Logged out");
+      navigate("/login", { replace: true });
     },
   });
 
@@ -50,7 +54,10 @@ const useAuth = () => {
           break;
         case "Committee Member":
           navigate("/committee/dashboard");
-          break;  
+          break;
+        case "Central Committee Member":
+          navigate("/central-committee/dashboard");
+          break;
         default:
           navigate("/unauthorized");
       }

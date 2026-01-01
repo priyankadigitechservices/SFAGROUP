@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-
 import { useSelector } from "react-redux";
 import useAuth from "../hook/authHook";
 

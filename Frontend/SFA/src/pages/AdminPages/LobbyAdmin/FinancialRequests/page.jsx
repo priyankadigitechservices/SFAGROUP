@@ -40,6 +40,7 @@ export default function HQAdminFinancialRequests() {
     try {
       setLoading(true);
       const response = await getHQAdminFinancialRequests("");
+      console.log(response);
       setAllRequests(response.data || []);
     } catch (error) {
       console.error("Error fetching requests:", error);
@@ -140,6 +141,11 @@ export default function HQAdminFinancialRequests() {
               <h3 className="text-base sm:text-lg font-semibold text-gray-900">
                 {request.requestMonth} {request.requestYear}
               </h3>
+              {request.caseType && (
+                <Badge className="bg-purple-100 text-purple-700 border-purple-200 border capitalize">
+                  {request.caseType.replace(/_/g, ' ')}
+                </Badge>
+              )}
               {getStatusBadge(request.currentStatus)}
             </div>
             <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">

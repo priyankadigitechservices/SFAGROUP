@@ -16,7 +16,7 @@ import { Wallet, User, TrendingUp, Calendar } from "lucide-react";
 
 import { getDetailedJoinDuration } from "@/utils/dateUtils";
 import AnnouncementsPreview from "@/components/AnnouncementsPreview";
-import { PaymentsChart } from "../chart";
+import { PaymentsChart } from "./components/chart";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/services/api/api";
 import { toast } from "react-toastify";

@@ -169,12 +169,19 @@ export default function FinancialAidRequestHistory() {
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    {/* Request Period */}
-                    <div className="flex items-center gap-2 mb-3">
-                      <Calendar className="h-5 w-5 text-blue-600" />
-                      <h3 className="text-lg font-semibold text-gray-900">
-                        {request.requestMonth} {request.requestYear}
-                      </h3>
+                    {/* Request Period & Case Type */}
+                    <div className="flex items-center gap-3 mb-3 flex-wrap">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-5 w-5 text-blue-600" />
+                        <h3 className="text-lg font-semibold text-gray-900">
+                          {request.requestMonth} {request.requestYear}
+                        </h3>
+                      </div>
+                      {request.caseType && (
+                        <Badge className="bg-purple-100 text-purple-700 border-purple-200 border capitalize">
+                          {request.caseType.replace(/_/g, ' ')}
+                        </Badge>
+                      )}
                     </div>
 
                     {/* Description */}

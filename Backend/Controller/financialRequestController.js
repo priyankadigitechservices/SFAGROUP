@@ -32,7 +32,12 @@ const submitFinancialRequest = async (req, res) => {
       requestYear,
       briefDescription,
       statusDetails, // JSON array
-      declarationAccepted
+      declarationAccepted,
+      caseType, // NEW: Case type selection
+      selfDeclarations, // NEW: Case-specific declarations
+      caseDocumentCategories, // NEW: Array of document categories
+      commonDocumentCategories, // NEW: Common document categories
+      additionalCaseFields // NEW: Additional fields like enquiryStatus for SPAD
     } = req.body;
 
     // Validation
@@ -49,6 +54,8 @@ const submitFinancialRequest = async (req, res) => {
     const statusDetailsFiles = req.files?.statusDetailsFiles || [];
     const additionalDocuments = req.files?.additionalDocuments || [];
     const paySlipFile = req.files?.paySlipFile?.[0];
+    const caseSpecificFiles = req.files?.caseSpecificDocuments || [];
+    const commonDocFiles = req.files?.commonDocuments || [];
 
     // Validate pay slip file
     if (!paySlipFile) {
@@ -89,6 +96,62 @@ const submitFinancialRequest = async (req, res) => {
       })
     );
 
+    // NEW: Process case-specific documents
+    const parsedCaseCategories = caseDocumentCategories 
+      ? JSON.parse(caseDocumentCategories) 
+      : [];
+    
+    const caseSpecificDocsWithUrls = await Promise.all(
+      caseSpecificFiles.map(async (doc, index) => {
+        const uploaded = await uploadToCloudinary(doc.buffer);
+        return {
+          category: parsedCaseCategories[index] || 'unknown',
+          documentName: doc.originalname || "Document",
+          documentPath: uploaded.secure_url,
+          isRequired: true,
+          verificationStatus: 'pending'
+        };
+      })
+    );
+
+    // NEW: Process common mandatory documents
+    const parsedCommonCategories = commonDocumentCategories 
+      ? JSON.parse(commonDocumentCategories) 
+      : [];
+    
+    const commonDocsWithUrls = await Promise.all(
+      commonDocFiles.map(async (doc, index) => {
+        const uploaded = await uploadToCloudinary(doc.buffer);
+        return {
+          category: parsedCommonCategories[index] || 'unknown',
+          documentName: doc.originalname || "Document",
+          documentPath: uploaded.secure_url,
+          isRequired: true,
+          verificationStatus: 'pending'
+        };
+      })
+    );
+
+    // Combine case-specific and common documents
+    const allCaseSpecificDocs = [...caseSpecificDocsWithUrls, ...commonDocsWithUrls];
+
+    // NEW: Process self-declarations
+    const parsedSelfDeclarations = selfDeclarations 
+      ? (typeof selfDeclarations === "string" ? JSON.parse(selfDeclarations) : selfDeclarations)
+      : [];
+
+    // NEW: Process additional case fields
+    const parsedAdditionalFields = additionalCaseFields 
+      ? (typeof additionalCaseFields === "string" ? JSON.parse(additionalCaseFields) : additionalCaseFields)
+      : {};
+
+    // NEW: Check auto-reject conditions (placeholder for now)
+    const autoRejectStatus = {
+      isRejected: false,
+      rejectionReasons: [],
+      checkedAt: new Date()
+    };
+
     // Create new request
     const newRequest = new FinancialHelpRequest({
       memberId: userId,
@@ -97,6 +160,11 @@ const submitFinancialRequest = async (req, res) => {
       requestMonth,
       requestYear,
       briefDescription,
+      caseType: caseType || null, // NEW: Case type
+      caseSpecificDocuments: allCaseSpecificDocs, // NEW: Categorized documents
+      selfDeclarations: parsedSelfDeclarations, // NEW: Self-declarations
+      additionalCaseFields: parsedAdditionalFields, // NEW: Additional fields
+      autoRejectStatus, // NEW: Auto-reject status
       statusDetails: statusDetailsWithDocs,
       additionalDocuments: additionalDocsWithUrls,
       paySlipFile: paySlipUploaded.secure_url,
@@ -110,7 +178,7 @@ const submitFinancialRequest = async (req, res) => {
       userId,
       user.name,
       "member",
-      "Initial submission",
+      caseType ? `Initial submission - ${caseType} case` : "Initial submission",
       null,
       "submitted"
     );
@@ -118,7 +186,7 @@ const submitFinancialRequest = async (req, res) => {
     await newRequest.save({ session });
     await session.commitTransaction();
 
-    logger.info(`Financial request submitted by user ${userId}`);
+    logger.info(`Financial request submitted by user ${userId}${caseType ? ` - Case: ${caseType}` : ''}`);
 
     return res.status(201).json({
       success: true,
@@ -196,6 +264,7 @@ const getFinancialRequestDetails = async (req, res) => {
     if (!request) {
       return res.status(404).json({ success: false, message: "Request not found" });
     }
+    console.log(request);
 
     return res.status(200).json({
       success: true,

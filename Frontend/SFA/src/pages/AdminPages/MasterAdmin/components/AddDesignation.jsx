@@ -17,7 +17,7 @@ import { toast } from "react-toastify";
 import axiosInstance from "@/services/api/api";
 import { Plus, Award } from "lucide-react";
 
-export default function AddDesignation() {
+export default function AddDesignation({ formOnly = false }) {
   const queryClient = useQueryClient();
   const [selectedDeptForDesig, setSelectedDeptForDesig] = useState("");
   const [selectedSubDeptForDesig, setSelectedSubDeptForDesig] = useState("");
@@ -83,6 +83,100 @@ export default function AddDesignation() {
     });
   };
 
+  const formContent = (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="desig-dept">Department</Label>
+          {depsLoading ? (
+            <Skeleton className="h-10 w-full" />
+          ) : (
+            <Select
+              value={selectedDeptForDesig}
+              onValueChange={(val) => {
+                setSelectedDeptForDesig(val);
+                setSelectedSubDeptForDesig("");
+              }}
+            >
+              <SelectTrigger id="desig-dept">
+                <SelectValue placeholder="Select department" />
+              </SelectTrigger>
+              <SelectContent>
+                {departments.map((dept) => (
+                  <SelectItem key={dept._id} value={dept._id}>
+                    {dept.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="desig-subdept">SubDepartment</Label>
+          {subsLoading ? (
+            <Skeleton className="h-10 w-full" />
+          ) : (
+            <Select
+              value={selectedSubDeptForDesig}
+              onValueChange={setSelectedSubDeptForDesig}
+              disabled={!selectedDeptForDesig}
+            >
+              <SelectTrigger id="desig-subdept">
+                <SelectValue placeholder="Select subdepartment" />
+              </SelectTrigger>
+              <SelectContent>
+                {subDepartmentsForDesig.map((sub) => (
+                  <SelectItem key={sub._id} value={sub._id}>
+                    {sub.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="desig-name">Designation Name *</Label>
+          <Input
+            id="desig-name"
+            placeholder="e.g., Senior Engineer"
+            value={desigName}
+            onChange={(e) => setDesigName(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2 flex flex-col justify-end">
+          <div className="space-y-2">
+             <Label htmlFor="desig-code">Designation Code</Label>
+             <Input
+               id="desig-code"
+               placeholder="e.g., SE"
+               value={desigCode}
+               onChange={(e) => setDesigCode(e.target.value)}
+             />
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        {!selectedSubDeptForDesig && (
+          <p className="text-sm text-amber-600">
+            ℹ️ If no subdepartment is selected, this designation will be marked as "Unassigned"
+          </p>
+        )}
+        <Button
+          onClick={handleAddDesignation}
+          disabled={createDesigMutation.isPending}
+          className="ml-auto min-w-[150px]"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          {createDesigMutation.isPending ? "Adding..." : "Add Designation"}
+        </Button>
+      </div>
+    </div>
+  );
+
+  if (formOnly) {
+    return <div className="space-y-4 py-4">{formContent}</div>;
+  }
+
   return (
     <div className="space-y-4">
       <Card>
@@ -96,92 +190,7 @@ export default function AddDesignation() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="desig-dept">Department</Label>
-              {depsLoading ? (
-                <Skeleton className="h-10 w-full" />
-              ) : (
-                <Select
-                  value={selectedDeptForDesig}
-                  onValueChange={(val) => {
-                    setSelectedDeptForDesig(val);
-                    setSelectedSubDeptForDesig("");
-                  }}
-                >
-                  <SelectTrigger id="desig-dept">
-                    <SelectValue placeholder="Select department" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {departments.map((dept) => (
-                      <SelectItem key={dept._id} value={dept._id}>
-                        {dept.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="desig-subdept">SubDepartment</Label>
-              {subsLoading ? (
-                <Skeleton className="h-10 w-full" />
-              ) : (
-                <Select
-                  value={selectedSubDeptForDesig}
-                  onValueChange={setSelectedSubDeptForDesig}
-                  disabled={!selectedDeptForDesig}
-                >
-                  <SelectTrigger id="desig-subdept">
-                    <SelectValue placeholder="Select subdepartment" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {subDepartmentsForDesig.map((sub) => (
-                      <SelectItem key={sub._id} value={sub._id}>
-                        {sub.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              {!selectedDeptForDesig && (
-                <p className="text-xs text-gray-500">Select department first</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="desig-name">Designation Name *</Label>
-              <Input
-                id="desig-name"
-                placeholder="e.g., Senior Engineer"
-                value={desigName}
-                onChange={(e) => setDesigName(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="desig-code">Designation Code</Label>
-              <Input
-                id="desig-code"
-                placeholder="e.g., SE"
-                value={desigCode}
-                onChange={(e) => setDesigCode(e.target.value)}
-              />
-            </div>
-            <div className="flex items-end">
-              <Button
-                onClick={handleAddDesignation}
-                disabled={createDesigMutation.isPending}
-                className="w-full"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                {createDesigMutation.isPending ? "Adding..." : "Add Designation"}
-              </Button>
-            </div>
-          </div>
-          {!selectedSubDeptForDesig && (
-            <p className="text-sm text-amber-600 mt-2">
-              ℹ️ If no subdepartment is selected, this designation will be marked as "Unassigned"
-            </p>
-          )}
+          {formContent}
         </CardContent>
       </Card>
 

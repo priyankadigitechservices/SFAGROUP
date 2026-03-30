@@ -56,6 +56,11 @@ export default function ApprovalFlow({ approvalFlow, role, currentRoleInfo }) {
                 <div className="flex items-center justify-between mb-2">
                   <p className="font-bold text-lg capitalize">
                     {key.replace("Admin", " Admin")}
+                    {info.isMasterAdminAction && (
+                      <span className="ml-2 text-sm font-medium text-orange-600 bg-orange-100/50 px-2 py-0.5 rounded-full border border-orange-200">
+                        (Master Admin)
+                      </span>
+                    )}
                   </p>
                   {getStatusBadge(info.status)}
                 </div>

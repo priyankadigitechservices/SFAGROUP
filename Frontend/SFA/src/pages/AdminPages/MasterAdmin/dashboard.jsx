@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   CheckCircle,
   Clock,
+  XCircle,
   ArrowUpRight,
   ArrowRight,
   Download,
@@ -27,189 +28,91 @@ import { Progress } from "@/components/ui/progress";
 // import { AdminSidebar } from "@/components/admin-sidebar"
 
 import { useEffect, useState } from "react";
-import {getDivisionDashboardStats} from "@/services/api/api";
+import { getMasterDashboardStats } from "@/services/api/api";
+import RoleSwitcher from "./components/RoleSwitcher";
+
+import { useQuery } from "@tanstack/react-query";
+import axiosInstance from "@/services/api/api";
 
 export default function MasterDashboard() {
- 
-  // Sample data - in a real app, this would come from your API or database
-  const [applicationStats, setApplicationStats] = useState({
-      totalMembers:0,
-      totalApplications:0,
-      totalLobbies:0,
-      totalPendingForms:0,
-      totalApprovedForms:0,
-      totalRejectedForms:0,
-    });
+  const { data: applicationStats, isLoading: isStatsLoading } = useQuery({
+    queryKey: ["masterStats"],
+    queryFn: async () => {
+      const res = await axiosInstance.get("/master-admin/get-dashboard-stats");
+      return res.data;
+    }
+  });
+
+  const { data: recentAppsData, isLoading: isAppsLoading } = useQuery({
+    queryKey: ["masterRecentApps"],
+    queryFn: async () => {
+      const res = await axiosInstance.get("/lobby-admin/applications", {
+        params: { limit: 5 }
+      });
+      return res.data.applications;
+    }
+  });
+
+  const isLoading = isStatsLoading || isAppsLoading;
+
   const stats = [
     {
       title: "Total Members",
-      value: applicationStats.totalMembers,
-      change: "+8.2%",
+      value: applicationStats?.totalMembers || 0,
+      change: "+0",
       changeType: "positive",
       icon: Users,
-      description: "Total registered members",
+      description: "Total registered members system-wide",
     },
     {
-      title: "Total Lobies",
-      value: applicationStats.totalLobbies,
-      change: "+2",
+      title: "Total Lobbies",
+      value: applicationStats?.totalLobbies || 0,
+      change: "+0",
       changeType: "positive",
       icon: Building,
-      description: "Active railway divisions",
+      description: "Active railway HQs/Lobbies",
     },
     {
-      title: "Fund Allocation",
-      value: "₹4.8Cr",
-      change: "+12.5%",
+      title: "Total Applications",
+      value: applicationStats?.totalApplications || 0,
+      change: "Global",
       changeType: "positive",
-      icon: DollarSign,
-      description: "Total allocated funds",
-    },
-    {
-      title: "Applications",
-      value: applicationStats.totalApplications,
-      change: "-3.1%",
-      changeType: "negative",
       icon: FileText,
-      description: "Applications this month",
+      description: "Total submissions processed",
+    },
+    {
+      title: "Approved Aid",
+      value: applicationStats?.totalApprovedForms || 0,
+      change: "Completed",
+      changeType: "positive",
+      icon: CheckCircle,
+      description: "Successfully processed grants",
     },
   ];
 
-  const recentApplications = [
-    {
-      id: "APP-2023-001",
-      applicant: "Rajesh Kumar",
-      division: "Central Railway",
-      type: "Medical Assistance",
-      amount: "₹45,000",
-      status: "Approved",
-      date: "2023-05-10",
-      statusColor: "text-green-600",
-      statusBg: "bg-green-50",
-      statusIcon: CheckCircle,
-    },
-    {
-      id: "APP-2023-002",
-      applicant: "Priya Singh",
-      division: "Northern Railway",
-      type: "Educational Grant",
-      amount: "₹25,000",
-      status: "Pending",
-      date: "2023-05-15",
-      statusColor: "text-amber-600",
-      statusBg: "bg-amber-50",
-      statusIcon: Clock,
-    },
-    {
-      id: "APP-2023-003",
-      applicant: "Amit Sharma",
-      division: "Western Railway",
-      type: "Housing Loan",
-      amount: "₹500,000",
-      status: "Approved",
-      date: "2023-05-12",
-      statusColor: "text-green-600",
-      statusBg: "bg-green-50",
-      statusIcon: CheckCircle,
-    },
-    {
-      id: "APP-2023-004",
-      applicant: "Sunita Patel",
-      division: "Southern Railway",
-      type: "Emergency Fund",
-      amount: "₹15,000",
-      status: "Rejected",
-      date: "2023-05-08",
-      statusColor: "text-red-600",
-      statusBg: "bg-red-50",
-      statusIcon: AlertTriangle,
-    },
-    {
-      id: "APP-2023-005",
-      applicant: "Vikram Malhotra",
-      division: "Eastern Railway",
-      type: "Medical Assistance",
-      amount: "₹35,000",
-      status: "Pending",
-      date: "2023-05-16",
-      statusColor: "text-amber-600",
-      statusBg: "bg-amber-50",
-      statusIcon: Clock,
-    },
-  ];
+  const recentApplications = recentAppsData || [];
 
-  const divisionPerformance = [
-    {
-      name: "Central Railway",
-      members: 2145,
-      applications: 245,
-      fundUtilization: 78,
-    },
-    {
-      name: "Northern Railway",
-      members: 1876,
-      applications: 198,
-      fundUtilization: 65,
-    },
-    {
-      name: "Western Railway",
-      members: 1654,
-      applications: 187,
-      fundUtilization: 82,
-    },
-    {
-      name: "Southern Railway",
-      members: 1432,
-      applications: 156,
-      fundUtilization: 71,
-    },
-    {
-      name: "Eastern Railway",
-      members: 1289,
-      applications: 142,
-      fundUtilization: 59,
-    },
-  ];
+  if (isLoading) {
+    return (
+      <main className="flex-1 p-4 md:p-6">
+        <div className="space-y-6">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="h-28 rounded-xl bg-gray-100 animate-pulse" />
+            ))}
+          </div>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="h-64 rounded-xl bg-gray-100 animate-pulse" />
+            <div className="h-64 rounded-xl bg-gray-100 animate-pulse" />
+          </div>
+          <div className="h-72 rounded-xl bg-gray-100 animate-pulse" />
+        </div>
+      </main>
+    );
+  }
 
-  const alerts = [
-    {
-      id: 1,
-      title: "Fund Allocation Update",
-      description: "Annual fund allocation has been updated for all divisions.",
-      date: "2023-05-15",
-      priority: "High",
-    },
-    {
-      id: 2,
-      title: "System Maintenance",
-      description:
-        "Scheduled maintenance on May 20, 2023 from 2:00 AM to 5:00 AM.",
-      date: "2023-05-14",
-      priority: "Medium",
-    },
-    {
-      id: 3,
-      title: "New Policy Update",
-      description: "Updated medical assistance policy is now in effect.",
-      date: "2023-05-12",
-      priority: "High",
-    },
-  ];
+  const safeTotal = applicationStats?.total || 1;
 
-  useEffect(() => {
-    // Fetch application status counts from API
-    const fetchApplicationStats = async () => {
-      try {
-        const data = await getDivisionDashboardStats();
-        setApplicationStats(data);
-        // Update state with fetched data if using useState
-      } catch (error) {
-        console.error("Error fetching application status counts:", error);
-      }
-    };
-
-    fetchApplicationStats();
-  }, []);
   return (
     <main className="flex-1 p-4 md:p-6">
       <div className="space-y-6">
@@ -256,19 +159,19 @@ export default function MasterDashboard() {
               <div className="grid grid-cols-3 gap-4 text-center">
                 <div>
                   <div className="text-3xl font-bold text-amber-500">
-                    {applicationStats.pending}
+                    {applicationStats?.pending ?? 0}
                   </div>
                   <div className="text-sm text-gray-500">Pending</div>
                 </div>
                 <div>
                   <div className="text-3xl font-bold text-green-500">
-                    {applicationStats.approved}
+                    {applicationStats?.approved ?? 0}
                   </div>
                   <div className="text-sm text-gray-500">Approved</div>
                 </div>
                 <div>
                   <div className="text-3xl font-bold text-red-500">
-                    {applicationStats.rejected}
+                    {applicationStats?.rejected ?? 0}
                   </div>
                   <div className="text-sm text-gray-500">Rejected</div>
                 </div>
@@ -279,14 +182,14 @@ export default function MasterDashboard() {
                   <span>Pending</span>
                   <span>
                     {Math.round(
-                      (applicationStats.pending / applicationStats.total) * 100
+                      ((applicationStats?.pending ?? 0) / safeTotal) * 100
                     )}
                     %
                   </span>
                 </div>
                 <Progress
                   value={
-                    (applicationStats.pending / applicationStats.total) * 100
+                    ((applicationStats?.pending ?? 0) / safeTotal) * 100
                   }
                   className="bg-gray-200"
                 >
@@ -297,14 +200,14 @@ export default function MasterDashboard() {
                   <span>Approved</span>
                   <span>
                     {Math.round(
-                      (applicationStats.approved / applicationStats.total) * 100
+                      ((applicationStats?.approved ?? 0) / safeTotal) * 100
                     )}
                     %
                   </span>
                 </div>
                 <Progress
                   value={
-                    (applicationStats.approved / applicationStats.total) * 100
+                    ((applicationStats?.approved ?? 0) / safeTotal) * 100
                   }
                   className="bg-gray-200"
                 >
@@ -315,14 +218,14 @@ export default function MasterDashboard() {
                   <span>Rejected</span>
                   <span>
                     {Math.round(
-                      (applicationStats.rejected / applicationStats.total) * 100
+                      ((applicationStats?.rejected ?? 0) / safeTotal) * 100
                     )}
                     %
                   </span>
                 </div>
                 <Progress
                   value={
-                    (applicationStats.rejected / applicationStats.total) * 100
+                    ((applicationStats?.rejected ?? 0) / safeTotal) * 100
                   }
                   className="bg-gray-200"
                 >
@@ -339,241 +242,85 @@ export default function MasterDashboard() {
               </Button>
             </CardFooter>
           </Card>
-
-          {/* System Alerts */}
-          <Card>
-            <CardHeader>
-              <CardTitle>System Alerts</CardTitle>
-              <CardDescription>
-                Important notifications and alerts
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {alerts.map((alert) => (
-                <div
-                  key={alert.id}
-                  className="space-y-2 border-b border-gray-100 pb-4 last:border-0 last:pb-0"
-                >
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-semibold">{alert.title}</h4>
-                    <Badge
-                      variant={
-                        alert.priority === "High" ? "destructive" : "outline"
-                      }
-                      className="text-xs"
-                    >
-                      {alert.priority}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-gray-500">{alert.description}</p>
-                  <p className="text-xs text-gray-400">{alert.date}</p>
-                </div>
-              ))}
-            </CardContent>
-            <CardFooter>
-              <Button variant="ghost" size="sm" className="w-full" asChild>
-                <Link href="/admin/alerts">
-                  Manage Alerts
-                  <ArrowRight className="ml-1 h-4 w-4" />
-                </Link>
-              </Button>
-            </CardFooter>
-          </Card>
         </div>
 
         {/* Recent Applications */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+        <Card className="shadow-lg border-indigo-100/50">
+          <CardHeader className="flex flex-row items-center justify-between bg-gradient-to-r from-blue-50/50 to-transparent">
             <div>
               <CardTitle>Recent Applications</CardTitle>
               <CardDescription>
-                Latest applications across all divisions
+                System-wide latest submissions (Real-time)
               </CardDescription>
             </div>
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" className="rounded-xl border-indigo-200">
               <Download className="mr-2 h-4 w-4" />
-              Export
+              Export CSV
             </Button>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b">
-                    <th className="text-left font-medium p-2 pl-0">ID</th>
-                    <th className="text-left font-medium p-2">Applicant</th>
-                    <th className="text-left font-medium p-2">Division</th>
-                    <th className="text-left font-medium p-2">Type</th>
-                    <th className="text-left font-medium p-2">Amount</th>
-                    <th className="text-left font-medium p-2">Date</th>
-                    <th className="text-left font-medium p-2">Status</th>
-                    <th className="text-right font-medium p-2 pr-0">Action</th>
+                  <tr className="border-b border-indigo-50">
+                    <th className="text-left font-bold p-3 pl-0 text-indigo-900/60 uppercase text-[10px]">ID</th>
+                    <th className="text-left font-bold p-3 text-indigo-900/60 uppercase text-[10px]">Applicant</th>
+                    <th className="text-left font-bold p-3 text-indigo-900/60 uppercase text-[10px]">HQ / Lobby</th>
+                    <th className="text-left font-bold p-3 text-indigo-900/60 uppercase text-[10px]">Application</th>
+                    <th className="text-left font-bold p-3 text-indigo-900/60 uppercase text-[10px]">Date</th>
+                    <th className="text-left font-bold p-3 text-indigo-900/60 uppercase text-[10px]">Status</th>
+                    <th className="text-right font-bold p-3 pr-0 text-indigo-900/60 uppercase text-[10px]">Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {recentApplications.map((application) => (
-                    <tr key={application.id} className="border-b last:border-0">
-                      <td className="p-2 pl-0">{application.id}</td>
-                      <td className="p-2">{application.applicant}</td>
-                      <td className="p-2">{application.division}</td>
-                      <td className="p-2">{application.type}</td>
-                      <td className="p-2">{application.amount}</td>
-                      <td className="p-2">{application.date}</td>
-                      <td className="p-2">
-                        <Badge
-                          variant="outline"
-                          className={`flex items-center gap-1 ${application.statusBg} ${application.statusColor} border-0`}
-                        >
-                          <application.statusIcon className="h-3.5 w-3.5" />
-                          <span>{application.status}</span>
-                        </Badge>
-                      </td>
-                      <td className="p-2 pr-0 text-right">
-                        <Button variant="ghost" size="sm" asChild>
-                          <Link href={`/admin/applications/${application.id}`}>
-                            View <ArrowUpRight className="ml-1 h-3 w-3" />
-                          </Link>
-                        </Button>
-                      </td>
+                  {recentApplications.length === 0 ? (
+                    <tr>
+                      <td colSpan="7" className="p-10 text-center text-gray-400 italic">No recent applications found</td>
                     </tr>
-                  ))}
+                  ) : (
+                    recentApplications.map((application) => (
+                      <tr key={application._id} className="border-b last:border-0 border-indigo-50/30 hover:bg-indigo-50/20 transition-colors">
+                        <td className="p-3 pl-0 font-mono text-xs text-blue-600 font-bold">{application.formId}</td>
+                        <td className="p-3 font-black text-gray-800">{application.user?.name}</td>
+                        <td className="p-3 text-xs font-bold text-indigo-600 underline underline-offset-4 decoration-indigo-200">{application.user?.hq?.name || "Global HQ"}</td>
+                        <td className="p-3">
+                           <Badge variant="outline" className="text-[10px] font-bold uppercase border-indigo-100 bg-white shadow-sm">
+                              {application.formName}
+                           </Badge>
+                        </td>
+                        <td className="p-3 text-xs font-semibold text-gray-400">{new Date(application.createdAt).toLocaleDateString()}</td>
+                        <td className="p-3">
+                          <Badge
+                            className={`flex items-center gap-1 border-0 font-black uppercase text-[9px] shadow-sm ${
+                               application.adminStatus === "approved" || application.formStatus === "approved"
+                               ? "bg-emerald-50 text-emerald-600"
+                               : application.adminStatus === "rejected"
+                               ? "bg-rose-50 text-rose-600"
+                               : "bg-amber-50 text-amber-600"
+                            }`}
+                          >
+                             {application.adminStatus === "approved" || application.formStatus === "approved" ? (
+                                <CheckCircle className="h-3 w-3" />
+                             ) : application.adminStatus === "rejected" ? (
+                                <XCircle className="h-3 w-3" />
+                             ) : (
+                                <Clock className="h-3 w-3" />
+                             )}
+                            <span>{application.adminStatus || application.formStatus || "Pending"}</span>
+                          </Badge>
+                        </td>
+                        <td className="p-3 pr-0 text-right">
+                          <Button variant="ghost" size="sm" asChild className="h-8 rounded-xl text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 font-black uppercase text-[10px]">
+                            <Link to={`/lobby-admin/applications/${application._id}`}>
+                              Open <ArrowUpRight className="ml-1 h-3 w-3" />
+                            </Link>
+                          </Button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
-            </div>
-          </CardContent>
-          <CardFooter>
-            <Button variant="ghost" size="sm" className="w-full" asChild>
-              <Link href="/admin/applications">
-                View All Applications
-                <ArrowRight className="ml-1 h-4 w-4" />
-              </Link>
-            </Button>
-          </CardFooter>
-        </Card>
-
-        {/* Division Performance */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Division Performance</CardTitle>
-            <CardDescription>
-              Overview of division metrics and performance
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b">
-                    <th className="text-left font-medium p-2 pl-0">Division</th>
-                    <th className="text-left font-medium p-2">Members</th>
-                    <th className="text-left font-medium p-2">Applications</th>
-                    <th className="text-left font-medium p-2">
-                      Fund Utilization
-                    </th>
-                    <th className="text-right font-medium p-2 pr-0">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {divisionPerformance.map((division) => (
-                    <tr key={division.name} className="border-b last:border-0">
-                      <td className="p-2 pl-0 font-medium">{division.name}</td>
-                      <td className="p-2">
-                        {division.members}
-                      </td>
-                      <td className="p-2">{division.applications}</td>
-                      <td className="p-2">
-                        <div className="flex items-center gap-2">
-                          <Progress
-                            value={division.fundUtilization}
-                            className="h-2 w-24"
-                          >
-                            <div
-                              className={`h-full rounded-full ${
-                                division.fundUtilization > 75
-                                  ? "bg-green-500"
-                                  : division.fundUtilization > 50
-                                  ? "bg-amber-500"
-                                  : "bg-red-500"
-                              }`}
-                            />
-                          </Progress>
-                          <span>{division.fundUtilization}%</span>
-                        </div>
-                      </td>
-                      <td className="p-2 pr-0 text-right">
-                        <Button variant="ghost" size="sm" asChild>
-                          <Link
-                            href={`/admin/divisions/${division.name
-                              .toLowerCase()
-                              .replace(/\s+/g, "-")}`}
-                          >
-                            Details <ArrowUpRight className="ml-1 h-3 w-3" />
-                          </Link>
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-          <CardFooter>
-            <Button variant="ghost" size="sm" className="w-full" asChild>
-              <Link href="/admin/divisions">
-                View All Divisions
-                <ArrowRight className="ml-1 h-4 w-4" />
-              </Link>
-            </Button>
-          </CardFooter>
-        </Card>
-
-        {/* Quick Actions */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-            <CardDescription>Common administrative tasks</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 md:grid-cols-3">
-              <Button
-                variant="outline"
-                className="h-auto flex-col items-start gap-1 p-4 text-left"
-                asChild
-              >
-                <Link href="/admin/users/new">
-                  <Users className="h-5 w-5 text-blue-600" />
-                  <div className="font-medium">Add New Admin</div>
-                  <div className="text-xs text-gray-500">
-                    Create new administrative user
-                  </div>
-                </Link>
-              </Button>
-              <Button
-                variant="outline"
-                className="h-auto flex-col items-start gap-1 p-4 text-left"
-                asChild
-              >
-                <Link href="/admin/funds/allocate">
-                  <DollarSign className="h-5 w-5 text-green-600" />
-                  <div className="font-medium">Allocate Funds</div>
-                  <div className="text-xs text-gray-500">
-                    Distribute funds to divisions
-                  </div>
-                </Link>
-              </Button>
-              <Button
-                variant="outline"
-                className="h-auto flex-col items-start gap-1 p-4 text-left"
-                asChild
-              >
-                <Link href="/admin/reports">
-                  <BarChart3 className="h-5 w-5 text-purple-600" />
-                  <div className="font-medium">Generate Reports</div>
-                  <div className="text-xs text-gray-500">
-                    Create system-wide reports
-                  </div>
-                </Link>
-              </Button>
             </div>
           </CardContent>
         </Card>

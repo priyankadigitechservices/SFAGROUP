@@ -41,11 +41,13 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "react-toastify";
 import axiosInstance from "@/services/api/api";
-import { Edit, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
+import { Edit, Trash2, ToggleLeft, ToggleRight, Plus } from "lucide-react";
+import AddDesignation from "./AddDesignation";
 
 export default function ManageExistingDesignations() {
   const queryClient = useQueryClient();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [editingDesignation, setEditingDesignation] = useState(null);
   const [deletingDesignation, setDeletingDesignation] = useState(null);
@@ -176,11 +178,17 @@ export default function ManageExistingDesignations() {
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle>Manage Existing Designations</CardTitle>
-          <CardDescription>
-            View, edit, toggle status, reassign, and manage all designations
-          </CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <div>
+            <CardTitle>Manage Existing Designations</CardTitle>
+            <CardDescription>
+              View, edit, toggle status, reassign, and manage all designations
+            </CardDescription>
+          </div>
+          <Button onClick={() => setAddDialogOpen(true)} className="flex items-center gap-2">
+            <Plus className="h-4 w-4" />
+            Add Designation
+          </Button>
         </CardHeader>
         <CardContent>
           {desigsLoading ? (
@@ -384,6 +392,21 @@ export default function ManageExistingDesignations() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Add Designation Dialog */}
+      <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Add New Designation</DialogTitle>
+          </DialogHeader>
+          <AddDesignation formOnly={true} />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddDialogOpen(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

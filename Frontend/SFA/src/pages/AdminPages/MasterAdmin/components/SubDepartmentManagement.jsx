@@ -16,7 +16,7 @@ import { toast } from "react-toastify";
 import axiosInstance from "@/services/api/api";
 import { Plus, Layers } from "lucide-react";
 
-export default function SubDepartmentManagement() {
+export default function SubDepartmentManagement({ formOnly = false }) {
   const queryClient = useQueryClient();
   const [selectedDeptForSub, setSelectedDeptForSub] = useState("");
   const [subDeptName, setSubDeptName] = useState("");
@@ -79,6 +79,62 @@ export default function SubDepartmentManagement() {
     });
   };
 
+  const formContent = (
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="space-y-2">
+        <Label htmlFor="sub-dept">Select Department *</Label>
+        {depsLoading ? (
+          <Skeleton className="h-10 w-full" />
+        ) : (
+          <Select value={selectedDeptForSub} onValueChange={setSelectedDeptForSub}>
+            <SelectTrigger id="sub-dept">
+              <SelectValue placeholder="Select department" />
+            </SelectTrigger>
+            <SelectContent>
+              {departments.map((dept) => (
+                <SelectItem key={dept._id} value={dept._id}>
+                  {dept.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="sub-name">SubDepartment Name *</Label>
+        <Input
+          id="sub-name"
+          placeholder="e.g., Software Development"
+          value={subDeptName}
+          onChange={(e) => setSubDeptName(e.target.value)}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="sub-code">SubDepartment Code</Label>
+        <Input
+          id="sub-code"
+          placeholder="e.g., SD"
+          value={subDeptCode}
+          onChange={(e) => setSubDeptCode(e.target.value)}
+        />
+      </div>
+      <div className="flex items-end">
+        <Button
+          onClick={handleAddSubDepartment}
+          disabled={createSubDeptMutation.isPending}
+          className="w-full"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          {createSubDeptMutation.isPending ? "Adding..." : "Add SubDepartment"}
+        </Button>
+      </div>
+    </div>
+  );
+
+  if (formOnly) {
+    return <div className="space-y-4 py-4">{formContent}</div>;
+  }
+
   return (
     <div className="space-y-4">
       <Card>
@@ -90,55 +146,7 @@ export default function SubDepartmentManagement() {
           <CardDescription>Create a new subdepartment under a department</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="sub-dept">Select Department *</Label>
-              {depsLoading ? (
-                <Skeleton className="h-10 w-full" />
-              ) : (
-                <Select value={selectedDeptForSub} onValueChange={setSelectedDeptForSub}>
-                  <SelectTrigger id="sub-dept">
-                    <SelectValue placeholder="Select department" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {departments.map((dept) => (
-                      <SelectItem key={dept._id} value={dept._id}>
-                        {dept.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="sub-name">SubDepartment Name *</Label>
-              <Input
-                id="sub-name"
-                placeholder="e.g., Software Development"
-                value={subDeptName}
-                onChange={(e) => setSubDeptName(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="sub-code">SubDepartment Code</Label>
-              <Input
-                id="sub-code"
-                placeholder="e.g., SD"
-                value={subDeptCode}
-                onChange={(e) => setSubDeptCode(e.target.value)}
-              />
-            </div>
-            <div className="flex items-end">
-              <Button
-                onClick={handleAddSubDepartment}
-                disabled={createSubDeptMutation.isPending}
-                className="w-full"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                {createSubDeptMutation.isPending ? "Adding..." : "Add SubDepartment"}
-              </Button>
-            </div>
-          </div>
+          {formContent}
         </CardContent>
       </Card>
 

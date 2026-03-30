@@ -4,6 +4,9 @@ const bcrypt = require("bcrypt");
 const { User } = require("../Models/userSchema");
 const { department } = require("../Models/departmentSchema");
 const { subDepartment } = require("../Models/subDepartmentSchema");
+const { Zone } = require("../Models/zoneSchema");
+const { Division } = require("../Models/divisionSchema");
+const { HQ } = require("../Models/headquarterSchema");
 const {
   generateAccessToken,
   generateRefreshToken,
@@ -144,6 +147,7 @@ const login = asyncHandler(async (req, res) => {
         allRoles: existingUser.role,
         currentRole: selectedRole || existingUser.role[0],
         accessToken,
+        isActive: existingUser.isActive !== false,
       },
     });
 
@@ -351,9 +355,85 @@ const logout = asyncHandler(async (req, res) => {
   }
 });
 
+const switchRole = asyncHandler(async (req, res) => {
+  const { role, zone, division, hq } = req.body;
+  const originalUser = await User.findById(req.user.id);
+
+  if (!originalUser || !originalUser.role.includes("Master Admin")) {
+    throw new BadRequestError("Only Master Admin can switch roles", 403);
+  }
+
+  const impersonationContext = { role, zone, division, hq };
+
+  // 🛡️ Location Validation
+  if (zone) {
+    const zoneDoc = await Zone.findById(zone);
+    if (!zoneDoc || !zoneDoc.isActive) {
+      throw new ValidationError("Selected Zone is invalid or inactive", 400);
+    }
+  }
+  if (division) {
+    const divDoc = await Division.findById(division);
+    if (!divDoc || !divDoc.isActive) {
+      throw new ValidationError("Selected Division is invalid or inactive", 400);
+    }
+  }
+  if (hq) {
+    const hqDoc = await HQ.findById(hq);
+    if (!hqDoc || !hqDoc.isActive) {
+      throw new ValidationError("Selected HQ/Lobby is invalid or inactive", 400);
+    }
+  }
+  
+  const accessToken = generateAccessToken({ 
+    existingUser: originalUser, 
+    selectedRole: role, 
+    impersonationContext 
+  });
+
+  res.cookie("accessToken", accessToken, {
+    httpOnly: true,
+    secure: cookieSecure,
+    sameSite: cookieSameSite,
+    path: "/",
+    maxAge: 10 * 60 * 1000,
+  });
+
+  return res.status(200).json({
+    message: `Switched to role: ${role}`,
+    accessToken,
+    isImpersonating: true
+  });
+});
+
+const stopImpersonation = asyncHandler(async (req, res) => {
+  const originalUser = await User.findById(req.user.id);
+  
+  const accessToken = generateAccessToken({ 
+    existingUser: originalUser, 
+    selectedRole: "Master Admin" 
+  });
+
+  res.cookie("accessToken", accessToken, {
+    httpOnly: true,
+    secure: cookieSecure,
+    sameSite: cookieSameSite,
+    path: "/",
+    maxAge: 2 * 60 * 1000,
+  });
+
+  return res.status(200).json({
+    message: "Returned to Master Admin dashboard",
+    accessToken,
+    isImpersonating: false
+  });
+});
+
 module.exports = {
   login,
   register,
   refresh,
   logout,
+  switchRole,
+  stopImpersonation,
 };

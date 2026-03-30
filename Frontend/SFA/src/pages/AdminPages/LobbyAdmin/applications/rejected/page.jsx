@@ -19,52 +19,27 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { useQuery } from "@tanstack/react-query";
+import axiosInstance from "@/services/api/api";
+import Skeleton from "react-loading-skeleton";
+import "react-loading-skeleton/dist/skeleton.css";
+
 export default function RejectedApplicationsPage() {
-  // Sample data - in a real app, this would come from your API or database
-  const rejectedApplications = [
-    {
-      id: "APP-2023-004",
-      applicant: "Sunita Patel",
-      type: "Emergency Fund",
-      amount: "₹15,000",
-      status: "Rejected",
-      date: "2023-05-08",
-      rejectedDate: "2023-05-09",
-      rejectedBy: "Anil Kapoor",
-      reason: "Insufficient documentation",
-      statusColor: "text-red-600",
-      statusBg: "bg-red-50",
-      statusIcon: AlertTriangle,
-    },
-    {
-      id: "APP-2023-007",
-      applicant: "Mohan Lal",
-      type: "Housing Loan",
-      amount: "₹600,000",
-      status: "Rejected",
-      date: "2023-05-10",
-      rejectedDate: "2023-05-12",
-      rejectedBy: "Anil Kapoor",
-      reason: "Exceeds maximum loan amount",
-      statusColor: "text-red-600",
-      statusBg: "bg-red-50",
-      statusIcon: AlertTriangle,
-    },
-    {
-      id: "APP-2023-009",
-      applicant: "Kavita Sharma",
-      type: "Medical Assistance",
-      amount: "₹25,000",
-      status: "Rejected",
-      date: "2023-05-14",
-      rejectedDate: "2023-05-15",
-      rejectedBy: "Anil Kapoor",
-      reason: "Ineligible medical condition",
-      statusColor: "text-red-600",
-      statusBg: "bg-red-50",
-      statusIcon: AlertTriangle,
-    },
-  ];
+  const { 
+    data: applicationsData, 
+    isLoading, 
+    error 
+  } = useQuery({
+    queryKey: ["lobbyApplications", "rejected"],
+    queryFn: async () => {
+      const res = await axiosInstance.get("/lobby-admin/applications", {
+        params: { status: "rejected" }
+      });
+      return res.data;
+    }
+  });
+
+  const rejectedApplications = applicationsData?.applications || [];
 
   return (
     <main className="flex-1 p-4 md:p-6">
@@ -172,22 +147,32 @@ export default function RejectedApplicationsPage() {
                   <tbody>
                     {rejectedApplications.map((application) => (
                       <tr
-                        key={application.id}
-                        className="border-b last:border-0"
+                        key={application._id}
+                        className="border-b last:border-0 border-rose-50/50"
                       >
-                        <td className="p-2 pl-0">{application.id}</td>
-                        <td className="p-2 font-medium">
-                          {application.applicant}
+                        <td className="p-2 pl-0 font-mono text-xs text-blue-600">{application.formId}</td>
+                        <td className="p-2 font-black text-gray-700">
+                          {application.user?.name}
                         </td>
-                        <td className="p-2">{application.type}</td>
-                        <td className="p-2">{application.amount}</td>
-                        <td className="p-2">{application.date}</td>
-                        <td className="p-2">{application.rejectedDate}</td>
-                        <td className="p-2">{application.reason}</td>
+                        <td className="p-2">
+                           <Badge variant="outline" className="text-[10px] font-bold uppercase truncate max-w-[120px]">
+                              {application.formName}
+                           </Badge>
+                        </td>
+                        <td className="p-2 font-black text-xs text-rose-600">₹{application.amount || "-"}</td>
+                        <td className="p-2 text-xs font-semibold text-gray-400">
+                           {new Date(application.createdAt).toLocaleDateString()}
+                        </td>
+                        <td className="p-2 text-xs font-medium text-rose-600">
+                           {application.adminReviewedAt ? new Date(application.adminReviewedAt).toLocaleDateString() : "-"}
+                        </td>
+                        <td className="p-2 text-xs italic text-gray-400 truncate max-w-[150px]">
+                           {application.adminNote || "No reason provided"}
+                        </td>
                         <td className="p-2 pr-0 text-right">
-                          <Button variant="outline" size="sm" asChild>
+                          <Button variant="outline" size="sm" asChild className="rounded-xl h-8 text-[11px] font-black uppercase shadow-sm">
                             <Link
-                              to={`/lobby-admin/applications/${application.id}`}
+                              to={`/lobby-admin/applications/${application._id}`}
                             >
                               View Details
                             </Link>

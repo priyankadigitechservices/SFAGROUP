@@ -41,11 +41,13 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "react-toastify";
 import axiosInstance from "@/services/api/api";
-import { Edit, Trash2, MapPin, ToggleLeft, ToggleRight, Filter, X } from "lucide-react";
+import { Edit, Trash2, MapPin, ToggleLeft, ToggleRight, Filter, X, Plus } from "lucide-react";
+import AddZone from "./AddZone";
 
 export default function ManageExistingZones() {
   const queryClient = useQueryClient();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [editingZone, setEditingZone] = useState(null);
   const [deletingZone, setDeletingZone] = useState(null);
@@ -210,14 +212,20 @@ export default function ManageExistingZones() {
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <MapPin className="h-5 w-5" />
-            Manage Existing Zones
-          </CardTitle>
-          <CardDescription>
-            View, edit, toggle status, and manage all zones in the system
-          </CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <MapPin className="h-5 w-5" />
+              Manage Existing Zones
+            </CardTitle>
+            <CardDescription>
+              View, edit, toggle status, and manage all zones in the system
+            </CardDescription>
+          </div>
+          <Button onClick={() => setAddDialogOpen(true)} className="flex items-center gap-2">
+            <Plus className="h-4 w-4" />
+            Add Zone
+          </Button>
         </CardHeader>
         <CardContent>
           {/* Filters */}
@@ -496,6 +504,21 @@ export default function ManageExistingZones() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Add Zone Dialog */}
+      <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Add New Zone</DialogTitle>
+          </DialogHeader>
+          <AddZone />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddDialogOpen(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,70 +1,56 @@
-const { User } = require("../Models/userSchema"); // adjust path if needed
-const { Form } = require("../Models/Forms"); // adjust path if needed
-
+const { User } = require("../Models/userSchema");
+const { Form } = require("../Models/Forms");
 const { HQ } = require("../Models/headquarterSchema");
 const mongoose = require("mongoose");
 const Announcement = require("../Models/announcementSchema");
-// const { Division } = require("../Models/divisionSchema");
-// const { Zone } = require("../Models/zoneSchema");
 const { Collection } = require("../Models/collectionSchema");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
-
-
 const { SfaCounter } = require("../Models/sfaCounterSchema");
 const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
 const { LegacyHistory } = require("../Models/legacyHistorySchema");
+const { MemberAssignment } = require("../Models/memberSchema");
+const { MemberContribution } = require("../Models/memberContributionSchema");
 const checkIdentityConflict = require("../utils/checkIdentityConflict");
 
 
 
 const getDivisionDashboardStats = async (req, res) => {
   try {
-    // Find all users in the current user's division
-    const members = await User.find({ division: req.user.division });
+    const divisionId = req.user.division;
 
-    const totalMembers = members.length;
-
-    // Extract user IDs
-    const memberIds = members.map((member) => member._id);
-
-    // Filter to only forms where the hq admin has approved
     const hqApprovedFilter = {
-      userId: { $in: memberIds },
-      "approvalFlow.HqAdmin.status": "approved",
+      division: divisionId,
+      "approvalFlow.HqAdmin.status": "approved", // Note: Verify casing of hqAdmin
     };
 
-    // Count total applications where hq admin has approved
-    const totalApplications = await Form.countDocuments(hqApprovedFilter);
-
-    // Count forms by division admin's status where hq admin has approved
-    const totalPendingForms = await Form.countDocuments({
-      ...hqApprovedFilter,
-      "approvalFlow.divisionAdmin.status": "pending",
-    });
-
-    const totalApprovedForms = await Form.countDocuments({
-      ...hqApprovedFilter,
-      "approvalFlow.divisionAdmin.status": "approved",
-    });
-
-    const totalRejectedForms = await Form.countDocuments({
-      ...hqApprovedFilter,
-      "approvalFlow.divisionAdmin.status": "rejected",
-    });
-
-    // Get distinct hqs among members in this division
-    const hqs = await User.distinct("hq", {
-      division: req.user.division,
-    });
-    const totalHQs = hqs.length;
-
-    return res.status(200).json({
+    // Parallelize counting for maximum speed
+    const [
       totalMembers,
       totalApplications,
-      totalHQs,
-      totalPendingForms,
-      totalApprovedForms,
-      totalRejectedForms,
+      activeCollectionsCount,
+      totalAmountResult,
+      hqs
+    ] = await Promise.all([
+      User.countDocuments({ division: divisionId, role: "Member" }),
+      Form.countDocuments(hqApprovedFilter),
+      Collection.countDocuments({ division: divisionId, status: "active" }),
+      Collection.aggregate([
+        { $match: { division: new mongoose.Types.ObjectId(divisionId), status: "active" } },
+        { $group: { _id: null, total: { $sum: "$amount" } } }
+      ]),
+      User.distinct("hq", { division: divisionId })
+    ]);
+
+    const activeCollectionAmount = totalAmountResult[0]?.total || 0;
+
+
+    return res.status(200).json({
+      success: true,
+      totalMembers,
+      totalApplications,
+      totalHQs: hqs.length,
+      activeCollectionsCount,
+      activeCollectionAmount,
     });
   } catch (error) {
     console.error("Error fetching dashboard stats:", error);
@@ -99,7 +85,8 @@ const getDivisionHQs = async (req, res) => {
 const getMembersHQWise = async (req, res) => {
   try {
     const division = req.user.division;
-    const hq = req.params.hq;
+    const hqId = req.params.hqName;
+    const hq = await HQ.findById(hqId);
     if (!hq) {
       return res.status(404).json({ message: "HQ not found" });
     }
@@ -113,7 +100,7 @@ const getMembersHQWise = async (req, res) => {
     // Build the filter object
     const filterObj = {
       division: division,
-      hq: hqName,
+      hq: hqId,
       name: { $regex: filter, $options: "i" }, // case-insensitive search
     };
 
@@ -123,33 +110,71 @@ const getMembersHQWise = async (req, res) => {
 
     // Fetch paginated, sorted, and filtered members
     const members = await User.find(filterObj)
+      .populate("designation", "name")
+      .populate("railway_zone", "name")
+      .populate("division", "name")
+      .populate("department", "name")
+      .populate("subDepartment", "name")
+      .populate("membershipRecordId")
       .sort({ [sortField]: sortOrder })
       .skip((page - 1) * limit)
       .limit(limit);
 
-    // For each member, get total applications and optionally applications if needed
+    // For each member, get total applications and assignment info
     const membersWithDetails = await Promise.all(
       members.map(async (member) => {
-        const totalApplications = await Form.countDocuments({
-          userId: member._id,
-        });
+        // Defensive ID casting
+        const memberObjectId = new mongoose.Types.ObjectId(member._id.toString());
+        
+        let totalContributions = 0;
+        let totalAidReceived = 0;
+        let assignment = null;
 
-        const applications = await Form.find({
-          userId: member._id,
-        })
-          .sort({ createdAt: -1 })
-          .limit(5); // optional: limit to latest 5 applications for efficiency
+        try {
+          const stats = await Promise.all([
+            MemberContribution.aggregate([
+              { $match: { memberId: memberObjectId, paymentStatus: "paid" } },
+              { $group: { _id: null, total: { $sum: "$amountPaid" } } }
+            ]),
+            Collection.aggregate([
+              { $match: { beneficiaryId: memberObjectId, status: "completed" } },
+              { $group: { _id: null, total: { $sum: "$amount" } } }
+            ]),
+            MemberAssignment.findOne({ member: member._id }).populate("coordinator", "name")
+          ]);
+
+          totalContributions = stats[0][0]?.total || 0;
+          totalAidReceived = stats[1][0]?.total || 0;
+          assignment = stats[2];
+        } catch (err) {
+          console.error("Aggregation error for member:", member._id, err.message);
+          // Continue with 0s if stats fail
+        }
+
+        const [totalApplications, applications] = await Promise.all([
+          Form.countDocuments({ userId: member._id }),
+          Form.find({ userId: member._id }).sort({ createdAt: -1 }).limit(5)
+        ]);
 
         return {
           member,
           totalApplications,
           applications,
+          assignment: {
+            coordinatorName: assignment?.coordinator?.name || "UNASSIGNED",
+            assignedAt: assignment?.assignedAt || null,
+          },
+          financialStats: {
+              totalContributions: totalContributions,
+              totalAidReceived: totalAidReceived,
+          }
         };
       })
     );
 
+    const hqDisplayName = hq.name === hq.code ? hq.name : `${hq.name} (${hq.code})`;
     return res.status(200).json({
-      hq: hq.name,
+      lobby: hqDisplayName,
       members: membersWithDetails,
       page,
       totalPages,
@@ -222,7 +247,7 @@ const getDivisionMembers = async (req, res) => {
   try {
     const division = req.user.division;
 
-    const members = await User.find({ division, role: "Member" })
+    const members = await User.find({ division, role: "Member", isActive: true })
       .select("_id name email hrmsId cmsId profilePhoto");
 
     return res.status(200).json({ success: true, members });
@@ -235,6 +260,15 @@ const getDivisionMembers = async (req, res) => {
 const initiateCollection = async (req, res) => {
   try {
     const { beneficiaryId, amount, collectionType = "general" } = req.body;
+
+    // Check if beneficiary is active
+    const beneficiary = await User.findById(beneficiaryId);
+    if (!beneficiary || !beneficiary.isActive) {
+      return res.status(403).json({ 
+        success: false, 
+        message: "Action Blocked: This member is currently deactivated and cannot be a beneficiary." 
+      });
+    }
 
     const collection = await Collection.create({
       beneficiaryId,
@@ -273,8 +307,22 @@ const initiateBulkCollection = async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid amount" });
     }
 
-    // Create collections for each beneficiary × division combination
+    beneficiaries.forEach(b => {
+      // Logic to find beneficiary and check isActive could be added here if not verified earlier
+    });
+
     const collectionsToCreate = [];
+    
+    // Validate all beneficiaries are ACTIVE before proceeding
+    const selectedUsers = await User.find({ _id: { $in: beneficiaries.map(b => b.memberId || b.requestId) } });
+    const inactiveFound = selectedUsers.some(u => !u.isActive);
+
+    if (inactiveFound) {
+      return res.status(403).json({ 
+        success: false, 
+        message: "Action Blocked: One or more selected beneficiaries are deactivated. Please remove them from the list." 
+      });
+    }
     
     for (const beneficiaryId of beneficiaryIds) {
       for (const divisionId of divisions) {
@@ -303,14 +351,22 @@ const initiateBulkCollection = async (req, res) => {
 };
 
 // Get active collections
+// Get collections for division
 const getCollections = async (req, res) => {
   try {
-    const division = req.user.division;
+    const divisionId = req.user.division;
+    if (!divisionId) {
+      return res.status(404).json({ success: false, message: "No division associated with admin" });
+    }
 
-    const data = await Collection.find({ division }).populate("beneficiaryId");
+    const data = await Collection.find({ division: divisionId })
+      .populate("beneficiaryId", "name email phone hrmsId avatar")
+      .sort({ createdAt: -1 })
+      .lean();
 
     return res.status(200).json({ success: true, data });
   } catch (err) {
+    console.error("Error in getCollections:", err);
     return res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -354,6 +410,36 @@ const scrapCollection = async (req, res) => {
   }
 };
 
+
+// Delete collection (hard delete)
+const deleteCollection = async (req, res) => {
+  try {
+    const { collectionId } = req.params;
+    const divisionId = req.user.division;
+
+    if (!mongoose.Types.ObjectId.isValid(collectionId)) {
+      return res.status(400).json({ success: false, message: "Invalid collection ID" });
+    }
+
+    const col = await Collection.findById(collectionId);
+
+    if (!col) {
+      return res.status(404).json({ success: false, message: "Collection not found" });
+    }
+
+    // Ensure collection belongs to this admin's division
+    if (col.division.toString() !== divisionId.toString()) {
+      return res.status(403).json({ success: false, message: "Unauthorized: Collection does not belong to your division" });
+    }
+
+    await Collection.findByIdAndDelete(collectionId);
+
+    return res.status(200).json({ success: true, message: "Collection deleted successfully" });
+  } catch (err) {
+    console.error("Error deleting collection:", err);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
 
 // collection controller ends
 
@@ -908,9 +994,9 @@ const updateDivisionApprovalStatus = async (req, res) => {
       }
 
       // ✅ Safe to approve
-      form.formStatus = "approved";
-      form.currentStage = "Completed";
       form.rejectionNote = "";
+      form.formStatus = "pending";
+      form.currentStage = "Zone";
 
       form.approvalFlow.divisionAdmin = {
         status: "approved",
@@ -918,6 +1004,7 @@ const updateDivisionApprovalStatus = async (req, res) => {
         reviewedAt: new Date(),
         note: rejectionNote || "",
         isDecisionFinal: true,
+        isMasterAdminAction: !!req.user.isImpersonating,
       };
 
       await form.save({ session });
@@ -1030,7 +1117,8 @@ const checkLegacyHistory = async (req, res) => {
       });
     }
 
-    const { cmsId, whatsappNumber, hrmsId } = form.formData;
+    const formData = form.formData || {};
+    const { cmsId } = formData;
     const userId = form.userId;
     const user = await User.findById(userId);
     
@@ -1041,19 +1129,24 @@ const checkLegacyHistory = async (req, res) => {
       });
     }
 
-    const legacyRecords = await LegacyHistory.find({
-      $or: [
-        { cmsId },
-        { memberName: user.name },
-        { mobile: user.phone }
-      ],
-    });
+    // Prepare search criteria - only include fields that have values
+    const searchCriteria = [];
+    if (cmsId && cmsId.trim()) searchCriteria.push({ cmsId });
+    if (user.name && user.name.trim()) searchCriteria.push({ memberName: user.name });
+    if (user.phone && user.phone.trim()) searchCriteria.push({ mobile: user.phone });
+
+    let legacyRecords = [];
+    if (searchCriteria.length > 0) {
+      legacyRecords = await LegacyHistory.find({
+        $or: searchCriteria,
+      });
+    }
 
     // Build update object conditionally
     const updateFields = {
       'legacyCheckStatus.checked': true,
       'legacyCheckStatus.checkedAt': new Date(),
-      'legacyCheckStatus.checkedBy': req.user.id
+      'legacyCheckStatus.checkedBy': req.user?.id || req.user?._id
     };
 
     // If no legacy records found, auto-bypass
@@ -1063,6 +1156,7 @@ const checkLegacyHistory = async (req, res) => {
     }
 
     await Form.updateOne({ formId }, { $set: updateFields });
+    
     return res.status(200).json({
       success: true,
       legacyFound: legacyRecords.length > 0,
@@ -1127,7 +1221,7 @@ const bypassLegacyHistoryBulk = async (req, res) => {
       if(!allowedUser.membershipRecordId){
         hrms = "not found | new user"
       }else{
-        hrms = allowedUser.membershipDetails.formData.hrmsId
+        hrms = allowedUser.membershipRecordId.formData.hrmsId
       }
 
       legacy.bypassHistory.push({
@@ -1367,6 +1461,43 @@ const generateSfaId = async (req, res) => {
 };
 
 
+/**
+ * High-Fidelity Audit: Get all individual member contributions for a collection
+ */
+const getCollectionContributions = async (req, res) => {
+  try {
+    const { collectionId } = req.params;
+    const { MemberContribution } = require("../Models/memberContributionSchema");
+
+    // Verify collection belongs to this division
+    const collection = await Collection.findById(collectionId);
+    if (!collection) {
+      return res.status(404).json({ success: false, message: "Collection not found" });
+    }
+
+    if (collection.division.toString() !== req.user.division.toString()) {
+       return res.status(403).json({ success: false, message: "Unauthorized access to this audit trail." });
+    }
+
+    const contributions = await MemberContribution.find({ collectionId })
+      .populate("memberId", "name sfaId hrmsId profilePhoto")
+      .sort({ createdAt: 1 })
+      .lean();
+
+    return res.status(200).json({
+      success: true,
+      data: contributions,
+      totalCount: contributions.length,
+      totalAmount: contributions.reduce((sum, c) => sum + c.amountPaid, 0)
+    });
+
+  } catch (error) {
+    console.error("Error fetching collection audit:", error);
+    return res.status(500).json({ success: false, message: "Server error during audit fetch" });
+  }
+};
+
+
 const terminateMembership = async (req, res) => {
   try {
     const { memberId, reason } = req.body;
@@ -1522,10 +1653,12 @@ module.exports = {
   getCollections,
   editAmount,
   scrapCollection,
+  deleteCollection,
   updateProfilePhoto,
   terminateMembership,
   generateSfaId,
   checkLegacyHistory,
   bypassLegacyHistoryBulk,
-  changePassword
+  changePassword,
+  getCollectionContributions
 };

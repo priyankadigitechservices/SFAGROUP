@@ -1,6 +1,7 @@
 const FinancialHelpRequest = require("../Models/financialRequestSchema");
 const { User } = require("../Models/userSchema");
 const { Collection} = require("../Models/collectionSchema");
+const CollectionCycle = require("../Models/collectionCycleSchema");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 const logger = require("../utils/logger");
 const mongoose = require("mongoose");
@@ -43,6 +44,39 @@ const submitFinancialRequest = async (req, res) => {
     // Validation
     if (!requestMonth || !requestYear || !briefDescription || !declarationAccepted) {
       throw new Error("MISSING_REQUIRED_FIELDS");
+    }
+
+    // Check for existing request in the same month/year for this member
+    const existingRequest = await FinancialHelpRequest.findOne({
+      memberId: userId,
+      requestMonth,
+      requestYear
+    }).session(session);
+
+    if (existingRequest) {
+      throw new Error("MONTHLY_LIMIT_EXCEEDED");
+    }
+
+    // NEW: Check Application Window
+    const userWithDivision = await User.findById(userId).select("division");
+    if (userWithDivision?.division) {
+      const cycle = await CollectionCycle.findOne({
+        divisionId: userWithDivision.division,
+        month: requestMonth,
+        year: requestYear,
+        isActive: true
+      }).session(session);
+
+      if (cycle) {
+        const now = new Date();
+        if (now < cycle.applicationWindow.start || now > cycle.applicationWindow.end) {
+          throw new Error("APPLICATION_WINDOW_CLOSED");
+        }
+      } else {
+        // If a cycle is defined for the division but not found for this month, 
+        // we might want to allow or block. Let's block if cycles are mandatory.
+        // For now, if no cycle is found, we'll assume windows are not yet enforced for this specific month.
+      }
     }
 
     // Parse statusDetails if string
@@ -203,6 +237,14 @@ const submitFinancialRequest = async (req, res) => {
     
     if (error.message === "MISSING_REQUIRED_FIELDS") {
       return res.status(400).json({ success: false, message: "Missing required fields" });
+    }
+
+    if (error.message === "MONTHLY_LIMIT_EXCEEDED") {
+      return res.status(400).json({ success: false, message: "Only one financial aid request can be applied for by a member in a single month." });
+    }
+
+    if (error.message === "APPLICATION_WINDOW_CLOSED") {
+      return res.status(403).json({ success: false, message: "The application window for this month's financial aid is currently closed." });
     }
 
     if (error.message === "PAY_SLIP_REQUIRED") {
@@ -484,7 +526,8 @@ const getCommitteeFinancialRequests = async (req, res) => {
     const memberId = req.user.id;
     console.log(memberId)
     const requests = await FinancialHelpRequest.find({
-      currentStatus: "hq_approved"
+      currentStatus: { $in: ["in_committee_review", "committee_approved", "committee_rejected"] },
+      "committeeReviews.committeeMemberId": memberId
     })
       .populate("memberId", "name email")
       .sort({ submittedAt: -1 });
@@ -515,7 +558,7 @@ const getCommitteeRequestDetails = async (req, res) => {
 
     const request = await FinancialHelpRequest.findOne({
       _id: requestId,
-      // "committeeReviews.committeeMemberId": memberId
+      "committeeReviews.committeeMemberId": memberId
     }).populate("memberId", "name email hrmsId cmsId");
 
     if (!request) {
@@ -648,16 +691,90 @@ const submitCommitteeReview = async (req, res) => {
 
 /**
  * @route   GET /api/division-admin/financial-requests/approved
- * @desc    Get all committee-approved requests for collection initiation
+ * @desc    Get all committee-approved requests for collection initiation (division-scoped)
  * @access  Division Admin
  */
 const getDivisionAdminApprovedRequests = async (req, res) => {
   try {
-    const requests = await FinancialHelpRequest.find({
-      currentStatus: "committee_approved"
-    })
-      .populate("memberId", "name email hrmsId cmsId sfaId division")
-      .sort({ "committeeReviewSummary.reviewCompletedAt": -1 });
+    const admin = await User.findById(req.user.id).select("division");
+    if (!admin || !admin.division) {
+      return res.status(404).json({ success: false, message: "Division context not found" });
+    }
+
+    const divisionId = new mongoose.Types.ObjectId(admin.division);
+
+    // Optimized aggregation query to filter by division at the database level
+    const requests = await FinancialHelpRequest.aggregate([
+      { 
+        $match: { 
+          currentStatus: { $in: ["committee_approved", "verified_by_division_admin"] }
+        } 
+      },
+      {
+        $lookup: {
+          from: "users", 
+          localField: "memberId",
+          foreignField: "_id",
+          as: "member"
+        }
+      },
+      { $unwind: "$member" },
+      { 
+        $match: { 
+          "member.division": divisionId 
+        } 
+      },
+      {
+        $lookup: {
+          from: "headquarters",
+          localField: "member.headquarter",
+          foreignField: "_id",
+          as: "hq"
+        }
+      },
+      { $unwind: { path: "$hq", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "departments",
+          localField: "member.department",
+          foreignField: "_id",
+          as: "dept"
+        }
+      },
+      { $unwind: { path: "$dept", preserveNullAndEmptyArrays: true } },
+      { $sort: { submittedAt: -1 } },
+      {
+        $project: {
+          _id: 1,
+          memberId: {
+            _id: "$member._id",
+            name: "$member.name",
+            email: "$member.email",
+            hrmsId: "$member.hrmsId",
+            sfaId: "$member.sfaId",
+            cmsId: "$member.cmsId",
+            pfNumber: "$member.pfNumber",
+            phone: "$member.phone",
+            headquarter: "$hq",
+            department: "$dept"
+          },
+          requestMonth: 1,
+          requestYear: 1,
+          briefDescription: 1,
+          caseType: 1,
+          verifiedStrategy: 1,
+          verifiedScope: 1,
+          caseSpecificDocuments: 1,
+          commonDocuments: 1,
+          paySlipDocument: 1,
+          committeeReviewSummary: 1,
+          committeeReviews: 1,
+          divisionAdminReview: 1,
+          currentStatus: 1,
+          submittedAt: 1
+        }
+      }
+    ]);
 
     return res.status(200).json({
       success: true,
@@ -665,17 +782,102 @@ const getDivisionAdminApprovedRequests = async (req, res) => {
     });
 
   } catch (error) {
-    logger.error("Error in getDivisionAdminApprovedRequests:", error);
+    logger.error("Error in getDivisionAdminApprovedRequests (optimized):", error);
     return res.status(500).json({
       success: false,
-      message: "Server error while fetching requests"
+      message: "Server error while fetching approved requests"
     });
   }
 };
 
+
 /**
- * @route   POST /api/division-admin/financial-request/:requestId/initiate-collection
- * @desc    Initiate collection for approved request
+ * @route   POST /api/division-admin/collection/initiate-bulk
+ * @desc    Initiate collection for multiple beneficiaries at once
+ * @access  Division Admin
+ */
+const initiateBulkCollection = async (req, res) => {
+  try {
+    const adminId = req.user.id;
+    const divisionId = req.user.division;
+    const { 
+      beneficiaries, 
+      contributingDivisions = [divisionId], 
+      collectionType = "general" 
+    } = req.body;
+
+    if (!beneficiaries || !Array.isArray(beneficiaries)) {
+      return res.status(400).json({ success: false, message: "Beneficiary data is required" });
+    }
+
+    // NEW: Handle multiple contributing divisions (Joint Collections)
+    const collectionsToCreate = [];
+    
+    beneficiaries.forEach(b => {
+      contributingDivisions.forEach(divId => {
+        collectionsToCreate.push({
+          beneficiaryId: b.memberId || b.requestId, // Map to correct User ID
+          requestId: b.requestId, // Keep track of parent request
+          amount: b.amount || amount, 
+          collectionType: b.collectionType || (b.caseType === "spad" ? "special" : collectionType),
+          isGlobal: b.isGlobal || false,
+          caseType: b.caseType || "general",
+          division: divId, // The division that is collecting
+          initiatedBy: adminId, 
+          status: "active",
+          reason: `[${(b.caseType || 'GENERAL').toUpperCase()}] ${b.isGlobal ? 'GLOBAL ' : ''}Collection initiated via bulk process`,
+        });
+      });
+    });
+
+    const session = await mongoose.startSession();
+    session.startTransaction();
+
+    try {
+      const created = await Collection.insertMany(collectionsToCreate, { session });
+      
+      const requestIds = beneficiaries.map(b => b.requestId).filter(id => id);
+      if (requestIds.length > 0) {
+        await FinancialHelpRequest.updateMany(
+          { _id: { $in: requestIds } },
+          { 
+            $set: { currentStatus: "collection_initiated" },
+            $push: { 
+              history: {
+                action: "Collection Initiated (Bulk)",
+                performedBy: adminId,
+                timestamp: new Date(),
+                notes: "Initiated via bulk dashboard"
+              }
+            }
+          },
+          { session }
+        );
+      }
+
+      await session.commitTransaction();
+      session.endSession();
+
+      return res.status(201).json({
+        success: true,
+        message: `Successfully initiated ${created.length} collections`,
+        count: created.length
+      });
+    } catch (txError) {
+      await session.abortTransaction();
+      session.endSession();
+      throw txError;
+    }
+
+  } catch (error) {
+    console.error("Error in initiateBulkCollection:", error);
+    return res.status(500).json({ success: false, message: "Server error during bulk initiation" });
+  }
+};
+
+/**
+ * @route   POST /api/division-admin/collection/initiate
+ * @desc    Formalize a financial request into an active collection
  * @access  Division Admin
  */
 const initiateCollection = async (req, res) => {
@@ -696,25 +898,59 @@ const initiateCollection = async (req, res) => {
       throw new Error("INVALID_STATUS");
     }
 
-    const admin = await User.findById(adminId).select("name");
+    // NEW: Check Initiation Window
+    const admin = await User.findById(adminId).select("name division");
+    const cycle = await CollectionCycle.findOne({
+      divisionId: admin.division,
+      month: request.requestMonth,
+      year: request.requestYear,
+      isActive: true
+    }).session(session);
 
-    // Create collection record (This is a simplified version - adjust based on your Collection schema)
-    // const collection = new Collection({
-    //   beneficiaryId: request.memberId,
-    //   initiatedBy: adminId,
-    //   amount: collectionAmount,
-    //   status: "active",
-    //   reason: request.briefDescription,
-    //   division: req.user.division
-    // });
-    // await collection.save({ session });
+    if (cycle) {
+      const now = new Date();
+      if (now < cycle.initiationWindow.start || now > cycle.initiationWindow.end) {
+        throw new Error("INITIATION_WINDOW_CLOSED");
+      }
+    }
 
-    // Update financial request
+    // NEW: Strictly enforce one initiation per month/year per division
+    const existingCollectionInCycle = await Collection.findOne({
+      division: admin.division,
+      status: { $in: ["active", "completed"] },
+      createdAt: {
+        $gte: new Date(request.requestYear, request.requestMonth - 1, 1),
+        $lt: new Date(request.requestYear, request.requestMonth, 1)
+      }
+    }).session(session);
+
+    if (existingCollectionInCycle) {
+      throw new Error("COLLECTION_ALREADY_INITIATED_THIS_MONTH");
+    }
+
+    const beneficiary = await User.findById(request.memberId).select("division");
+
+    // Create the actual Collection record
+    const collection = new Collection({
+      beneficiaryId: request.memberId,
+      initiatedBy: adminId,
+      amount: collectionAmount,
+      status: "active",
+      reason: `[${request.caseType || 'GENERAL'}] ${request.briefDescription}`,
+      internalRemark: notes || "",
+      division: beneficiary?.division || admin.division,
+      collectionType: request.caseType === "spad" ? "special" : "general",
+      caseType: request.caseType || "general"
+    });
+
+    await collection.save({ session });
+
+    // Update financial request with collection details
     request.collectionDetails = {
       divisionAdminId: adminId,
       divisionAdminName: admin.name,
       collectionStartDate: new Date(),
-      // collectionReferenceId: collection._id,
+      collectionReferenceId: collection._id,
       notes,
       initiatedAt: new Date()
     };
@@ -734,12 +970,15 @@ const initiateCollection = async (req, res) => {
     await request.save({ session });
     await session.commitTransaction();
 
-    logger.info(`Collection initiated for request ${requestId} by admin ${adminId}`);
+    logger.info(`Collection ${collection._id} initiated for request ${requestId} by admin ${adminId}`);
 
     return res.status(200).json({
       success: true,
       message: "Collection initiated successfully",
-      data: request
+      data: {
+        request,
+        collectionId: collection._id
+      }
     });
 
   } catch (error) {
@@ -751,6 +990,14 @@ const initiateCollection = async (req, res) => {
 
     if (error.message === "INVALID_STATUS") {
       return res.status(400).json({ success: false, message: "Request is not approved by committee" });
+    }
+
+    if (error.message === "INITIATION_WINDOW_CLOSED") {
+      return res.status(403).json({ success: false, message: "The collection initiation window for this request has either passed or not yet started." });
+    }
+
+    if (error.message === "COLLECTION_ALREADY_INITIATED_THIS_MONTH") {
+      return res.status(400).json({ success: false, message: "A collection has already been initiated for this month's cycle in your division." });
     }
 
     logger.error("Error in initiateCollection:", error);
@@ -765,6 +1012,80 @@ const initiateCollection = async (req, res) => {
 
 // ========================================
 // EXPORTS
+/**
+ * @route   POST /api/division-admin/financial-request/:requestId/verify
+ * @desc    Division Admin final verification of committee-approved request (No collection started)
+ * @access  Division Admin
+ */
+const verifyFinancialRequestByDivisionAdmin = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { requestId } = req.params;
+    const { remarks, month, year } = req.body;
+    const adminId = req.user.id;
+
+    const request = await FinancialHelpRequest.findById(requestId).session(session);
+    if (!request) {
+      throw new Error("REQUEST_NOT_FOUND");
+    }
+
+    // Must be committee approved to be verified
+    if (request.currentStatus !== "committee_approved") {
+      throw new Error("REQUEST_NOT_READY_FOR_VERIFICATION");
+    }
+
+    const admin = await User.findById(adminId).session(session);
+
+    // Update Request
+    request.currentStatus = "verified_by_division_admin";
+    
+    // Update official period if provided by admin
+    if (month) request.requestMonth = month;
+    if (year) request.requestYear = year;
+
+    request.divisionAdminReview = {
+        reviewerId: adminId,
+        reviewerName: admin.name,
+        reviewedAt: new Date(),
+        notes: remarks || "",
+        collectionMonth: month,
+        collectionYear: year
+    };
+
+    // Add History
+    request.history.push({
+      action: "verified_by_division_admin",
+      performedBy: adminId,
+      performedByName: admin.name,
+      performedByRole: "Division Admin",
+      notes: remarks || "",
+      statusBefore: "committee_approved",
+      statusAfter: "verified_by_division_admin"
+    });
+
+    await request.save({ session });
+
+    await session.commitTransaction();
+    session.endSession();
+
+    return res.status(200).json({
+      success: true,
+      message: "Request verified successfully. It is now ready for bulk initiation."
+    });
+
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+    logger.error("Error in verifyFinancialRequestByDivisionAdmin:", error);
+    return res.status(error.message.includes("_NOT_FOUND") ? 404 : 400).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
 // ========================================
 
 module.exports = {
@@ -785,5 +1106,7 @@ module.exports = {
 
   // Division Admin
   getDivisionAdminApprovedRequests,
-  initiateCollection
+  initiateCollection,
+  initiateBulkCollection,
+  verifyFinancialRequestByDivisionAdmin
 };

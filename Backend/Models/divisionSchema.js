@@ -36,6 +36,15 @@ const divisionSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    
+    // SISTER DIVISION CONCEPT
+    sisterDivisions: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Division"
+      }
+    ],
+    
     priority: {
       type: Number,
       default: 0,

@@ -83,7 +83,7 @@ export const translations = {
     cofounder: 'Co-Founder',
     founderName: 'Rajesh Kumar',
     founderRole: 'Senior Railway Officer',
-    founderBio: 'With over 20 years of railway service, Rajesh envisioned a platform where railway employees could support each other during emergencies. His dedication to community welfare led to the creation of Railway SFA.',
+    founderBio: 'With over 20 years of railway service, Rajesh envisioned a platform where railway employees could support each other during emergencies. His dedication to community welfare led to the creation of SFA Workspace.',
     cofounderName: 'Priya Sharma',
     cofounderRole: 'Railway Administrator',
     cofounderBio: 'Priya brings expertise in financial management and community organization. Her vision of transparent fund management has been instrumental in building trust within our community.',

@@ -21,6 +21,8 @@ import {
   Lock,
   Eye,
   EyeOff,
+  Upload,
+  UserCircle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +42,12 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { toast } from "react-toastify";
 import { Label } from "@/components/ui/label";
@@ -81,12 +89,10 @@ export function ProfileContent() {
   const currentRole = useSelector((state) => state.auth.currentRole);
 
   React.useEffect(() => {
-    
     if (membership) {
       dispatch(setApplications(membership));
     }
   }, [membership, dispatch]);
-
 
   const handleLeaveMembership = async () => {
     try {
@@ -102,21 +108,49 @@ export function ProfileContent() {
     }
   };
 
+  const [openAvatarDialog, setOpenAvatarDialog] = React.useState(false);
+  const availableAvatars = [
+    "https://randomuser.me/api/portraits/men/32.jpg",
+    "https://randomuser.me/api/portraits/women/44.jpg",
+    "https://randomuser.me/api/portraits/men/46.jpg",
+    "https://randomuser.me/api/portraits/women/20.jpg",
+    "https://randomuser.me/api/portraits/men/29.jpg",
+    "https://randomuser.me/api/portraits/women/43.jpg",
+    "https://randomuser.me/api/portraits/men/60.jpg",
+    "https://randomuser.me/api/portraits/women/57.jpg",
+    "https://randomuser.me/api/portraits/men/37.jpg",
+    "https://randomuser.me/api/portraits/women/24.jpg",
+    "https://randomuser.me/api/portraits/men/22.jpg",
+    "https://randomuser.me/api/portraits/women/12.jpg",
+  ];
+
   const handleProfilePhotoClick = () => {
-    fileInputRef.current?.click();
+    setOpenAvatarDialog(true);
+  };
+
+  const handleAvatarSelect = async (url) => {
+    try {
+      setUploadingPhoto(true);
+      await axiosInstance.put('/update-profile-photo', { avatarUrl: url });
+      toast.success('Avatar updated successfully!');
+      await queryClient.invalidateQueries({ queryKey: ['user'] });
+      setOpenAvatarDialog(false);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update avatar');
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate file type
     if (!file.type.startsWith('image/')) {
       toast.error('Please select an image file');
       return;
     }
 
-    // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       toast.error('Image size should not exceed 5MB');
       return;
@@ -126,22 +160,18 @@ export function ProfileContent() {
       setUploadingPhoto(true);
       const formData = new FormData();
       formData.append('profilePhoto', file);
-      const response = await axiosInstance.put('/update-profile-photo', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
+      await axiosInstance.put('/update-profile-photo', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
       });
 
-      toast.success('Profile photo updated successfully!');
+      toast.success('Profile photo uploaded successfully!');
       await queryClient.invalidateQueries({ queryKey: ['user'] });
+      setOpenAvatarDialog(false);
     } catch (error) {
-      console.error('Error uploading photo:', error);
-      toast.error(error.response?.data?.message || 'Failed to upload profile photo');
+      toast.error(error.response?.data?.message || 'Failed to upload photo');
     } finally {
       setUploadingPhoto(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -586,6 +616,59 @@ export function ProfileContent() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Avatar Selection Dialog */}
+        <Dialog open={openAvatarDialog} onOpenChange={setOpenAvatarDialog}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-black text-slate-800 uppercase tracking-tight flex items-center gap-3">
+                <UserCircle className="w-8 h-8 text-blue-600" />
+                Select Identity Profile
+              </DialogTitle>
+            </DialogHeader>
+
+            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 mt-4">
+              {availableAvatars.map((url, i) => (
+                <div 
+                  key={i} 
+                  onClick={() => handleAvatarSelect(url)}
+                  className="aspect-square rounded-2xl overflow-hidden border-2 border-slate-50 hover:border-blue-500 hover:shadow-xl transition-all cursor-pointer group relative"
+                >
+                  <img src={url} alt={`avatar-${i}`} className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
+                  <div className="absolute inset-0 bg-blue-600/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </div>
+              ))}
+            </div>
+
+            <div className="relative my-8">
+              <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-100"></span></div>
+              <div className="relative flex justify-center text-xs uppercase"><span className="bg-white px-4 text-slate-400 font-bold tracking-widest">Or Upload Custom</span></div>
+            </div>
+
+            <Button 
+               variant="outline" 
+               className="w-full h-14 rounded-2xl border-dashed border-2 border-slate-200 hover:border-blue-500 hover:bg-blue-50/30 transition-all flex items-center justify-center gap-3 group"
+               onClick={() => fileInputRef.current?.click()}
+               disabled={uploadingPhoto}
+            >
+               {uploadingPhoto ? (
+                 <div className="flex items-center gap-2">
+                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600" />
+                   <span className="font-black uppercase text-xs tracking-widest">Processing Identity...</span>
+                 </div>
+               ) : (
+                 <>
+                   <Upload className="w-5 h-5 text-slate-400 group-hover:text-blue-600 transition-colors" />
+                   <span className="font-black uppercase text-xs tracking-widest text-slate-600 group-hover:text-blue-900 transition-colors">Choose from Device</span>
+                 </>
+               )}
+            </Button>
+
+            <DialogFooter className="mt-8">
+              <Button variant="ghost" onClick={() => setOpenAvatarDialog(false)} className="rounded-xl font-black uppercase text-xs tracking-widest">Maybe Later</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Edit Profile Dialog */}
         <Dialog open={openEdit} onOpenChange={setOpenEdit}>

@@ -11,7 +11,6 @@ const axiosInstance = axios.create({
   withCredentials: true,
 });
 
-// Separate instance for refresh token to avoid interceptor loops
 const axiosRefresh = axios.create({
   baseURL,
   withCredentials: true,
@@ -48,12 +47,14 @@ export const signup = async (data) => {
   });
   return response.data;
 };
+
 export const login = async (data) => {
   const response = await axiosPublic.post("/auth/login", {
     ...data,
   });
   return response.data;
 };
+
 export const refresh = async () => {
   const response = await axiosInstance.post("/auth/refresh");
   return response.data;
@@ -84,23 +85,17 @@ export const paymentData = async () => {
   return response.data;
 };
 
-// api.js or wherever you define your API functions
 export const getMyApplications = async (role, params = {}) => {
   try {
-    // Map roles to their corresponding API paths
     const rolePaths = {
       "HQ Admin": "hq-admin",
       "Division Admin": "division-admin",
       "Zone Admin": "zone-admin",
       "Super Admin": "super-admin",
     };
-
-    // Get the correct API prefix based on the role
-    const rolePath = rolePaths[role] || "hq-admin"; // default fallback
-
-    // Send page & limit as query params
+    const rolePath = rolePaths[role] || "hq-admin";
     const response = await axiosInstance.get(`/${rolePath}/applications`, {
-      params, // ✅ this automatically sends ?page=...&limit=...
+      params,
     });
     return response.data;
   } catch (error) {
@@ -120,15 +115,16 @@ export const getApplicationStatusCounts = async () => {
   return response.data.data;
 };
 
-// __________________ Division Admin APIs _______________________
-
 export const getDivisionAllApplications = async (role, params = {}) => {
-    // Send page & limit as query params
     const response = await axiosInstance.get(`/division-admin/applications`, {
-      params, // ✅ this automatically sends ?page=...&limit=...
+      params,
     });
-
     return response.data;
+};
+
+export const getMasterDashboardStats = async () => {
+  const response = await axiosInstance.get("/master-admin/get-dashboard-stats");
+  return response.data;
 };
 
 export const getDivisionDashboardStats = async () => {
@@ -146,7 +142,6 @@ export const createAnnouncement = async (data) => {
   return response.data;
 };
 
-// ✅ Delete announcement
 export const deleteAnnouncement = async (announcementId) => {
   const response = await axiosInstance.delete(
     `/division-admin/${announcementId}`
@@ -154,7 +149,6 @@ export const deleteAnnouncement = async (announcementId) => {
   return response.data;
 };
 
-// Fetch announcements relevant to the current user for dashboard (limited)
 export const fetchUserAnnouncements = async (limit = 3) => {
   const response = await axiosInstance.get(
     `/public/announcements/dashboard?limit=${limit}`
@@ -162,7 +156,6 @@ export const fetchUserAnnouncements = async (limit = 3) => {
   return response.data;
 };
 
-// Fetch all announcements relevant to the current user (paginated)
 export const fetchAllUserAnnouncements = async (page = 1, limit = 20) => {
   const response = await axiosInstance.get(
     `/public/announcements?page=${page}&limit=${limit}`
@@ -170,13 +163,11 @@ export const fetchAllUserAnnouncements = async (page = 1, limit = 20) => {
   return response.data;
 };
 
-// Fetch single announcement by id (for viewing)
 export const fetchAnnouncementById = async (id) => {
   const response = await axiosInstance.get(`/public/announcements/${id}`);
   return response.data;
 };
 
-// Fetch all members with their SFA IDs
 export const fetchMembers = async () => {
   const response = await axiosInstance.get(
     "hq-admin/collection-coordinators/members"
@@ -184,7 +175,6 @@ export const fetchMembers = async () => {
   return response.data;
 };
 
-// Assign Collection Admin rights to a member
 export const assignCollectionAdmin = async (memberId) => {
   const response = await axiosInstance.post(
     "hq-admin/collection-coordinators/assign",
@@ -193,7 +183,6 @@ export const assignCollectionAdmin = async (memberId) => {
   return response.data;
 };
 
-// Revoke Collection Admin rights from a member
 export const revokeCollectionAdmin = async (memberId) => {
   const response = await axiosInstance.post(
     "hq-admin/collection-coordinators/revoke",
@@ -201,4 +190,10 @@ export const revokeCollectionAdmin = async (memberId) => {
   );
   return response.data;
 };
+
+export const getMyBenefits = async () => {
+  const response = await axiosInstance.get("/my-benefits");
+  return response.data;
+};
+
 export default axiosInstance;

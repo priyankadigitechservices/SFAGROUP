@@ -13,6 +13,7 @@ const {
   sfaFormSubmission,
   withdrawApplication,
   getMembersWithCollectionInitiated,
+  getMyBenefits,
   updateProfilePhoto,
   getZones,
   getDivisionsByZone,
@@ -34,6 +35,11 @@ const {
   getMemberFinancialRequests,
   getFinancialRequestDetails,
 } = require("../Controller/financialRequestController");
+
+const {
+  getCurrentCycle
+} = require("../Controller/collectionCycleController");
+
 const memberRoutes = Router();
 
 
@@ -102,6 +108,7 @@ memberRoutes.post(
 );
 memberRoutes.put("/update-profile-photo", verifyAccessToken, upload.single('profilePhoto'), updateProfilePhoto);
 memberRoutes.get("/payment", verifyAccessToken, paymentHistory);
+memberRoutes.get("/my-benefits", verifyAccessToken, getMyBenefits);
 memberRoutes.get('/all-forms', verifyAccessToken, allForms);  
 memberRoutes.get('/form-details/:formId', verifyAccessToken, formDetails);
 memberRoutes.delete('/withdraw-application/:formId', verifyAccessToken, withdrawApplication);
@@ -135,6 +142,7 @@ memberRoutes.post(
 );
 memberRoutes.get("/financial-requests", verifyAccessToken, getMemberFinancialRequests);
 memberRoutes.get("/financial-request/:requestId", verifyAccessToken, getFinancialRequestDetails);
+memberRoutes.get("/collection-cycle/current", verifyAccessToken, getCurrentCycle);
 
 
 

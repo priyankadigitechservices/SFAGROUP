@@ -26,12 +26,12 @@ const getProfile = async (req, res) => {
 
     // Fetch user
     let userData = await User.findById(user.id)
-      .populate("division", "name code zone hq")   // full division object
       .populate("railway_zone", "name code")       // zone name
+      .populate("division", "name code zone hq")   // full division object
       .populate("hq", "name code")                 // HQ name
       .populate("designation", "name code") 
-      .populate("department", "name code")       // designation name
-      .populate("subDepartment", "name code")       // designation name
+      .populate("department", "name code")       // department name
+      .populate("subDepartment", "name code")    // subDepartment name
       .lean();
 
     if (!userData) {
@@ -39,6 +39,36 @@ const getProfile = async (req, res) => {
         success: false,
         message: "User not found",
       });
+    }
+
+    // -------------------------------------
+    // 🎭 Impersonation Override
+    // -------------------------------------
+    // If the token has impersonated context, we use it instead of the DB record
+    if (user.isImpersonating) {
+      // Zone
+      if (user.zone) {
+        userData.railway_zone = await Zone.findById(user.zone).select("name code").lean();
+      } else {
+        userData.railway_zone = null;
+      }
+      // Division
+      if (user.division) {
+        userData.division = await Division.findById(user.division).select("name code zone hq").lean();
+      } else {
+        userData.division = null;
+      }
+      // HQ
+      if (user.hq) {
+        userData.hq = await HQ.findById(user.hq).select("name code").lean();
+      } else {
+        userData.hq = null;
+      }
+      
+      // Override role for consistent UI rendering
+      if (user.currentRole) {
+        userData.role = [user.currentRole];
+      }
     }
 
     // -------------------------------------
@@ -317,32 +347,85 @@ const getSfaDetails = async (req, res) => {
   }
 };
 
+const { WalletTransaction } = require("../Models/walletSchema");
+
 const paymentHistory = async (req, res, next) => {
   try {
     const userId = req.user.id; // From auth middleware
 
-    const payments = await Payment.find({ user: userId })
+    // 1. Fetch Legacy Payments (mostly collections)
+    const legacyPayments = await Payment.find({ user: userId })
       .populate({
         path: "beneficiaries",
-        select: "name", // Only fetch the beneficiary's name
+        select: "name",
       })
       .populate({
         path: "collectedBy",
-        select: "name", // Only fetch the collector's name
+        select: "name",
       })
       .select(
         "amount modeOfPay dateOfPay collectionMonth collectionYear remark collectionType beneficiaries collectedBy"
       )
-      .sort({ dateOfPay: -1 }); // Newest first
+      .lean();
+
+    // 2. Fetch New Wallet Transactions
+    const walletTransactions = await WalletTransaction.find({ 
+        memberId: userId,
+        // Only show types relevant to the member, excluding internal coordinator twin entries
+        type: { $in: ["deposit", "collection_deduction", "adjustment_credit", "adjustment_debit", "reversal"] }
+    })
+      .populate({
+        path: "collectionId",
+        populate: {
+            path: "beneficiaryId",
+            select: "name"
+        }
+      })
+      .populate({
+        path: "coordinatorId",
+        select: "name"
+      })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // 3. Map Wallet Transactions to Payment structure
+    const mappedWalletTx = walletTransactions.map(tx => {
+        const date = new Date(tx.createdAt);
+        const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        
+        return {
+            _id: tx._id,
+            amount: tx.amount,
+            modeOfPay: tx.modeOfPayment,
+            dateOfPay: tx.createdAt,
+            // If it's a collection deduction, we might have cycle info in the description or linked collection
+            collectionMonth: tx.collectionId?.month || months[date.getMonth()],
+            collectionYear: tx.collectionId?.year || date.getFullYear(),
+            remark: tx.description || "",
+            // Map types for frontend filtering
+            collectionType: tx.type === "deposit" || tx.type === "adjustment_credit" ? "Deposit" : (tx.type === "reversal" ? "Reversal" : "General"),
+            type: tx.type, // RAW type for advanced logic
+            beneficiaries: tx.collectionId?.beneficiaryId || null,
+            collectedBy: tx.coordinatorId || { name: "System" },
+            direction: tx.direction,
+            isWalletTx: true
+        };
+    });
+
+    // 4. Merge and Sort
+    const allPayments = [...legacyPayments, ...mappedWalletTx].sort(
+        (a, b) => new Date(b.dateOfPay) - new Date(a.dateOfPay)
+    );
+
     return res.status(200).json({
       success: true,
-      payments,
+      payments: allPayments,
     });
   } catch (error) {
-    console.error("❌ Error fetching payments:", error.message);
+    console.error("❌ Error fetching unified payment history:", error.message);
     return res.status(500).json({
       success: false,
-      message: "Server error while fetching payments.",
+      message: "Server error while fetching payment history.",
     });
   }
 };
@@ -371,15 +454,23 @@ const formDetails = async (req, res) => {
   try {
     const form = await Form.findOne({
       formId: req.params.formId,
-      // userId: (req.user.id),
-    }).populate("userId",{sfaId:1});
+    })
+      .populate({
+        path: "userId",
+        select: "sfaId name email railway_zone division hq",
+        populate: [
+          { path: "railway_zone", model: "Zone", select: "name code" },
+          { path: "division", model: "Division", select: "name code" },
+          { path: "hq", model: "hq", select: "name code" },
+        ],
+      });
 
     if (!form) {
       return res
         .status(404)
         .json({ message: "Form not found", success: false });
     }
-    console.log(form)
+
     res.json(form);
   } catch (error) {
     console.error("Error fetching form:", error);
@@ -458,19 +549,32 @@ const withdrawApplication = async (req, res) => {
 // Get list of members for whom collection has been initiated (for Division Admin)
 const getMembersWithCollectionInitiated = async (req, res) => {
   try {
-    const divisionId = req.user.division; // Division Admin’s division
+    let divisionId = req.user.division;
+    if (!divisionId) {
+      const { User } = require("../Models/userSchema");
+      const user = await User.findById(req.user.id).select("division");
+      divisionId = user?.division;
+      console.log(`🛡️ Division Fallback: ${divisionId}`);
+    }
 
-    // Find all ACTIVE collections for THIS division
+    const { status } = req.query;
+    const statusFilter = status ? { status: new RegExp(`^${status}$`, 'i') } : { status: { $in: ["active", "completed"] } };
+
+    console.log(`🔍 Collection Fetch: User=${req.user.id}, Division=${divisionId}, StatusFilter=${JSON.stringify(statusFilter)}`);
+
     const collections = await Collection.find({
-      division: divisionId,
-      status: "active",
+      $or: [
+        { division: divisionId },
+        { beneficiaryId: req.user.id },
+        { isGlobal: true, collectionType: "special" }
+      ],
+      ...statusFilter,
     })
       .populate({
         path: "beneficiaryId",
-        select:
-          "name email Avatar hrmsId cmsId sfaId designation", // ⬅️ HERE
+        select: "name email Avatar hrmsId cmsId sfaId designation profilePhoto avatar",
         populate: {
-          path: "designation", // only if designation is ObjectId ref
+          path: "designation",
           select: "name code",
         },
       })
@@ -479,6 +583,8 @@ const getMembersWithCollectionInitiated = async (req, res) => {
         select: "name",
       })
       .sort({ createdAt: -1 });
+
+    console.log(`📡 Collections found: ${collections.length}`);
 
     return res.status(200).json({
       success: true,
@@ -498,19 +604,22 @@ const getMembersWithCollectionInitiated = async (req, res) => {
 // PUT /update-profile-photo
 const updateProfilePhoto = async (req, res) => {
   try {
-    if (!req.file) {
+    let avatarUrl = "";
+    if (req.file) {
+      const result = await uploadToCloudinary(req.file.buffer);
+      avatarUrl = result.secure_url;
+    } else if (req.body.avatarUrl) {
+      avatarUrl = req.body.avatarUrl;
+    } else {
       return res.status(400).json({
         success: false,
-        message: "No profile photo uploaded",
+        message: "No profile photo or avatar URL provided",
       });
     }
 
-    // Upload to Cloudinary using your existing helper
-    const result = await uploadToCloudinary(req.file.buffer);
-    // Update the user's avatar with the Cloudinary URL
     const updatedUser = await User.findByIdAndUpdate(
       req.user.id,
-      { avatar: result.secure_url },
+      { avatar: avatarUrl },
       { new: true }
     ).select("-password");
 
@@ -671,20 +780,20 @@ const getUserHistory = async (req, res) => {
       });
     });
 
-    // Add membership events
-    membershipHistory.forEach((m) => {
-      timeline.push({
-        type: "membership",
-        eventTitle: "Membership Cycle",
-        membershipId: m.membershipId,
-        status: m.membershipStatus || (m.isActive ? "active" : "inactive"),
-        joiningDate: m.joiningDate,
-        approvedAt: m.approvedAt,
-        endDate: m.endDate || null,
-        approvedBy: m.approvedBy,
-        createdAt: m.createdAt,
+    // Add Account Status Toggle Events (Activations/Deactivations)
+    if (user.statusHistory && user.statusHistory.length > 0) {
+      user.statusHistory.forEach((log) => {
+        timeline.push({
+          type: "account_status",
+          eventTitle: log.isActive ? "Account Access Restored" : "Account Restricted",
+          isActive: log.isActive,
+          reason: log.reason,
+          period: log.period,
+          updatedAt: log.updatedAt,
+          createdAt: log.updatedAt, // Using updatedAt as the primary event time
+        });
       });
-    });
+    }
 
     // ------------------------------
     // 4️⃣ Sort timeline by date desc
@@ -979,6 +1088,35 @@ const checkIdentityConflictAPI = async (req, res) => {
   }
 };
 
+const getMyBenefits = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    
+    // Find all collections where this user is the beneficiary
+    const benefits = await Collection.find({ beneficiaryId: userId })
+      .populate({
+        path: "division",
+        select: "name code"
+      })
+      .populate({
+        path: "initiatedBy",
+        select: "name role"
+      })
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      data: benefits
+    });
+  } catch (error) {
+    console.error("❌ Error fetching user benefits:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while fetching benefits history."
+    });
+  }
+};
+
 
 module.exports = {
   leaveMembership,
@@ -1004,4 +1142,5 @@ module.exports = {
   lastMembership,
   changePassword,
   checkIdentityConflictAPI,
+  getMyBenefits,
 };

@@ -108,7 +108,7 @@ const AboutPage = () => {
             {t("leadership")}
           </h2>
           <p className="text-center text-gray-600 mb-16 max-w-2xl mx-auto">
-            Meet the dedicated individuals who founded and lead Railway SFA with
+            Meet the dedicated individuals who founded and lead SFA Workspace with
             passion and commitment.
           </p>
 

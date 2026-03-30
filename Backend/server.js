@@ -21,8 +21,12 @@ const { otpRouter } = require("./Routes/otpRoutes");
 const { mongoSanitize } = require('./Middleware/security');
 const hpp = require('hpp');
 const committeeMemberRoutes = require('./Routes/committeeMemberRoutes');
+const walletRoutes = require('./Routes/walletRoutes');
 const rateLimit = require('express-rate-limit');
 const logger = require('./utils/logger');
+const activityLogger = require('./Middleware/activityLogger');
+const activityLogRoutes = require('./Routes/activityLogRoutes');
+const rawPaymentRoutes = require('./Routes/rawPaymentRoutes');
 
 // ===================================================
 //  GLOBAL REQUEST LOGGER
@@ -119,6 +123,10 @@ const limiter = rateLimit({
 // ROUTES
 // ===================================================
 logger.info("Mounting routes...");
+
+// Apply activity logger globally to track all state-changing ops for Admins
+app.use(activityLogger);
+
 app.use("/api", authRoutes);
 app.use("/api", memberRoutes);
 app.use("/api/hq-admin", lobbyRoutes);
@@ -127,7 +135,10 @@ app.use("/api/division-admin", divisionAdminRouter);
 app.use("/api/public", publicRoutes);
 app.use("/api/master-admin", masterAdminRoute);
 app.use("/api/committee-member", committeeMemberRoutes);
+app.use("/api/wallet", walletRoutes);
 app.use("/api/otp", otpRouter);
+app.use("/api/activity-logs", activityLogRoutes);
+app.use("/api/raw-payments", rawPaymentRoutes);
 
 // ===================================================
 // ERROR HANDLER
@@ -153,3 +164,4 @@ if (process.env.NODE_ENV !== "test") {
 }
 
 module.exports = app;
+// Trigger nodemon restart

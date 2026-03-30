@@ -21,7 +21,16 @@ export function NavMain({ navItems }) {
   const location = useLocation();
   const pathname = location.pathname;
 
-  const [expandedItems, setExpandedItems] = useState({});
+  const [expandedItems, setExpandedItems] = useState(() => {
+    // Determine which items should be initially expanded based on active pathname
+    const initial = {};
+    navItems.forEach(item => {
+      if (item.submenu && item.submenu.some(sub => pathname === sub.href)) {
+        initial[item.title] = true;
+      }
+    });
+    return initial;
+  });
 
   const toggleSubmenu = (title) => {
     setExpandedItems((prev) => ({
@@ -31,7 +40,7 @@ export function NavMain({ navItems }) {
   };
 
   const isActive = (href) => {
-    return pathname === href || pathname.startsWith(`${href}/`);
+    return pathname === href;
   };
 
   return (

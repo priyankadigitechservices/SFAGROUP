@@ -14,6 +14,13 @@ import Register from "./pages/AuthPages/register";
 import About from "./pages/LandingPages/About";
 import Unauthorized from "./pages/Unauthorized";
 
+// Collections routes
+import CurrentCollection from "./pages/MemberPages/Collections/CurrentCollection";
+import CollectionHistory from "./pages/MemberPages/Collections/CollectionHistory";
+import MonthlyHistory from "./pages/MemberPages/Collections/MonthlyHistory";
+import YearlyHistory from "./pages/MemberPages/Collections/YearlyHistory";
+import BeneficiaryList from "./pages/MemberPages/Collections/BeneficiaryList";
+
 // Member dashboard pages
 import Dashboard from "./pages/MemberPages/Dashboard";
 import HistoryPage from "./pages/MemberPages/HistoryPage";
@@ -21,6 +28,7 @@ import PaymentPage from "./pages/paymentPage";
 import SettingPage from "./pages/SettingPage";
 import MyApplication from "./pages/MemberPages/MyApplication";
 import FormDetails from "./pages/MemberPages/FormDetails";
+import BenefitsReceived from "./pages/MemberPages/BenefitsReceived";
 
 // Admin dashboard pages
 import LobbyDashboard from "./pages/AdminPages/LobbyAdmin/LobbyDashboard";
@@ -52,6 +60,7 @@ import MainFormLayout from "./pages/JoinSfaApplicationForm/MainFormLayout";
 import SFAProtectedRoute from "./pages/SFAProtectedRoutes";
 import LobbiesPage from "./pages/AdminPages/DivisionAdmin/Lobbies/page";
 import LobbyMembersPage from "./pages/AdminPages/DivisionAdmin/Members/page";
+import DivisionReportsPage from "./pages/AdminPages/DivisionAdmin/Reports/page";
 import LobbyAdminStaffPage from "./pages/AdminPages/DivisionAdmin/ManageLobbyAdmin/page";
 import DivisionAnnouncementsPage from "./pages/AdminPages/DivisionAdmin/Announcement/AnnouncementLayout";
 import CollectionAdminDashboard from "./pages/AdminPages/CollectionAdmin/CollectionAdminDashboard";
@@ -68,6 +77,7 @@ import ResetPasswordForm from "./pages/AuthPages/ResetPasswordForm";
 import ManageCollection from "./pages/AdminPages/DivisionAdmin/ManageCollection/ManageCollection";
 import ManageDesignations from "./pages/AdminPages/MasterAdmin/MasterDesignations";
 import ManageZonesDivisionsHQs from "./pages/AdminPages/MasterAdmin/ManageZonesDivisions&Hqs";
+import MemberRegistry from "./pages/AdminPages/MasterAdmin/MemberRegistry";
 import LandingPage from "./pages/LandingPages/LandingPage";
 import TermsOfService from "./pages/TermsOfService";
 import PrivacyPolicy from "./pages/LandingPages/PrivacyPolicy";
@@ -87,10 +97,24 @@ import CentralCommitteeFinancialRequests from "./pages/CentralCommitteeMembers/F
 import CentralCommitteeRequestReview from "./pages/CentralCommitteeMembers/FinancialRequests/RequestReview";
 import CommitteeMembersLayout from "./layouts/CommitteeMembersLayout";
 import CentralCommitteeMembersLayout from "./layouts/CentralCommmitteeMembersLayout";
+import MemberWalletPage from "./pages/MemberPages/WalletPage";
+import MyCoordinatorsPage from "./pages/MemberPages/CoordinatorsPage";
+import AdminWalletDashboard from "./pages/AdminPages/LobbyAdmin/WalletManagement/AdminWalletDashboard";
+import CoordinatorWalletPage from "./pages/AdminPages/CollectionAdmin/CoordinatorWalletPage";
+import AssignedMembers from "./pages/AdminPages/CollectionAdmin/AssignedMembers";
+import CollectionsPage from "./pages/AdminPages/CollectionAdmin/CollectionsPage";
+import PaymentRecordsPage from "./pages/AdminPages/CollectionAdmin/PaymentRecordsPage";
+import CollectionCyclePage from "./pages/AdminPages/DivisionAdmin/CollectionCycle/CollectionCyclePage";
+import SisterDivisionsPage from "./pages/AdminPages/DivisionAdmin/SisterDivisions/SisterDivisionsPage";
+import DivisionCollectionsPage from "./pages/AdminPages/DivisionAdmin/Collections/CollectionsPage";
+import ActivityLog from "./pages/AdminPages/Common/ActivityLog";
+import ImpersonationBanner from "./components/ImpersonationBanner";
+import ImpersonationSession from "./pages/AdminPages/MasterAdmin/ImpersonationSession";
 
 export default function App() {
   return (
     <>
+      <ImpersonationBanner />
       <BetaNoticeModal />
       <Routes>
         {/* Public */}
@@ -111,7 +135,7 @@ export default function App() {
         </Route>
 
         {/* Member Dashboard */}
-        <Route element={<RequireRole allowedRoles={["Member"]} />}>
+        <Route element={<RequireRole allowedRoles={["Member", "HQ Admin", "Division Admin", "Collection Admin", "Master Admin"]} />}>
           <Route path="/member" element={<DashboardLayout />}>
             <Route path="success" element={<Success />} />
             <Route path="dashboard" element={<Dashboard />} />
@@ -121,6 +145,13 @@ export default function App() {
             <Route path="form-details/:id" element={<FormDetails />} />
 
             <Route element={<SFAProtectedRoute />}>
+              {/* Collection Tabs */}
+              <Route path="current-collection" element={<CurrentCollection />} />
+              <Route path="collection-history" element={<CollectionHistory />} />
+              <Route path="collection-history/monthly" element={<MonthlyHistory />} />
+              <Route path="collection-history/yearly" element={<YearlyHistory />} />
+              <Route path="beneficiary-list" element={<BeneficiaryList />} />
+              
               <Route
                 path="transfer-request"
                 element={<TransferRequestPage />}
@@ -132,6 +163,7 @@ export default function App() {
               <Route path="all-announcements" element={<AllAnnouncements />} />
               <Route path="history" element={<HistoryPage />} />
               <Route path="payments" element={<PaymentPage />} />
+              <Route path="my-benefits" element={<BenefitsReceived />} />
               <Route path="stripe" element={<StripePayment />} />
               <Route path="settings" element={<SettingPage />} />
               <Route path="myprofile" element={<ProfileContent />} />
@@ -147,6 +179,8 @@ export default function App() {
                 path="financial-aid-request/:id"
                 element={<FinancialAidRequestDetails />}
               />
+              <Route path="wallet" element={<MemberWalletPage />} />
+              <Route path="my-coordinators" element={<MyCoordinatorsPage />} />
             </Route>
             <Route path="cancel" element={<Cancel />} />
           </Route>
@@ -156,6 +190,7 @@ export default function App() {
         <Route element={<RequireRole allowedRoles={["HQ Admin"]} />}>
           <Route path="/lobby-admin" element={<LobbyAdminLayout />}>
             <Route path="dashboard" element={<LobbyDashboard />} />
+            <Route path="activity" element={<ActivityLog />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="myprofile" element={<ProfileContent />} />
 
@@ -200,6 +235,10 @@ export default function App() {
               path="financial-requests-forms"
               element={<HQAdminFinancialRequests />}
             />
+            <Route
+              path="wallet-management"
+              element={<AdminWalletDashboard />}
+            />
           </Route>
         </Route>
 
@@ -207,7 +246,7 @@ export default function App() {
         <Route
           element={
             <RequireRole
-              allowedRoles={["Member", "HQ Admin", "Division Admin"]}
+              allowedRoles={["Member", "HQ Admin", "Division Admin", "Collection Admin"]}
             />
           }
         >
@@ -222,9 +261,14 @@ export default function App() {
         <Route element={<RequireRole allowedRoles={["Division Admin"]} />}>
           <Route path="/division-admin" element={<DivisionAdminLayout />}>
             <Route path="dashboard" element={<DivisionDashboard />} />
+            <Route path="activity" element={<ActivityLog />} />
             <Route path="lobbies" element={<LobbiesPage />} />
             <Route path="myprofile" element={<ProfileContent />} />
+            <Route path="reports" element={<DivisionReportsPage />} />
             <Route path="manage-collections" element={<ManageCollection />} />
+            <Route path="collections" element={<DivisionCollectionsPage />} />
+            <Route path="collection-cycle" element={<CollectionCyclePage />} />
+            <Route path="sister-divisions" element={<SisterDivisionsPage />} />
             <Route
               path="applications"
               element={<DivisionalApplicationsPage />}
@@ -247,7 +291,7 @@ export default function App() {
             />
 
             <Route
-              path="lobby/:lobbyName/members"
+              path="lobby/:hqId/members"
               element={<LobbyMembersPage />}
             />
             <Route
@@ -280,6 +324,12 @@ export default function App() {
             element={<CollectionDashboardLayout />}
           >
             <Route path="dashboard" element={<CollectionAdminDashboard />} />
+            <Route path="activity" element={<ActivityLog />} />
+            <Route path="coordinator-wallet" element={<CoordinatorWalletPage />} />
+            <Route path="assigned-members" element={<AssignedMembers />} />
+            <Route path="collections" element={<CollectionsPage />} />
+            <Route path="payments" element={<PaymentRecordsPage />} />
+            <Route path="all-announcements" element={<AllAnnouncements />} />
           </Route>
         </Route>
 
@@ -287,6 +337,7 @@ export default function App() {
         <Route element={<RequireRole allowedRoles={["Master Admin"]} />}>
           <Route path="/master-admin" element={<MasterAdminLayout />}>
             <Route path="dashboard" element={<MasterDashboard />} />
+            <Route path="activity" element={<ActivityLog />} />
             <Route
               path="manage-zones-divisions-hqs"
               element={<ManageZonesDivisionsHQs />}
@@ -294,6 +345,14 @@ export default function App() {
             <Route
               path="manage-designations"
               element={<ManageDesignations />}
+            />
+            <Route
+              path="impersonation-matrix"
+              element={<ImpersonationSession />}
+            />
+            <Route
+              path="member-registry"
+              element={<MemberRegistry />}
             />
           </Route>
         </Route>

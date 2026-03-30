@@ -41,11 +41,13 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "react-toastify";
 import axiosInstance from "@/services/api/api";
-import { Edit, Trash2, ToggleLeft, ToggleRight, Filter, X } from "lucide-react";
+import { Edit, Trash2, ToggleLeft, ToggleRight, Filter, X, Plus } from "lucide-react";
+import AddHQ from "./AddHQ";
 
 export default function ManageExistingHQs() {
   const queryClient = useQueryClient();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [editingHQ, setEditingHQ] = useState(null);
   const [deletingHQ, setDeletingHQ] = useState(null);
@@ -262,11 +264,17 @@ export default function ManageExistingHQs() {
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle>Manage Existing HQs/Lobbies</CardTitle>
-          <CardDescription>
-            View, edit, toggle status, and manage all HQs
-          </CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <div>
+            <CardTitle>Manage Existing HQs/Lobbies</CardTitle>
+            <CardDescription>
+              View, edit, toggle status, and manage all HQs
+            </CardDescription>
+          </div>
+          <Button onClick={() => setAddDialogOpen(true)} className="flex items-center gap-2">
+            <Plus className="h-4 w-4" />
+            Add HQ
+          </Button>
         </CardHeader>
         <CardContent>
           {/* Filters */}
@@ -608,6 +616,21 @@ export default function ManageExistingHQs() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Add HQ Dialog */}
+      <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Add New HQ/Lobby</DialogTitle>
+          </DialogHeader>
+          <AddHQ />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddDialogOpen(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

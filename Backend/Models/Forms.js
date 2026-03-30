@@ -57,6 +57,7 @@ const sfaSchema = mongoose.Schema(
         reviewedAt: { type: Date, default: null },
         note: { type: String, default: "" },
         isDecisionFinal: { type: Boolean, default: false },
+        isMasterAdminAction: { type: Boolean, default: false },
       },
 
       divisionAdmin: {
@@ -73,6 +74,7 @@ const sfaSchema = mongoose.Schema(
         reviewedAt: { type: Date, default: null },
         note: { type: String, default: "" },
         isDecisionFinal: { type: Boolean, default: false },
+        isMasterAdminAction: { type: Boolean, default: false },
       },
 
       zoneAdmin: {
@@ -89,6 +91,7 @@ const sfaSchema = mongoose.Schema(
         reviewedAt: { type: Date, default: null },
         note: { type: String, default: "" },
         isDecisionFinal: { type: Boolean, default: false },
+        isMasterAdminAction: { type: Boolean, default: false },
       },
     },
 

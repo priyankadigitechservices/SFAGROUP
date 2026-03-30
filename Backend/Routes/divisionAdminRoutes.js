@@ -19,18 +19,25 @@ const {
   getDivisionAdminApplications,
   updateDivisionApprovalStatus,
   getDivisionMembers,
-  initiateCollection,
-  initiateBulkCollection,
   getCollections,
   editAmount,
   scrapCollection,
+  deleteCollection,
   updateProfilePhoto,
   terminateMembership,
   checkLegacyHistory,
   generateSfaId,
   bypassLegacyHistoryBulk,
-  changePassword
+  changePassword,
+  getCollectionContributions
 } = require("../Controller/divisionAdminController");
+
+const {
+  getDivisionAdminApprovedRequests,
+  initiateCollection,
+  initiateBulkCollection,
+  verifyFinancialRequestByDivisionAdmin
+} = require("../Controller/financialRequestController");
 
 const {
   getDivisionUsers,
@@ -38,6 +45,19 @@ const {
   assignCommitteeMember,
   removeCommitteeMember
 } = require("../Controller/committeeManagementController");
+
+const {
+  setCollectionCycle,
+  getCollectionCycles
+} = require("../Controller/collectionCycleController");
+
+const {
+  sendSisterRequest,
+  getReceivedSisterRequests,
+  respondToSisterRequest,
+  getSisterDivisions,
+  getAllDivisionsForSisterhood,
+} = require("../Controller/divisionRelationshipController");
 
 const { upload } = require("../Middleware/upload");
 
@@ -145,11 +165,15 @@ divisionAdminRouter.put("/update-profile-photo", verifyAccessToken, verifyDivisi
 
 
 divisionAdminRouter.get("/collection/division-members", verifyAccessToken, verifyDivisionAdmin, getDivisionMembers);
-divisionAdminRouter.post("/collection/initiate", verifyAccessToken, verifyDivisionAdmin, initiateCollection);
-divisionAdminRouter.post("/collection/initiate-bulk", verifyAccessToken, verifyDivisionAdmin, initiateBulkCollection);
+divisionAdminRouter.get("/financial-requests/approved", verifyAccessToken, verifyDivisionAdmin, getDivisionAdminApprovedRequests);
+divisionAdminRouter.post("/initiate-collection", verifyAccessToken, verifyDivisionAdmin, initiateCollection);
+divisionAdminRouter.post("/initiate-bulk-collection", verifyAccessToken, verifyDivisionAdmin, initiateBulkCollection);
+divisionAdminRouter.post("/financial-request/:requestId/verify", verifyAccessToken, verifyDivisionAdmin, verifyFinancialRequestByDivisionAdmin);
 divisionAdminRouter.get("/collection/all", verifyAccessToken, verifyDivisionAdmin, getCollections);
+divisionAdminRouter.get("/collection/:collectionId/contributions", verifyAccessToken, verifyDivisionAdmin, getCollectionContributions);
 divisionAdminRouter.post("/collection/edit-amount", verifyAccessToken, verifyDivisionAdmin, editAmount);
 divisionAdminRouter.post("/collection/scrap", verifyAccessToken, verifyDivisionAdmin, scrapCollection);
+divisionAdminRouter.delete("/collection/:collectionId", verifyAccessToken, verifyDivisionAdmin, deleteCollection);
 divisionAdminRouter.post("/terminate-membership", verifyAccessToken, verifyDivisionAdmin, terminateMembership);
 divisionAdminRouter.post("/form-details/:formId/generate-sfa-id", verifyAccessToken, verifyDivisionAdmin, generateSfaId);
 divisionAdminRouter.get("/form-details/:formId/legacy-check", verifyAccessToken, verifyDivisionAdmin, checkLegacyHistory);
@@ -161,5 +185,12 @@ divisionAdminRouter.get("/division-users", verifyAccessToken, verifyDivisionAdmi
 divisionAdminRouter.get("/committee-members", verifyAccessToken, verifyDivisionAdmin, getCommitteeMembers);
 divisionAdminRouter.post("/assign-committee-member/:userId", verifyAccessToken, verifyDivisionAdmin, assignCommitteeMember);
 divisionAdminRouter.delete("/remove-committee-member/:userId", verifyAccessToken, verifyDivisionAdmin, removeCommitteeMember);
+
+// Sister Division Management
+divisionAdminRouter.post("/sister-request/:toDivisionId", verifyAccessToken, verifyDivisionAdmin, sendSisterRequest);
+divisionAdminRouter.get("/sister-requests/received", verifyAccessToken, verifyDivisionAdmin, getReceivedSisterRequests);
+divisionAdminRouter.put("/sister-request/:requestId/respond", verifyAccessToken, verifyDivisionAdmin, respondToSisterRequest);
+divisionAdminRouter.get("/division/sisters", verifyAccessToken, verifyDivisionAdmin, getSisterDivisions);
+divisionAdminRouter.get("/divisions/all", verifyAccessToken, verifyDivisionAdmin, getAllDivisionsForSisterhood);
 
 module.exports = divisionAdminRouter;

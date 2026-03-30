@@ -41,11 +41,13 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "react-toastify";
 import axiosInstance from "@/services/api/api";
-import { Edit, Trash2, ToggleLeft, ToggleRight, Filter, X, Layers } from "lucide-react";
+import { Edit, Trash2, ToggleLeft, ToggleRight, Filter, X, Layers, Plus } from "lucide-react";
+import SubDepartmentManagement from "./SubDepartmentManagement";
 
 export default function ManageExistingSubDepartments() {
   const queryClient = useQueryClient();
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [editingSubDept, setEditingSubDept] = useState(null);
   const [deletingSubDept, setDeletingSubDept] = useState(null);
@@ -222,14 +224,20 @@ export default function ManageExistingSubDepartments() {
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Layers className="h-5 w-5" />
-            Manage Existing SubDepartments
-          </CardTitle>
-          <CardDescription>
-            View, edit, toggle status, and manage all subdepartments
-          </CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Layers className="h-5 w-5" />
+              Manage Existing SubDepartments
+            </CardTitle>
+            <CardDescription>
+              View, edit, toggle status, and manage all subdepartments
+            </CardDescription>
+          </div>
+          <Button onClick={() => setAddDialogOpen(true)} className="flex items-center gap-2">
+            <Plus className="h-4 w-4" />
+            Add SubDepartment
+          </Button>
         </CardHeader>
         <CardContent>
           {/* Filters */}
@@ -528,6 +536,21 @@ export default function ManageExistingSubDepartments() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Add SubDepartment Dialog */}
+      <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Add New SubDepartment</DialogTitle>
+          </DialogHeader>
+          <SubDepartmentManagement formOnly={true} />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddDialogOpen(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

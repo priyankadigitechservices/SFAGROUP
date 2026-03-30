@@ -7,62 +7,27 @@ import { Clock, FileText, Filter, Download } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
+import { useQuery } from "@tanstack/react-query";
+import axiosInstance from "@/services/api/api";
+import Skeleton from "react-loading-skeleton";
+import "react-loading-skeleton/dist/skeleton.css";
+
 export default function PendingApplicationsPage() {
-  // Sample data - in a real app, this would come from your API or database
-  const pendingApplications = [
-    {
-      id: "APP-2023-002",
-      applicant: "Priya Singh",
-      type: "Educational Grant",
-      amount: "₹25,000",
-      status: "Pending",
-      date: "2023-05-15",
-      statusColor: "text-amber-600",
-      statusBg: "bg-amber-50",
-      statusIcon: Clock,
-      documents: 3,
-      priority: "Medium",
-    },
-    {
-      id: "APP-2023-005",
-      applicant: "Vikram Malhotra",
-      type: "Medical Assistance",
-      amount: "₹35,000",
-      status: "Pending",
-      date: "2023-05-16",
-      statusColor: "text-amber-600",
-      statusBg: "bg-amber-50",
-      statusIcon: Clock,
-      documents: 4,
-      priority: "High",
-    },
-    {
-      id: "APP-2023-008",
-      applicant: "Anita Desai",
-      type: "Emergency Fund",
-      amount: "₹20,000",
-      status: "Pending",
-      date: "2023-05-17",
-      statusColor: "text-amber-600",
-      statusBg: "bg-amber-50",
-      statusIcon: Clock,
-      documents: 2,
-      priority: "High",
-    },
-    {
-      id: "APP-2023-010",
-      applicant: "Rahul Verma",
-      type: "Housing Loan",
-      amount: "₹450,000",
-      status: "Pending",
-      date: "2023-05-18",
-      statusColor: "text-amber-600",
-      statusBg: "bg-amber-50",
-      statusIcon: Clock,
-      documents: 5,
-      priority: "Medium",
-    },
-  ]
+  const { 
+    data: applicationsData, 
+    isLoading, 
+    error 
+  } = useQuery({
+    queryKey: ["lobbyApplications", "pending"],
+    queryFn: async () => {
+      const res = await axiosInstance.get("/lobby-admin/applications", {
+        params: { status: "pending" }
+      });
+      return res.data;
+    }
+  });
+
+  const pendingApplications = applicationsData?.applications || [];
 
   return (
     
@@ -157,24 +122,32 @@ export default function PendingApplicationsPage() {
                       </thead>
                       <tbody>
                         {pendingApplications.map((application) => (
-                          <tr key={application.id} className="border-b last:border-0">
-                            <td className="p-2 pl-0">{application.id}</td>
-                            <td className="p-2 font-medium">{application.applicant}</td>
-                            <td className="p-2">{application.type}</td>
-                            <td className="p-2">{application.amount}</td>
-                            <td className="p-2">{application.date}</td>
-                            <td className="p-2">{application.documents} files</td>
+                          <tr key={application._id} className="border-b last:border-0 border-indigo-50/50">
+                            <td className="p-2 pl-0 font-mono text-xs text-blue-600">{application.formId}</td>
+                            <td className="p-2 font-black text-gray-700">{application.user?.name}</td>
+                            <td className="p-2">
+                               <Badge variant="outline" className="text-[10px] font-bold uppercase truncate max-w-[120px]">
+                                  {application.formName}
+                               </Badge>
+                            </td>
+                            <td className="p-2 font-black text-xs text-indigo-600">₹{application.amount || "-"}</td>
+                            <td className="p-2 text-xs font-semibold text-gray-400">
+                               {new Date(application.createdAt).toLocaleDateString()}
+                            </td>
+                            <td className="p-2 text-xs font-black text-amber-600">
+                               {application.documents?.length || 0} files
+                            </td>
                             <td className="p-2">
                               <Badge
                                 variant="outline"
-                                className={`${application.priority === "High" ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-600"} border-0`}
+                                className={`text-[9px] font-black uppercase ${application.priority === "High" ? "bg-red-50 text-red-600 border-red-200" : "bg-blue-50 text-blue-600 border-blue-200"} border-0`}
                               >
-                                {application.priority}
+                                {application.priority || "NORMAL"}
                               </Badge>
                             </td>
                             <td className="p-2 pr-0 text-right">
-                              <Button variant="outline" size="sm" asChild>
-                                <Link href={`/lobby-admin/applications/${application.id}`}>Review</Link>
+                              <Button variant="outline" size="sm" asChild className="rounded-xl h-8 text-[11px] font-black uppercase shadow-sm">
+                                <Link to={`/lobby-admin/applications/${application._id}`}>Review</Link>
                               </Button>
                             </td>
                           </tr>

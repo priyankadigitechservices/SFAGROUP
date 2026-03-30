@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,18 +21,34 @@ import {
 } from "@/components/ui/pagination";
 import EditAmountModal from "./EditAmountModal";
 import ScrapCollectionModal from "./ScrapCollectionModal";
-import { Wallet, Edit, Trash2, Clock, TrendingUp, CheckCircle, XCircle, Calendar } from "lucide-react";
+import { deleteCollection } from "@/services/api/collection.api.jsx";
+import { Wallet, Edit, Trash2, Clock, TrendingUp, CheckCircle, XCircle, Calendar, AlertTriangle } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import { format } from "date-fns";
+import { toast } from "react-toastify";
 
 const ITEMS_PER_PAGE = 6;
 
 export default function ActiveCollections({ data, isLoading }) {
+  const queryClient = useQueryClient();
   const [edit, setEdit] = useState(null);
   const [scrap, setScrap] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null); // collection to delete
   const [statusFilter, setStatusFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => deleteCollection(id),
+    onSuccess: () => {
+      toast.success("Collection deleted successfully");
+      queryClient.invalidateQueries({ queryKey: ["collections"] });
+      setDeleteTarget(null);
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.message || "Failed to delete collection");
+    },
+  });
 
   // Filter collections by status (exclude scrapped - they have their own tab)
   const filteredCollections = data?.filter((c) => {
@@ -52,6 +69,23 @@ export default function ActiveCollections({ data, isLoading }) {
   const handleFilterChange = (value) => {
     setStatusFilter(value);
     setCurrentPage(1);
+  };
+
+  // Get case type badge colors
+  const getCaseConfig = (type) => {
+    switch (type?.toLowerCase()) {
+      case "death":
+        return "bg-rose-100 text-rose-700 dark:bg-rose-900 dark:text-rose-300 border-rose-200";
+      case "sick":
+        return "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300 border-amber-200";
+      case "removal":
+      case "dismissed":
+        return "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300 border-red-200";
+      case "spad":
+        return "bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300 border-indigo-200";
+      default:
+        return "bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300 border-blue-100";
+    }
   };
 
   // Get status badge variant and icon
@@ -120,10 +154,10 @@ export default function ActiveCollections({ data, isLoading }) {
       <Card className="p-12 text-center bg-white dark:bg-gray-800 shadow-lg">
         <Wallet className="w-16 h-16 text-gray-400 mx-auto mb-4" />
         <h3 className="text-xl font-semibold text-gray-700 dark:text-gray-300 mb-2">
-          No Collections Yet
+          No active beneficiary cases
         </h3>
         <p className="text-gray-500 dark:text-gray-400">
-          Start by initiating a collection for a beneficiary
+          Start by initiating a beneficiary case
         </p>
       </Card>
     );
@@ -137,7 +171,7 @@ export default function ActiveCollections({ data, isLoading }) {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
               <Wallet className="w-6 h-6 text-blue-600" />
-              Collections
+              Beneficiary Cases
             </h2>
 
             {/* Status Filter */}
@@ -158,7 +192,7 @@ export default function ActiveCollections({ data, isLoading }) {
 
           <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
             <span className="bg-gray-100 dark:bg-gray-700 px-3 py-1 rounded-full">
-              {filteredCollections.length} {filteredCollections.length === 1 ? "collection" : "collections"}
+              {filteredCollections.length} {filteredCollections.length === 1 ? "beneficiary case" : "beneficiary cases"}
             </span>
           </div>
         </div>
@@ -168,7 +202,7 @@ export default function ActiveCollections({ data, isLoading }) {
           <div className="text-center py-12">
             <Wallet className="w-12 h-12 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">
-              No Collections Found
+              No Beneficiary Cases Found
             </h3>
             <p className="text-gray-500 dark:text-gray-400">
               No collections match the selected filter
@@ -205,17 +239,24 @@ export default function ActiveCollections({ data, isLoading }) {
                           </p>
                         </div>
                       </div>
-                      <Badge className={`${statusConfig.className} flex items-center gap-1 capitalize`}>
-                        {statusConfig.icon}
-                        {c.status}
-                      </Badge>
+                      <div className="flex flex-col items-end gap-1">
+                        <Badge className={`${statusConfig.className} flex items-center gap-1 capitalize`}>
+                          {statusConfig.icon}
+                          {c.status}
+                        </Badge>
+                        {c.caseType && (
+                          <Badge variant="outline" className={`${getCaseConfig(c.caseType)} uppercase text-[9px] font-extrabold tracking-tighter`}>
+                            {c.caseType}
+                          </Badge>
+                        )}
+                      </div>
                     </div>
 
                     {/* Amount */}
                     <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-700 dark:to-gray-600 rounded-lg p-4 mb-4">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-xs text-gray-600 dark:text-gray-300 mb-1">Collection Amount</p>
+                          <p className="text-xs text-gray-600 dark:text-gray-300 mb-1">Aid Amount</p>
                           <p className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-1">
                             ₹{c.amount?.toLocaleString()}
                             {c.versionHistory && c.versionHistory.length > 0 && (
@@ -252,10 +293,34 @@ export default function ActiveCollections({ data, isLoading }) {
                       </div>
                     )}
 
+                    {/* Internal Remarks */}
+                    {c.internalRemark && (
+                      <div className="mb-4 p-3 bg-blue-50/50 dark:bg-blue-900/10 border-l-4 border-blue-500 rounded-r-lg">
+                        <p className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-1 flex items-center gap-1">
+                          <Edit className="w-3 h-3" /> Internal Remark
+                        </p>
+                        <p className="text-xs text-gray-700 dark:text-gray-300 italic">
+                          "{c.internalRemark}"
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Case Reason */}
+                    {c.reason && (
+                      <div className="mb-4">
+                        <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">
+                          Case Description
+                        </p>
+                        <p className="text-xs text-gray-600 dark:text-gray-400 line-clamp-2">
+                          {c.reason}
+                        </p>
+                      </div>
+                    )}
+
                     {/* Reason (if scrapped) */}
                     {c.status === "scrapped" && c.reason && (
                       <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3 mb-3">
-                        <p className="text-xs font-semibold text-red-700 dark:text-red-400 mb-1">Reason:</p>
+                        <p className="text-xs font-semibold text-red-700 dark:text-red-400 mb-1">Scrap Reason:</p>
                         <p className="text-xs text-red-600 dark:text-red-300">{c.reason}</p>
                       </div>
                     )}
@@ -281,14 +346,33 @@ export default function ActiveCollections({ data, isLoading }) {
                           <Trash2 className="w-4 h-4 mr-1" />
                           Scrap
                         </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDeleteTarget(c)}
+                          className="px-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all"
+                          title="Permanently delete"
+                        >
+                          <AlertTriangle className="w-4 h-4" />
+                        </Button>
                       </div>
                     )}
 
-                    {c.status !== "active" && (
-                      <div className="text-center py-2 text-sm text-gray-500 dark:text-gray-400 italic">
-                        No actions available
+                    {/* Completed: delete only */}
+                    {c.status === "completed" && (
+                      <div className="flex justify-end">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDeleteTarget(c)}
+                          className="px-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all"
+                          title="Permanently delete"
+                        >
+                          <AlertTriangle className="w-4 h-4" />
+                        </Button>
                       </div>
                     )}
+
                   </Card>
                 );
               })}
@@ -348,6 +432,43 @@ export default function ActiveCollections({ data, isLoading }) {
 
       <EditAmountModal selected={edit} setSelected={setEdit} />
       <ScrapCollectionModal selected={scrap} setSelected={setScrap} />
+
+      {/* Delete Confirmation Dialog */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-red-100 dark:border-red-900/50 animate-in fade-in zoom-in-95 duration-200">
+            <div className="p-6 text-center">
+              <div className="w-14 h-14 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                <AlertTriangle className="w-7 h-7 text-red-600 dark:text-red-400" />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">Delete Beneficiary Case?</h3>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">
+                This will <span className="font-semibold text-red-600">permanently delete</span> the collection for
+              </p>
+              <p className="font-bold text-gray-800 dark:text-gray-200 mb-4">{deleteTarget.beneficiaryId?.name}</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mb-6">This action cannot be undone.</p>
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setDeleteTarget(null)}
+                  disabled={deleteMutation.isPending}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  className="flex-1"
+                  onClick={() => deleteMutation.mutate(deleteTarget._id)}
+                  disabled={deleteMutation.isPending}
+                >
+                  {deleteMutation.isPending ? "Deleting..." : "Yes, Delete"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <style>{`
         @keyframes fadeIn {

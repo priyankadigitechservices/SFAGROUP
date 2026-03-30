@@ -20,11 +20,11 @@ import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 
 const breadcrumbMap = {
-  "/dashboard": ["Railway SFA", "Dashboard"],
-  "/dashboard/my-applications": ["Railway SFA", "My Applications"],
-  "/dashboard/settings": ["Railway SFA", "Account", "Settings"],
-  "/dashboard/payments": ["Railway SFA", "Payments"],
-  "/dashboard/history": ["Railway SFA", "History"],
+  "/dashboard": ["SFA Workspace", "Dashboard"],
+  "/dashboard/my-applications": ["SFA Workspace", "My Applications"],
+  "/dashboard/settings": ["SFA Workspace", "Account", "Settings"],
+  "/dashboard/payments": ["SFA Workspace", "Payments"],
+  "/dashboard/history": ["SFA Workspace", "History"],
 };
 
 export default function CollectionDashboardLayout() {
@@ -45,7 +45,7 @@ export default function CollectionDashboardLayout() {
     }
   }, [user, dispatch]);
 
-  const breadcrumbs = breadcrumbMap[location.pathname] || ["Railway SFA"];
+  const breadcrumbs = breadcrumbMap[location.pathname] || ["SFA Workspace"];
 
   // Skeleton layout
   if (isLoading)
@@ -88,7 +88,7 @@ export default function CollectionDashboardLayout() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="w-full">
+      <SidebarInset className="w-full transition-all duration-300 mt-[var(--impersonation-banner-height,0px)]">
         <Header userName={user?.name} />
 
         <div className="flex items-center gap-2 p-4">

@@ -19,49 +19,28 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { useQuery } from "@tanstack/react-query";
+import axiosInstance from "@/services/api/api";
+import Skeleton from "react-loading-skeleton";
+import "react-loading-skeleton/dist/skeleton.css";
+
 export default function ApprovedApplicationsPage() {
-  // Sample data - in a real app, this would come from your API or database
-  const approvedApplications = [
-    {
-      id: "APP-2023-001",
-      applicant: "Rajesh Kumar",
-      type: "Medical Assistance",
-      amount: "₹45,000",
-      status: "Approved",
-      date: "2023-05-10",
-      approvedDate: "2023-05-12",
-      approvedBy: "Anil Kapoor",
-      statusColor: "text-green-600",
-      statusBg: "bg-green-50",
-      statusIcon: CheckCircle,
-    },
-    {
-      id: "APP-2023-003",
-      applicant: "Amit Sharma",
-      type: "Housing Loan",
-      amount: "₹500,000",
-      status: "Approved",
-      date: "2023-05-12",
-      approvedDate: "2023-05-14",
-      approvedBy: "Anil Kapoor",
-      statusColor: "text-green-600",
-      statusBg: "bg-green-50",
-      statusIcon: CheckCircle,
-    },
-    {
-      id: "APP-2023-006",
-      applicant: "Neha Gupta",
-      type: "Educational Grant",
-      amount: "₹30,000",
-      status: "Approved",
-      date: "2023-05-08",
-      approvedDate: "2023-05-10",
-      approvedBy: "Anil Kapoor",
-      statusColor: "text-green-600",
-      statusBg: "bg-green-50",
-      statusIcon: CheckCircle,
-    },
-  ];
+  const { 
+    data: applicationsData, 
+    isLoading, 
+    error 
+  } = useQuery({
+    queryKey: ["lobbyApplications", "approved"],
+    queryFn: async () => {
+      const res = await axiosInstance.get("/lobby-admin/applications", {
+        params: { status: "approved" }
+      });
+      return res.data;
+    }
+  });
+
+  const approvedApplications = applicationsData?.applications || [];
+  const totalCount = applicationsData?.totalCount || 0;
 
   return (
     <main className="flex-1 p-4 md:p-6">
@@ -169,22 +148,30 @@ export default function ApprovedApplicationsPage() {
                   <tbody>
                     {approvedApplications.map((application) => (
                       <tr
-                        key={application.id}
+                        key={application._id}
                         className="border-b last:border-0"
                       >
-                        <td className="p-2 pl-0">{application.id}</td>
+                        <td className="p-2 pl-0 font-mono text-xs text-blue-600">{application.formId}</td>
                         <td className="p-2 font-medium">
-                          {application.applicant}
+                          {application.user?.name}
                         </td>
-                        <td className="p-2">{application.type}</td>
-                        <td className="p-2">{application.amount}</td>
-                        <td className="p-2">{application.date}</td>
-                        <td className="p-2">{application.approvedDate}</td>
-                        <td className="p-2">{application.approvedBy}</td>
+                        <td className="p-2">
+                           <Badge variant="outline" className="text-[10px] font-bold uppercase truncate max-w-[120px]">
+                              {application.formName}
+                           </Badge>
+                        </td>
+                        <td className="p-2 font-black text-xs">₹{application.amount || "-"}</td>
+                        <td className="p-2 text-xs font-medium text-gray-500">
+                           {new Date(application.createdAt).toLocaleDateString()}
+                        </td>
+                        <td className="p-2 text-xs font-medium text-green-600">
+                           {application.adminReviewedAt ? new Date(application.adminReviewedAt).toLocaleDateString() : "-"}
+                        </td>
+                        <td className="p-2 italic text-xs text-gray-400">System Verified</td>
                         <td className="p-2 pr-0 text-right">
-                          <Button variant="outline" size="sm" asChild>
+                          <Button variant="outline" size="sm" asChild className="rounded-xl h-8 text-[11px] font-black uppercase">
                             <Link
-                              href={`/lobby-admin/applications/${application.id}`}
+                              to={`/lobby-admin/applications/${application._id}`}
                             >
                               View Details
                             </Link>

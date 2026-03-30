@@ -10,81 +10,293 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import axiosInstance from "@/services/api/api";
-import { useEffect, useState } from "react";
+import { getMyBenefits } from "@/services/api/api";
+import { Loader2, ArrowUpRight, ArrowDownLeft, Wallet, History, CreditCard, Receipt, Gift, MapPin } from "lucide-react";
 
 export default function PaymentPage() {
-  const [payments, setPayments] = useState([]);
+  const [payments, setPayments] = useState(null); 
+  const [benefits, setBenefits] = useState(null);
+  const [view, setView] = useState("collection");
+  const [subFilter, setSubFilter] = useState("all");
 
   useEffect(() => {
-    const fetchPaymentData = async () => {
+    const fetchData = async () => {
       try {
-        const response = await axiosInstance.get("/payment");
-        setPayments(response.data.payments);
+        const [payRes, benRes] = await Promise.all([
+          axiosInstance.get("/payment"),
+          getMyBenefits()
+        ]);
+        setPayments(payRes.data.payments || []);
+        setBenefits(benRes.data || []);
       } catch (error) {
-        console.error("Error fetching payment data:", error);
+        console.error("Error fetching data:", error);
+        setPayments([]);
+        setBenefits([]);
       }
     };
-
-    fetchPaymentData();
+    fetchData();
   }, []);
 
+  if (payments === null || benefits === null) {
+      return (
+          <div className="h-[60vh] w-full flex flex-col items-center justify-center gap-4">
+              <Loader2 className="w-12 h-12 text-indigo-600 animate-spin" />
+              <p className="text-gray-500 font-bold animate-pulse uppercase tracking-[0.2em] text-xs">Synchronizing Ledger...</p>
+          </div>
+      );
+  }
+
+  const filteredItems = view === "benefits" ? benefits : payments.filter(p => {
+    const isCollection = p.collectionType && p.collectionType !== "Deposit";
+    if (view === "collection" && !isCollection) return false;
+    
+    const isCredit = p.direction === "credit" || p.collectionType === "Deposit" || p.type === "deposit" || p.type === "adjustment_credit";
+    const isDebit = p.direction === "debit" || isCollection || p.type === "adjustment_debit";
+
+    if (subFilter === "credit" && !isCredit) return false;
+    if (subFilter === "debit" && !isDebit) return false;
+
+    return true;
+  });
+
   return (
-    <>
-      <h1 className="text-2xl text-center font-bold text-gray-700 mb-4">
-        Payment History
-      </h1>
+    <div className="p-6 w-full space-y-8 animate-in fade-in duration-700">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white dark:bg-gray-900 p-8 rounded-[2rem] shadow-sm border border-gray-100 dark:border-gray-800">
+        <div className="space-y-1">
+          <h1 className="text-4xl font-black tracking-tighter text-gray-900 dark:text-white flex items-center gap-4">
+            <History className="w-10 h-10 text-indigo-600" />
+            Contributions Ledger
+          </h1>
+          <p className="text-sm text-gray-400 font-medium italic">Transparency in every transaction</p>
+        </div>
 
-      <Table>
-        <TableCaption>List of your payment records</TableCaption>
-        <TableHeader className="bg-black">
-          <TableRow>
-            <TableHead className="text-white">#</TableHead>
-            <TableHead className="text-white">Date</TableHead>
-            <TableHead className="text-white">Year</TableHead>
-            <TableHead className="text-white">Month</TableHead>
-            <TableHead className="text-white">Type</TableHead>
-            <TableHead className="text-white">Beneficiary</TableHead>
-            <TableHead className="text-white">Amount</TableHead>
-            <TableHead className="text-white">Collected By</TableHead>
-            <TableHead className="text-white">Mode</TableHead>
-            <TableHead className="text-white">Remark</TableHead>
-          </TableRow>
-        </TableHeader>
+        <div className="flex flex-col sm:flex-row items-center gap-4">
+            {/* Primary View Toggle */}
+            <div className="bg-gray-100 dark:bg-gray-800 p-1.5 rounded-2xl inline-flex shadow-inner">
+                <button
+                onClick={() => setView("collection")}
+                className={`flex items-center gap-2 px-6 py-2 rounded-xl text-sm font-bold transition-all duration-300 ${
+                    view === "collection"
+                    ? "bg-white dark:bg-gray-700 text-indigo-600 shadow-md scale-100"
+                    : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 scale-95"
+                }`}
+                >
+                <Receipt className="w-4 h-4" />
+                Contributions
+                </button>
+                <button
+                onClick={() => setView("wallet")}
+                className={`flex items-center gap-2 px-6 py-2 rounded-xl text-sm font-bold transition-all duration-300 ${
+                    view === "wallet"
+                    ? "bg-white dark:bg-gray-700 text-indigo-600 shadow-md scale-100"
+                    : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 scale-95"
+                }`}
+                >
+                <Wallet className="w-4 h-4" />
+                Wallet
+                </button>
+                <button
+                onClick={() => setView("benefits")}
+                className={`flex items-center gap-2 px-6 py-2 rounded-xl text-sm font-bold transition-all duration-300 ${
+                    view === "benefits"
+                    ? "bg-white dark:bg-gray-700 text-indigo-600 shadow-md scale-100"
+                    : "text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 scale-95"
+                }`}
+                >
+                <Gift className="w-4 h-4" />
+                Benefits
+                </button>
+            </div>
 
-        <TableBody>
-          {payments.map((payment, idx) => (
-            <TableRow key={idx}>
-              <TableCell>{idx + 1}</TableCell>
-              <TableCell>
-                {new Date(payment.dateOfPay).toLocaleDateString("en-IN", {
-                  year: "numeric",
-                  month: "short",
-                  day: "numeric",
-                })}
-              </TableCell>
-              <TableCell>{payment.collectionYear}</TableCell>
-              <TableCell>{payment.collectionMonth}</TableCell>
-              <TableCell>{payment.collectionType}</TableCell>
-              <TableCell>{payment.beneficiaries?.name || "-"}</TableCell>
-              <TableCell>₹ {payment.amount}</TableCell>
-              <TableCell>{payment.collectedBy?.name || "-"}</TableCell>
-              <TableCell>{payment.modeOfPay}</TableCell>
-              <TableCell>{payment.remark || "-"}</TableCell>
+            {/* Sub-Filter Scroll Toggle (Only for non-benefits) */}
+            {view !== "benefits" && (
+              <div className="flex bg-gray-50 dark:bg-gray-800/50 p-1 rounded-xl border border-gray-100 dark:border-gray-800">
+                  {["all", "credit", "debit"].map((f) => (
+                      <button
+                          key={f}
+                          onClick={() => setSubFilter(f)}
+                          className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all ${
+                              subFilter === f 
+                              ? "bg-white dark:bg-gray-700 text-indigo-600 shadow-sm border border-gray-100 dark:border-gray-800"
+                              : "text-gray-400 hover:text-gray-600"
+                          }`}
+                      >
+                          {f}
+                      </button>
+                  ))}
+              </div>
+            )}
+        </div>
+      </div>
+
+      <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-xl border border-gray-100 dark:border-gray-800 overflow-hidden overflow-x-auto">
+        <Table className="min-w-[1200px]">
+          <TableCaption className="pb-4">Full transaction records — {view.toUpperCase()} view</TableCaption>
+          <TableHeader className="bg-slate-900 dark:bg-black">
+            <TableRow className="hover:bg-transparent border-none">
+              <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest text-center whitespace-nowrap">SL.NO</TableHead>
+              {view === "collection" || view === "benefits" ? (
+                <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest whitespace-nowrap">Month/Year</TableHead>
+              ) : null}
+              <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest whitespace-nowrap">Date</TableHead>
+              {view === "collection" ? (
+                <>
+                  <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest text-center whitespace-nowrap">Zone</TableHead>
+                  <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest text-center whitespace-nowrap">Division</TableHead>
+                  <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest text-center whitespace-nowrap">Lobby</TableHead>
+                  <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest text-center whitespace-nowrap">SFA ID</TableHead>
+                  <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest whitespace-nowrap">Name</TableHead>
+                  <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest text-center whitespace-nowrap">CMS ID</TableHead>
+                </>
+              ) : view === "benefits" ? (
+                <>
+                   <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest text-center whitespace-nowrap">Case Type</TableHead>
+                   <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest whitespace-nowrap">Description</TableHead>
+                   <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest whitespace-nowrap">Origin</TableHead>
+                   <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest text-center whitespace-nowrap">Contributors</TableHead>
+                </>
+              ) : (
+                <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest whitespace-nowrap">Transaction Type</TableHead>
+              )}
+              <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest text-center whitespace-nowrap">
+                {view === "benefits" ? "Status" : "Received By"}
+              </TableHead>
+              <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest text-right whitespace-nowrap px-4">
+                {view === "benefits" ? "Aid Amount" : "Amount"}
+              </TableHead>
+              <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest text-center whitespace-nowrap">Mode/PerMember</TableHead>
+              <TableHead className="text-white font-bold uppercase text-[9px] tracking-widest whitespace-nowrap">Remark</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
+          </TableHeader>
 
-        <TableFooter>
-          <TableRow>
-            <TableCell colSpan={6} className="text-right font-semibold">
-              Total Payments
-            </TableCell>
-            <TableCell className="font-bold">{payments.length}</TableCell>
-            <TableCell colSpan={3}></TableCell>
-          </TableRow>
-        </TableFooter>
-      </Table>
-    </>
+          <TableBody>
+            {filteredItems.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={13} className="h-48 text-center text-gray-400 font-medium">
+                   No {view} records found in the digital ledger.
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredItems.map((item, idx) => {
+                if (view === "benefits") {
+                  return (
+                    <TableRow key={idx} className="hover:bg-emerald-50/30 dark:hover:bg-emerald-900/5 transition-colors border-gray-100 dark:border-gray-800 border-b">
+                      <TableCell className="text-center font-mono text-gray-400 text-xs">{idx + 1}</TableCell>
+                      <TableCell className="font-black text-blue-600 text-[10px] uppercase">
+                        {item.createdAt ? new Date(item.createdAt).toLocaleDateString("en-IN", { month: "short", year: "numeric" }) : "—"}
+                      </TableCell>
+                      <TableCell className="font-bold text-gray-700 dark:text-gray-300 text-[11px] whitespace-nowrap">
+                        {new Date(item.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant="outline" className="bg-blue-50 text-blue-700 text-[9px] font-black uppercase border-none">
+                          {item.caseType || item.collectionType}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-gray-800 dark:text-slate-200 font-bold text-xs truncate max-w-[200px]">{item.reason}</TableCell>
+                      <TableCell className="text-[10px] uppercase font-black text-slate-400">{item.division?.name || "Global"}</TableCell>
+                      <TableCell className="text-center font-black text-slate-700 dark:text-slate-300 text-xs">
+                        {item.participatingMembersCount}
+                      </TableCell>
+                      <TableCell className="text-center">
+                         <span className={`text-[10px] font-black uppercase tracking-widest ${item.status === 'completed' ? 'text-emerald-600' : 'text-amber-500 animate-pulse'}`}>
+                            {item.status}
+                         </span>
+                      </TableCell>
+                      <TableCell className="text-right px-4">
+                        <span className="text-sm font-black text-emerald-600">₹{item.amount?.toLocaleString()}</span>
+                      </TableCell>
+                      <TableCell className="text-center font-bold text-slate-500 text-[10px]">₹{item.contributionPerMember}</TableCell>
+                      <TableCell className="text-[10px] text-gray-500 max-w-xs">{item.internalRemark || "-"}</TableCell>
+                    </TableRow>
+                  );
+                }
+
+                const isDebit = item.collectionType && item.collectionType !== "Deposit";
+                return (
+                  <TableRow key={idx} className="hover:bg-gray-50/80 dark:hover:bg-gray-800/50 transition-colors border-gray-100 dark:border-gray-800 border-b">
+                    <TableCell className="text-center font-mono text-gray-400 text-xs">{idx + 1}</TableCell>
+                    {view === "collection" ? (
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="font-extrabold text-blue-600 dark:text-blue-400 uppercase text-[10px]">
+                            {getMonthWord(item.collectionMonth)} {item.collectionYear}
+                          </span>
+                        </div>
+                      </TableCell>
+                    ) : null}
+                    <TableCell className="font-bold text-gray-700 dark:text-gray-300 text-[11px] whitespace-nowrap">
+                      {new Date(item.dateOfPay).toLocaleDateString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </TableCell>
+                    {view === "collection" ? (
+                      <>
+                        <TableCell className="text-center font-bold text-gray-600 text-[10px] uppercase">{item.zone || "NR"}</TableCell>
+                        <TableCell className="text-center font-bold text-gray-600 text-[10px] uppercase">{item.division || "Delhi"}</TableCell>
+                        <TableCell className="text-center font-bold text-gray-600 text-[10px] uppercase">{item.lobby || "ANVT"}</TableCell>
+                        <TableCell className="text-center font-black text-blue-600 text-[10px] uppercase tracking-tighter">
+                          {item.memberSFAID || item.memberId?.sfaId || "-"}
+                        </TableCell>
+                        <TableCell className="font-black text-gray-900 dark:text-gray-100 text-[11px] uppercase whitespace-nowrap">
+                          {item.memberName || item.memberId?.name || "Member Name"}
+                        </TableCell>
+                        <TableCell className="text-center font-bold text-gray-600 text-[10px] uppercase">
+                          {item.memberCMSID || item.memberId?.cmsId || "-"}
+                        </TableCell>
+                      </>
+                    ) : (
+                      <TableCell>
+                         <div className="flex items-center gap-2">
+                           <div className={`p-1 rounded bg-gray-50 dark:bg-gray-800`}>
+                             {isDebit ? <ArrowDownLeft className="w-3 h-3 text-rose-500" /> : <ArrowUpRight className="w-3 h-3 text-emerald-500" />}
+                           </div>
+                           <span className={`text-[10px] font-black uppercase tracking-widest ${isDebit ? 'text-rose-600' : 'text-emerald-600'}`}>
+                             {isDebit ? 'Deduction' : 'Recharge'}
+                           </span>
+                         </div>
+                      </TableCell>
+                    )}
+                    <TableCell className="text-center">
+                       <span className="text-gray-700 dark:text-gray-300 font-bold text-[10px] uppercase">{item.collectedBy?.name || "-"}</span>
+                    </TableCell>
+                    <TableCell className="text-right px-4">
+                      <span className={`text-xs font-black ${isDebit ? 'text-rose-600' : 'text-emerald-600'}`}>
+                        ₹{item.amount.toLocaleString()}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <div className="flex justify-center">
+                        <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700 text-[9px] font-black uppercase h-5">
+                          {item.modeOfPay}
+                        </Badge>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-[10px] text-gray-500 max-w-xs truncate">{item.remark || "-"}</TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+
+          <TableFooter className="bg-gray-900 text-white">
+            <TableRow className="hover:bg-transparent">
+              <TableCell 
+                colSpan={view === "collection" ? 10 : view === "benefits" ? 8 : 7} 
+                className="text-right font-black uppercase text-[10px] tracking-widest"
+              >
+                {view === "benefits" ? "Total Aid Received:" : "Sum:"}
+              </TableCell>
+              <TableCell className="text-right px-4 font-black text-amber-400">
+                ₹{filteredItems.reduce((sum, item) => sum + (item.amount || 0), 0).toLocaleString()}
+              </TableCell>
+              <TableCell colSpan={2} />
+            </TableRow>
+          </TableFooter>
+        </Table>
+      </div>
+    </div>
   );
 }

@@ -118,6 +118,11 @@ export default function HQAdminStaffPage() {
     },
   });
 
+  // Compute unassigned lobbies
+  const unassignedLobbies = hqs?.filter(hq => 
+    hq && !data?.hqAdmins?.some(admin => admin?.hq?.toString() === hq._id?.toString())
+  ) || [];
+
   // Filter admins based on search
   const filteredAdmins = data?.hqAdmins?.filter((admin) => {
     const searchLower = searchQuery.toLowerCase();
@@ -162,6 +167,35 @@ export default function HQAdminStaffPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
+        {/* Unassigned Lobbies Alert */}
+        {unassignedLobbies.length > 0 && (
+          <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg shadow-sm animate-pulse flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="bg-amber-100 p-2 rounded-full">
+                <Building className="w-5 h-5 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-amber-900 uppercase tracking-tight">
+                  Attention: {unassignedLobbies.length} Unmanaged Lobbies Found
+                </p>
+                <p className="text-xs text-amber-700">
+                  The following lobbies have no assigned HQ Admin: {unassignedLobbies.map(h => h.name).join(", ")}
+                </p>
+              </div>
+            </div>
+            <Button 
+              size="sm" 
+              className="bg-amber-600 hover:bg-amber-700 text-white border-none text-[11px] h-8"
+              onClick={() => {
+                setSelectedHQ(unassignedLobbies[0]._id);
+                setAssignDialogOpen(true);
+              }}
+            >
+              Assign First Unmanaged
+            </Button>
+          </div>
+        )}
+
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
@@ -205,9 +239,16 @@ export default function HQAdminStaffPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600">Active Lobbies</p>
-                  <p className="text-3xl font-bold text-gray-800">
-                    {hqs?.length || 0}
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-3xl font-bold text-gray-800">
+                      {hqs?.length || 0}
+                    </p>
+                    {unassignedLobbies.length > 0 && (
+                      <Badge variant="destructive" className="animate-bounce">
+                        {unassignedLobbies.length} Unassigned
+                      </Badge>
+                    )}
+                  </div>
                 </div>
                 <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
                   <Building className="w-6 h-6 text-green-600" />
@@ -382,14 +423,25 @@ export default function HQAdminStaffPage() {
                     <SelectValue placeholder="-- Select HQ --" />
                   </SelectTrigger>
                   <SelectContent>
-                    {hqs?.map((hq) => (
-                      <SelectItem key={hq._id} value={hq._id}>
-                        <div className="flex items-center gap-2">
-                          <Building className="w-4 h-4 text-gray-500" />
-                          {hq.name}
-                        </div>
-                      </SelectItem>
-                    ))}
+                    {hqs?.map((hq) => {
+                      if (!hq) return null;
+                      const isUnassigned = unassignedLobbies.some(ul => ul?._id === hq._id);
+                      return (
+                        <SelectItem key={hq._id} value={hq._id}>
+                          <div className="flex items-center justify-between w-full min-w-[300px]">
+                            <div className="flex items-center gap-2">
+                              <Building className={`w-4 h-4 ${isUnassigned ? "text-amber-500" : "text-gray-500"}`} />
+                              <span className={isUnassigned ? "font-bold" : ""}>{hq.name}</span>
+                            </div>
+                            {isUnassigned && (
+                              <Badge className="ml-4 bg-amber-100 text-amber-700 text-[10px] border-amber-200">
+                                REQUIRED
+                              </Badge>
+                            )}
+                          </div>
+                        </SelectItem>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
               </div>

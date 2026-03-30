@@ -4,6 +4,8 @@ const {
   register,
   refresh,
   logout,
+  switchRole,
+  stopImpersonation,
 } = require("../Controller/authController");
 const { verifyAccessToken } = require("../Middleware/authMiddleware");
 const { showProfile } = require("../Controller/memberController");
@@ -38,6 +40,8 @@ authRoutes.post("/auth/login", validateRequest(loginSchema), login);
 authRoutes.post("/auth/register", validateRequest(registerSchema), register);
 authRoutes.post("/auth/refresh", refresh);
 authRoutes.post("/auth/logout", verifyAccessToken, logout);
+authRoutes.post("/auth/switch-role", verifyAccessToken, switchRole);
+authRoutes.post("/auth/stop-impersonation", verifyAccessToken, stopImpersonation);
 // Zones
 authRoutes.get("/auth/zones", async (req, res, next) => {
   try {

@@ -186,6 +186,7 @@ const FinancialHelpRequestSchema = new mongoose.Schema({
       "in_committee_review", // With decision committee
       "committee_approved",  // All committee members approved
       "committee_rejected",  // Any committee member rejected
+      "verified_by_division_admin", // Division admin reviewed and verified
       "collection_initiated", // Division admin started collection
       "completed"            // Process completed
     ],
@@ -294,6 +295,20 @@ const FinancialHelpRequestSchema = new mongoose.Schema({
     reviewCompletedAt: Date
   },
   
+  // ========== DIVISION ADMIN REVIEW ==========
+  divisionAdminReview: {
+    reviewerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    reviewerName: String,
+    reviewedAt: Date,
+    notes: String,
+    collectionMonth: String,
+    collectionYear: String
+  },
+
   // ========== DIVISION ADMIN - COLLECTION INITIATION ==========
   collectionDetails: {
     divisionAdminId: {
@@ -315,7 +330,19 @@ const FinancialHelpRequestSchema = new mongoose.Schema({
     initiatedAt: Date
   },
   
-  // ========== AUDIT TRAIL / HISTORY ==========
+  // ========== COMMITTEE ASSIGNED CLASSIFICATION ==========
+  verifiedStrategy: {
+    type: String,
+    enum: ['general', 'special'],
+    default: 'general'
+  },
+  verifiedScope: {
+    type: String,
+    enum: ['local', 'global'],
+    default: 'local'
+  },
+  
+  // ========== WORKFLOW STATUSES & HISTORY ==========
   history: [
     {
       action: {

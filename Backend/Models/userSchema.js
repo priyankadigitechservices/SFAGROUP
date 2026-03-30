@@ -98,8 +98,16 @@ const userSchema = mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "SfaMembershipDetails",
       default: null,
-      
     },
+    statusHistory: [
+      {
+        isActive: Boolean,
+        reason: String,
+        period: String, // e.g., "1 month", "indefinite", or an end date
+        updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        updatedAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   {
     timestamps: true,

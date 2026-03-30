@@ -5,9 +5,8 @@ export const getDivisionMembers = async () => {
   return res.data.members;
 };
 
-// INITIATE collection
 export const initiateCollection = async (payload) => {
-  const res = await axiosInstance.post("/division-admin/collection/initiate", payload);
+  const res = await axiosInstance.post("/division-admin/initiate-collection", payload);
   return res.data.collection;
 };
 
@@ -29,9 +28,21 @@ export const scrapCollection = async (payload) => {
   return res.data;
 };
 
+// Delete collection (hard delete)
+export const deleteCollection = async (collectionId) => {
+  const res = await axiosInstance.delete(`/division-admin/collection/${collectionId}`);
+  return res.data;
+};
+
 // Initiate bulk collection (multiple beneficiaries)
 export const initiateBulkCollection = async (payload) => {
-  const res = await axiosInstance.post("/division-admin/collection/initiate-bulk", payload);
+  const res = await axiosInstance.post("/division-admin/initiate-bulk-collection", payload);
+  return res.data;
+};
+
+// Get division dashboard statistics
+export const getDivisionDashboardStats = async () => {
+  const res = await axiosInstance.get("/division-admin/dashboard-stats");
   return res.data;
 };
 
@@ -39,4 +50,22 @@ export const initiateBulkCollection = async (payload) => {
 export const getActiveDivisions = async () => {
   const res = await axiosInstance.get("/divisions");
   return res.data.divisions || [];
+};
+
+// GET all member-wise contributions for a cycle
+export const getCollectionContributions = async (collectionId) => {
+    const res = await axiosInstance.get(`/division-admin/collection/${collectionId}/contributions`);
+    return res.data;
+};
+
+// GET raw payment records (CSV data)
+export const getRawPaymentRecords = async (params) => {
+    const res = await axiosInstance.get("/raw-payments/records", { params });
+    return res.data;
+};
+
+// GET available months for raw payments
+export const getRawPaymentMonths = async () => {
+    const res = await axiosInstance.get("/raw-payments/months");
+    return res.data;
 };

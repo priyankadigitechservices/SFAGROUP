@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MapPin, Settings, Building, Layers, Home, Edit } from "lucide-react";
-import AddZone from "./components/AddZone";
+import { MapPin, Layers, Edit, Users, Plus } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import ManageExistingZones from "./components/ManageExistingZones";
-import AddDivision from "./components/AddDivision";
 import ManageExistingDivisions from "./components/ManageExistingDivisions";
-import AddHQ from "./components/AddHQ";
 import ManageExistingHQs from "./components/ManageExistingHQs";
+import ManageAllRailwaysMembers from "./components/ManageAllRailwaysMembers";
 
 export default function ManageZonesDivisionsHQs() {
-  const [activeTab, setActiveTab] = useState("add-zone");
+  const [activeTab, setActiveTab] = useState("manage-zones");
 
   return (
     <div className="container mx-auto p-6 max-w-7xl">
@@ -19,54 +19,38 @@ export default function ManageZonesDivisionsHQs() {
       </div>
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="tabs-list-custom">
-          <TabsTrigger value="add-zone" className="flex items-center gap-2">
-            <MapPin className="h-4 w-4" />
-            Add Zone
-          </TabsTrigger>
           <TabsTrigger value="manage-zones" className="flex items-center gap-2">
-            <Settings className="h-4 w-4" />
+            <MapPin className="h-4 w-4" />
             Manage Zones
-          </TabsTrigger>
-          <TabsTrigger value="add-division" className="flex items-center gap-2">
-            <Building className="h-4 w-4" />
-            Add Division
           </TabsTrigger>
           <TabsTrigger value="manage-divisions" className="flex items-center gap-2">
             <Layers className="h-4 w-4" />
             Manage Divisions
           </TabsTrigger>
-          <TabsTrigger value="add-hq" className="flex items-center gap-2">
-            <Home className="h-4 w-4" />
-            Add HQ
-          </TabsTrigger>
           <TabsTrigger value="manage-hqs" className="flex items-center gap-2">
             <Edit className="h-4 w-4" />
             Manage HQs
           </TabsTrigger>
+          <TabsTrigger value="all-members" className="flex items-center gap-2">
+            <Users className="h-4 w-4" />
+            All Railways Members
+          </TabsTrigger>
         </TabsList>
-
-        <TabsContent value="add-zone">
-          <AddZone />
-        </TabsContent>
 
         <TabsContent value="manage-zones">
           <ManageExistingZones />
-        </TabsContent>
-
-        <TabsContent value="add-division">
-          <AddDivision />
         </TabsContent>
 
         <TabsContent value="manage-divisions">
           <ManageExistingDivisions />
         </TabsContent>
 
-        <TabsContent value="add-hq">
-          <AddHQ />
-        </TabsContent>
-
         <TabsContent value="manage-hqs">
           <ManageExistingHQs />
+        </TabsContent>
+
+        <TabsContent value="all-members">
+          <ManageAllRailwaysMembers />
         </TabsContent>
       </Tabs>
     </div>

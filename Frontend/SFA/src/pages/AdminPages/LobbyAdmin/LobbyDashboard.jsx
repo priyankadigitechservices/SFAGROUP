@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   CheckCircle,
   Clock,
+  XCircle,
   ArrowUpRight,
   ArrowRight,
   Download,
@@ -86,112 +87,68 @@ const TableSkeleton = ({ rows = 5 }) => (
   </div>
 );
 
+import { useQuery } from "@tanstack/react-query";
+import axiosInstance from "@/services/api/api";
+
 export default function AdminDashboardPage() {
-  const [applicationStats, setApplicationStats] = useState({
-    total: 0,
-    approved: 0,
-    rejected: 0,
-    pending: 0,
+  // 1. Fetch Application Status Counts
+  const { data: applicationStats, isLoading: isStatsLoading } = useQuery({
+    queryKey: ["lobbyStats"],
+    queryFn: async () => {
+      const res = await axiosInstance.get("/hq-admin/application-status-counts");
+      return res.data.data;
+    }
   });
-  const [isLoading, setIsLoading] = useState(true);
+
+  // 2. Fetch Recent Applications (Limit 5)
+  const { data: recentAppsData, isLoading: isAppsLoading } = useQuery({
+    queryKey: ["lobbyRecentApps"],
+    queryFn: async () => {
+      const res = await axiosInstance.get("/lobby-admin/applications", {
+        params: { limit: 5 }
+      });
+      return res.data.applications;
+    }
+  });
+
+  const isLoading = isStatsLoading || isAppsLoading;
 
   const stats = [
     {
-      title: "Total Members",
-      value: applicationStats.total.toLocaleString(),
-      change: "+8.2%",
+      title: "Active Members",
+      value: applicationStats?.totalMembers || 0,
+      change: "+0",
       changeType: "positive",
       icon: Users,
-      description: "Total registered members",
+      description: "Validated members in this lobby",
     },
     {
-      title: "Total Divisions",
-      value: "24",
-      change: "+2",
-      changeType: "positive",
-      icon: Building,
-      description: "Active railway divisions",
-    },
-    {
-      title: "Fund Allocation",
-      value: "₹4.8Cr",
-      change: "+12.5%",
-      changeType: "positive",
-      icon: DollarSign,
-      description: "Total allocated funds",
-    },
-    {
-      title: "Applications",
-      value: "1,248",
-      change: "-3.1%",
+      title: "Pending Reviews",
+      value: applicationStats?.pending || 0,
+      change: "Action Required",
       changeType: "negative",
-      icon: FileText,
-      description: "Applications this month",
+      icon: Clock,
+      description: "Awaiting your verification",
+    },
+    {
+      title: "Total Approved",
+      value: applicationStats?.approved || 0,
+      change: "Certified",
+      changeType: "positive",
+      icon: CheckCircle,
+      description: "Historical approved cases",
+    },
+    {
+      title: "Total Rejected",
+      value: applicationStats?.rejected || 0,
+      change: "Archived",
+      changeType: "neutral",
+      icon: XCircle,
+      description: "Ineligible applications",
     },
   ];
 
-  const recentApplications = [
-    {
-      id: "APP-2023-001",
-      applicant: "Rajesh Kumar",
-      division: "Central Railway",
-      type: "Medical Assistance",
-      amount: "₹45,000",
-      status: "Approved",
-      date: "2023-05-10",
-      statusColor: "text-green-600",
-      statusBg: "bg-green-50",
-      statusIcon: CheckCircle,
-    },
-    {
-      id: "APP-2023-002",
-      applicant: "Priya Singh",
-      division: "Northern Railway",
-      type: "Educational Grant",
-      amount: "₹25,000",
-      status: "Pending",
-      date: "2023-05-15",
-      statusColor: "text-amber-600",
-      statusBg: "bg-amber-50",
-      statusIcon: Clock,
-    },
-    {
-      id: "APP-2023-003",
-      applicant: "Amit Sharma",
-      division: "Western Railway",
-      type: "Housing Loan",
-      amount: "₹500,000",
-      status: "Approved",
-      date: "2023-05-12",
-      statusColor: "text-green-600",
-      statusBg: "bg-green-50",
-      statusIcon: CheckCircle,
-    },
-    {
-      id: "APP-2023-004",
-      applicant: "Sunita Patel",
-      division: "Southern Railway",
-      type: "Emergency Fund",
-      amount: "₹15,000",
-      status: "Rejected",
-      date: "2023-05-08",
-      statusColor: "text-red-600",
-      statusBg: "bg-red-50",
-      statusIcon: AlertTriangle,
-    },
-    {
-      id: "APP-2023-005",
-      applicant: "Vikram Malhotra",
-      division: "Eastern Railway",
-      type: "Medical Assistance",
-      amount: "₹35,000",
-      status: "Pending",
-      date: "2023-05-16",
-      statusColor: "text-amber-600",
-      statusBg: "bg-amber-50",
-      statusIcon: Clock,
-    },
-  ];
+  const recentApplications = recentAppsData || [];
 
   const divisionPerformance = [
     {
@@ -226,27 +183,6 @@ export default function AdminDashboardPage() {
     },
   ];
 
-  useEffect(() => {
-    // Fetch application status counts from API
-    const fetchApplicationStats = async () => {
-      setIsLoading(true);
-      try {
-        const data = await getApplicationStatusCounts();
-        setApplicationStats({
-          total: data.approved + data.rejected + data.pending,
-          approved: data.approved,
-          rejected: data.rejected,
-          pending: data.pending,
-        });
-      } catch (error) {
-        console.error("Error fetching application status counts:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchApplicationStats();
-  }, []);
   return (
     <main className="flex-1 p-4 md:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -506,39 +442,51 @@ export default function AdminDashboardPage() {
                   <tbody>
                     {recentApplications.map((application) => (
                       <tr
-                        key={application.id}
+                        key={application._id}
                         className="border-b last:border-0 hover:bg-gray-50 transition-colors"
                       >
                         <td className="p-3 pl-0 font-mono text-xs">
-                          {application.id}
+                          {application.formId}
                         </td>
                         <td className="p-3 whitespace-nowrap">
-                          {application.applicant}
+                          {application.user?.name}
                         </td>
                         <td className="p-3 whitespace-nowrap">
-                          {application.division}
+                          {application.user?.hq?.name || "Local HQ"}
                         </td>
                         <td className="p-3 whitespace-nowrap">
-                          {application.type}
+                          {application.formName}
                         </td>
                         <td className="p-3 font-medium whitespace-nowrap">
-                          {application.amount}
+                           ₹{application.amount || "-"}
                         </td>
                         <td className="p-3 text-gray-600 whitespace-nowrap">
-                          {application.date}
+                           {new Date(application.createdAt).toLocaleDateString()}
                         </td>
                         <td className="p-3">
-                          <Badge
-                            variant="outline"
-                            className={`flex items-center gap-1 w-fit ${application.statusBg} ${application.statusColor} border-0`}
-                          >
-                            <application.statusIcon className="h-3.5 w-3.5" />
-                            <span>{application.status}</span>
-                          </Badge>
+                           <Badge
+                              variant="outline"
+                              className={`flex items-center gap-1 w-fit border-0 font-bold uppercase text-[10px] ${
+                                 application.adminStatus === "approved" || application.formStatus === "approved"
+                                 ? "bg-green-50 text-green-600"
+                                 : application.adminStatus === "rejected"
+                                 ? "bg-red-50 text-red-600"
+                                 : "bg-amber-50 text-amber-600"
+                              }`}
+                           >
+                              {application.adminStatus === "approved" || application.formStatus === "approved" ? (
+                                 <CheckCircle className="h-3 w-3" />
+                              ) : application.adminStatus === "rejected" ? (
+                                 <XCircle className="h-3 w-3" />
+                              ) : (
+                                 <Clock className="h-3 w-3" />
+                              )}
+                              <span>{application.adminStatus || application.formStatus || "Pending"}</span>
+                           </Badge>
                         </td>
                         <td className="p-3 pr-0 text-right">
                           <Button variant="ghost" size="sm" asChild>
-                            <Link to={`/admin/applications/${application.id}`}>
+                            <Link to={`/lobby-admin/applications/${application._id}`}>
                               View <ArrowUpRight className="ml-1 h-3 w-3" />
                             </Link>
                           </Button>
@@ -560,150 +508,6 @@ export default function AdminDashboardPage() {
           </CardFooter>
         </Card>
 
-        {/* Division Performance */}
-        <Card className="hover:shadow-md transition-shadow">
-          <CardHeader>
-            <CardTitle>Division Performance</CardTitle>
-            <CardDescription>
-              Overview of division metrics and performance
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto -mx-6 px-6 sm:mx-0 sm:px-0">
-              <div className="inline-block min-w-full align-middle">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left font-medium p-3 pl-0 whitespace-nowrap">
-                        Division
-                      </th>
-                      <th className="text-left font-medium p-3 whitespace-nowrap">
-                        Members
-                      </th>
-                      <th className="text-left font-medium p-3 whitespace-nowrap">
-                        Applications
-                      </th>
-                      <th className="text-left font-medium p-3 whitespace-nowrap">
-                        Fund Utilization
-                      </th>
-                      <th className="text-right font-medium p-3 pr-0 whitespace-nowrap">
-                        Action
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {divisionPerformance.map((division) => (
-                      <tr
-                        key={division.name}
-                        className="border-b last:border-0 hover:bg-gray-50 transition-colors"
-                      >
-                        <td className="p-3 pl-0 font-medium">
-                          {division.name}
-                        </td>
-                        <td className="p-3">
-                          {division.members.toLocaleString()}
-                        </td>
-                        <td className="p-3">{division.applications}</td>
-                        <td className="p-3">
-                          <div className="flex items-center gap-2">
-                            <Progress
-                              value={division.fundUtilization}
-                              className="h-2 w-24"
-                            >
-                              <div
-                                className={`h-full rounded-full ${
-                                  division.fundUtilization > 75
-                                    ? "bg-green-500"
-                                    : division.fundUtilization > 50
-                                    ? "bg-amber-500"
-                                    : "bg-red-500"
-                                }`}
-                              />
-                            </Progress>
-                            <span className="font-medium">
-                              {division.fundUtilization}%
-                            </span>
-                          </div>
-                        </td>
-                        <td className="p-3 pr-0 text-right">
-                          <Button variant="ghost" size="sm" asChild>
-                            <Link
-                              to={`/admin/divisions/${division.name
-                                .toLowerCase()
-                                .replace(/\s+/g, "-")}`}
-                            >
-                              Details{" "}
-                              <ArrowUpRight className="ml-1 h-3 w-3" />
-                            </Link>
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </CardContent>
-          <CardFooter>
-            <Button variant="ghost" size="sm" className="w-full" asChild>
-              <Link to="/admin/divisions">
-                View All Divisions
-                <ArrowRight className="ml-1 h-4 w-4" />
-              </Link>
-            </Button>
-          </CardFooter>
-        </Card>
-
-        {/* Quick Actions */}
-        <Card className="hover:shadow-md transition-shadow">
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-            <CardDescription>Common administrative tasks</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Button
-                variant="outline"
-                className="h-auto flex-col items-start gap-2 p-4 text-left hover:bg-blue-50 hover:border-blue-300 transition-colors"
-                asChild
-              >
-                <Link to="/admin/users/new">
-                  <Users className="h-5 w-5 text-blue-600" />
-                  <div className="font-medium">Add New Admin</div>
-                  <div className="text-xs text-gray-500">
-                    Create new administrative user
-                  </div>
-                </Link>
-              </Button>
-              <Button
-                variant="outline"
-                className="h-auto flex-col items-start gap-2 p-4 text-left hover:bg-green-50 hover:border-green-300 transition-colors"
-                asChild
-              >
-                <Link to="/admin/funds/allocate">
-                  <DollarSign className="h-5 w-5 text-green-600" />
-                  <div className="font-medium">Allocate Funds</div>
-                  <div className="text-xs text-gray-500">
-                    Distribute funds to divisions
-                  </div>
-                </Link>
-              </Button>
-              <Button
-                variant="outline"
-                className="h-auto flex-col items-start gap-2 p-4 text-left hover:bg-purple-50 hover:border-purple-300 transition-colors"
-                asChild
-              >
-                <Link to="/admin/reports">
-                  <BarChart3 className="h-5 w-5 text-purple-600" />
-                  <div className="font-medium">Generate Reports</div>
-                  <div className="text-xs text-gray-500">
-                    Create system-wide reports
-                  </div>
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
       </div>
     </main>
   );

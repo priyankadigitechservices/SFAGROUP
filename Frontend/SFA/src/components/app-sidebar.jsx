@@ -13,6 +13,11 @@ import {
   Shield,
   Wallet,
   Lock,
+  Calendar,
+  GitBranch,
+  CreditCard,
+  Activity,
+  Gift,
 } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -30,11 +35,11 @@ import { useSelector } from "react-redux";
 export function AppSidebar() {
   const location = useLocation();
   const pathname = location.pathname;
-  const isAdmin = pathname.includes("/admin");
-  const isDivisionHead = pathname.includes("/division-admin");
-  const isLobbyAdmin = pathname.includes("/lobby-admin");
-  const isCollectionMember = pathname.includes("/collection-admin");
-  const isMasterAdmin = pathname.includes("/master-admin");
+  const isDivisionHead = pathname.toLowerCase().includes("/division-admin");
+  const isLobbyAdmin = pathname.toLowerCase().includes("/lobby-admin");
+  const isCollectionMember = pathname.toLowerCase().includes("/collection-admin");
+  const isMasterAdmin = pathname.toLowerCase().includes("/master-admin");
+  const isAdmin = pathname.toLowerCase().includes("/admin") && !isDivisionHead && !isLobbyAdmin && !isCollectionMember && !isMasterAdmin;
 
   let navItems = [];
   if (isAdmin) {
@@ -43,6 +48,11 @@ export function AppSidebar() {
         title: "Dashboard",
         href: "/admin",
         icon: LayoutDashboard,
+      },
+      {
+        title: "Activity Log",
+        href: "/admin/activity",
+        icon: Activity,
       },
       {
         title: "Users",
@@ -100,8 +110,13 @@ export function AppSidebar() {
         icon: LayoutDashboard,
       },
       {
+        title: "Activity Log",
+        href: "/division-admin/activity",
+        icon: Activity,
+      },
+      {
         title: "Applications",
-        href: "division-admin/applications",
+        href: "/division-admin/applications",
         icon: FileText,
         submenu: [
           { title: "All Applications", href: "/division-admin/applications" },
@@ -121,19 +136,54 @@ export function AppSidebar() {
         icon: Users,
       },
       {
-        title: "Manage Collections",
-        href: "/division-admin/manage-collections",
+        title: "Collections",
         icon: Wallet,
+        submenu: [
+          {
+            title: "Running Collections",
+            href: "/division-admin/manage-collections",
+          },
+          {
+            title: "Collection History",
+            href: "/division-admin/collections",
+          },
+        ],
       },
       {
-        title: "Fund Management",
-        href: "/division-admin/funds",
-        icon: DollarSign,
+        title: "Beneficiary",
+        icon: Wallet,
         submenu: [
-          { title: "Allocations", href: "/division-admin/funds/allocations" },
-          { title: "Transactions", href: "/division-admin/funds/transactions" },
-          { title: "Reports", href: "/division-admin/funds/reports" },
+          {
+            title: "Current Beneficiary",
+            href: "/member/current-collection",
+          },
+          {
+            title: "Beneficiary History",
+            href: "/division-admin/collections",
+          },
+          {
+            title: "Month-wise History",
+            href: "/member/collection-history/monthly",
+          },
+          {
+            title: "Year-wise History",
+            href: "/member/collection-history/yearly",
+          },
+          {
+            title: "Beneficiary List",
+            href: "/division-admin/manage-collections",
+          },
         ],
+      },
+      {
+        title: "Sister Divisions",
+        href: "/division-admin/sister-divisions",
+        icon: GitBranch,
+      },
+      {
+        title: "Aid Cycle",
+        href: "/division-admin/collection-cycle",
+        icon: Calendar,
       },
       {
         title: "Reports",
@@ -157,6 +207,11 @@ export function AppSidebar() {
         title: "Dashboard",
         href: "/lobby-admin/dashboard",
         icon: LayoutDashboard,
+      },
+      {
+        title: "Activity Log",
+        href: "/lobby-admin/activity",
+        icon: Activity,
       },
       {
         title: "Applications",
@@ -216,6 +271,11 @@ export function AppSidebar() {
         icon: BadgeIndianRupee,
       },
       {
+        title: "Wallet Management",
+        href: "/lobby-admin/wallet-management",
+        icon: Wallet,
+      },
+      {
         title: "Reset Password",
         href: "/lobby-admin/reset-member-password",
         icon: Lock,
@@ -243,9 +303,46 @@ export function AppSidebar() {
         icon: LayoutDashboard,
       },
       {
-        title: "Collections",
-        href: "/collection-admin/collections",
+        title: "Activity Log",
+        href: "/collection-admin/activity",
+        icon: Activity,
+      },
+      {
+        title: "Coordinator Wallet",
+        href: "/collection-admin/coordinator-wallet",
         icon: Wallet,
+        submenu: [
+          { title: "Wallet Overview", href: "/collection-admin/coordinator-wallet?tab=overview" },
+          { title: "Verify Payments", href: "/collection-admin/coordinator-wallet?tab=pending" },
+          { title: "Verification History", href: "/collection-admin/coordinator-wallet?tab=history" },
+          { title: "Payment Info Details", href: "/collection-admin/coordinator-wallet?tab=payments" },
+        ],
+      },
+      {
+        title: "Beneficiary",
+        icon: BadgeIndianRupee,
+        submenu: [
+          {
+            title: "Active Beneficiaries",
+            href: "/collection-admin/collections",
+          },
+          {
+            title: "Beneficiary History",
+            href: "/member/collection-history",
+          },
+          {
+            title: "Month-wise History",
+            href: "/member/collection-history/monthly",
+          },
+          {
+            title: "Year-wise History",
+            href: "/member/collection-history/yearly",
+          },
+          {
+            title: "Beneficiary List",
+            href: "/member/beneficiary-list",
+          },
+        ],
       },
       {
         title: "Assigned Members",
@@ -253,7 +350,7 @@ export function AppSidebar() {
         icon: Users,
       },
       {
-        title: "Payment Records",
+        title: "Contribution Records",
         href: "/collection-admin/payments",
         icon: BadgeIndianRupee,
       },
@@ -261,11 +358,6 @@ export function AppSidebar() {
         title: "Announcements",
         href: "/collection-admin/all-announcements",
         icon: Bell,
-      },
-      {
-        title: "Assign Member",
-        href: "/collection-admin/assign-member",
-        icon: Users,
       },
     ];
   } else if (isMasterAdmin) {
@@ -276,12 +368,27 @@ export function AppSidebar() {
         icon: LayoutDashboard,
       },
       {
+        title: "Impersonation Matrix",
+        href: "/master-admin/impersonation-matrix",
+        icon: Shield,
+      },
+      {
+        title: "Railways Member Registry",
+        href: "/master-admin/member-registry",
+        icon: Users,
+      },
+      {
+        title: "Activity Log",
+        href: "/master-admin/activity",
+        icon: Activity,
+      },
+      {
         title: "Manage Zones, Division & HQ",
         href: "/master-admin/manage-zones-divisions-hqs",
         icon: Building,
       },
       {
-        title: "Payment Records",
+        title: "Contribution Records",
         href: "/master-admin/payments",
         icon: BadgeIndianRupee,
       },
@@ -303,10 +410,23 @@ export function AppSidebar() {
         href: "/member/my-applications",
         icon: FileText,
       },
-      
+      {
+        title: "My Wallet",
+        href: "/member/wallet",
+        icon: Wallet,
+      },
+      {
+        title: "My Benefits",
+        href: "/member/my-benefits",
+        icon: Gift,
+      },
+      {
+        title: "My Coordinators",
+        href: "/member/my-coordinators",
+        icon: Users,
+      },
       {
         title: "Transfer Requests",
-        // href: "/member/manage-transfer-requests",
         icon: FileText,
         submenu: [
           {
@@ -318,16 +438,42 @@ export function AppSidebar() {
             title: "Transfer History",
             href: "/member/transfer-history",
           },
-            ],
+        ],
       },
       {
-        title: "Payments",
+        title: "Contributions",
         href: "/member/payments",
         icon: BadgeIndianRupee,
       },
       {
+        title: "Beneficiary",
+        icon: Wallet,
+        submenu: [
+          {
+            title: "Current Beneficiary",
+            href: "/member/current-collection",
+          },
+          {
+            title: "Beneficiary History",
+            href: "/member/collection-history",
+          },
+          {
+            title: "Month-wise History",
+            href: "/member/collection-history/monthly",
+          },
+          {
+            title: "Year-wise History",
+            href: "/member/collection-history/yearly",
+          },
+          {
+            title: "Beneficiary List",
+            href: "/member/beneficiary-list",
+            icon: Users,
+          },
+        ],
+      },
+      {
         title: "Financial Aid Request",
-        // href: "/member/financial-aid-request",
         icon: FileText,
         submenu: [
           {
@@ -339,7 +485,7 @@ export function AppSidebar() {
             title: "Financial Aid Request History",
             href: "/member/financial-aid-request-history",
           },
-            ],
+        ],
       },
       {
         title: "Announcements",
@@ -357,6 +503,17 @@ export function AppSidebar() {
         icon: Settings,
       },
     ];
+  }
+
+  // Debug/Failsafe: If no role identified or to force appearance
+  if (navItems.length === 0 || isMasterAdmin) {
+    if (!navItems.find(i => i.title === "Railways Member Registry")) {
+        navItems.unshift({
+          title: "Railways Member Registry (New)",
+          href: "/master-admin/member-registry",
+          icon: Users,
+        });
+    }
   }
 
   const user = useSelector((state) => state.user.data);

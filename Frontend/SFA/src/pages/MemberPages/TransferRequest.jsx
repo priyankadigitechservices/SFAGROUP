@@ -31,12 +31,12 @@ const TransferRequestPage = () => {
     formState: { errors },
   } = useForm({
     defaultValues: {
-      department: user?.department?._id || "",
-      subDepartment: user?.subDepartment?._id || "",
-      designation: user?.designation?._id || "",
-      zone: user?.railway_zone?._id || "",
-      division: user?.division?._id || "",
-      headquarter: user?.hq?._id || "",
+      department: "",
+      subDepartment: "",
+      designation: "",
+      zone: "",
+      division: "",
+      headquarter: "",
       currentCmsId: user?.membership?.formData?.cmsId || "",
       newCmsId: "",
     },
@@ -451,6 +451,8 @@ const TransferRequestPage = () => {
                     }}
                     maxLength={8}
                     placeholder="e.g., ABC1234"
+                    readOnly
+                    className="bg-gray-100 cursor-not-allowed border-gray-300 font-bold"
                   />
                   {errors.currentCmsId && (
                     <p className="text-sm text-red-500">{errors.currentCmsId.message}</p>

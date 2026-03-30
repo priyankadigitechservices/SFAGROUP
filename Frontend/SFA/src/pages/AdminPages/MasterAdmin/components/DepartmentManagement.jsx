@@ -10,7 +10,7 @@ import { toast } from "react-toastify";
 import axiosInstance from "@/services/api/api";
 import { Plus, Building2 } from "lucide-react";
 
-export default function DepartmentManagement() {
+export default function DepartmentManagement({ formOnly = false }) {
   const queryClient = useQueryClient();
   const [deptName, setDeptName] = useState("");
   const [deptCode, setDeptCode] = useState("");
@@ -49,6 +49,43 @@ export default function DepartmentManagement() {
     createDeptMutation.mutate({ name: deptName, code: deptCode });
   };
 
+  const formContent = (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="space-y-2">
+        <Label htmlFor="dept-name">Department Name *</Label>
+        <Input
+          id="dept-name"
+          placeholder="e.g., Engineering"
+          value={deptName}
+          onChange={(e) => setDeptName(e.target.value)}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="dept-code">Department Code</Label>
+        <Input
+          id="dept-code"
+          placeholder="e.g., ENG"
+          value={deptCode}
+          onChange={(e) => setDeptCode(e.target.value)}
+        />
+      </div>
+      <div className="flex items-end">
+        <Button
+          onClick={handleAddDepartment}
+          disabled={createDeptMutation.isPending}
+          className="w-full"
+        >
+          <Plus className="h-4 w-4 mr-2" />
+          {createDeptMutation.isPending ? "Adding..." : "Add Department"}
+        </Button>
+      </div>
+    </div>
+  );
+
+  if (formOnly) {
+    return <div className="space-y-4 py-4">{formContent}</div>;
+  }
+
   return (
     <div className="space-y-4">
       <Card>
@@ -60,36 +97,7 @@ export default function DepartmentManagement() {
           <CardDescription>Create a new department in the system</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="dept-name">Department Name *</Label>
-              <Input
-                id="dept-name"
-                placeholder="e.g., Engineering"
-                value={deptName}
-                onChange={(e) => setDeptName(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="dept-code">Department Code</Label>
-              <Input
-                id="dept-code"
-                placeholder="e.g., ENG"
-                value={deptCode}
-                onChange={(e) => setDeptCode(e.target.value)}
-              />
-            </div>
-            <div className="flex items-end">
-              <Button
-                onClick={handleAddDepartment}
-                disabled={createDeptMutation.isPending}
-                className="w-full"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                {createDeptMutation.isPending ? "Adding..." : "Add Department"}
-              </Button>
-            </div>
-          </div>
+          {formContent}
         </CardContent>
       </Card>
 

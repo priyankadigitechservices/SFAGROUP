@@ -24,7 +24,7 @@ export default function Footer() {
                 <Train className="h-5 w-5 text-white" />
               </div>
               <span className="font-bold text-lg text-white">
-                Railway SFA Group
+                SFA Workspace Group
               </span>
             </div>
             <p className="text-sm">

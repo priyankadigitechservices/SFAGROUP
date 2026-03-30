@@ -20,7 +20,7 @@ const { verifyAccessToken } = require("../Middleware/authMiddleware");
 const {
   verifyMasterAdmin,
 } = require("../Middleware/verifyMasterAdminMiddleware");
-const { changePassword } = require("../Controller/masterAdminController");
+const { changePassword, getAllMembers, getDashboardStats } = require("../Controller/masterAdminController");
 
 const {
   getAllDepartmentsIncludingInactive,
@@ -442,6 +442,8 @@ masterAdminRoute.delete(
 );
 
 masterAdminRoute.put("/update-profile-photo", verifyAccessToken, verifyMasterAdmin, upload.single('profilePhoto'), updateProfilePhoto);
+masterAdminRoute.get("/get-dashboard-stats", verifyAccessToken, verifyMasterAdmin, getDashboardStats);
+masterAdminRoute.get("/get-all-members", verifyAccessToken, verifyMasterAdmin, getAllMembers);
 masterAdminRoute.post("/change-password", verifyAccessToken, verifyMasterAdmin, changePassword);
 
 module.exports = masterAdminRoute;

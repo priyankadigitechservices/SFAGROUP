@@ -1,6 +1,7 @@
 const { User } = require("../Models/userSchema");
 const { Form } = require("../Models/Forms");
 const { MemberAssignment } = require("../Models/memberSchema");
+const { MemberWallet } = require("../Models/walletSchema");
 const {SfaMembershipDetails} = require("../Models/membershipDetailsSchema")
 const checkIdentityConflict = require("../utils/checkIdentityConflict");
 
@@ -245,6 +246,7 @@ console.log("hasConflict",hasConflict);
         reviewer: reviewerId,
         reviewedAt: new Date(),
         note: rejectionNote || "",
+        isMasterAdminAction: !!req.user.isImpersonating,
       };
 
       await form.save({ session });
@@ -452,7 +454,7 @@ const getCollectionCoordinators = async (req, res) => {
     const coordinators = await User.aggregate([
       {
         $match: {
-          role: "Collection Coordinator",
+          role: "Collection Admin",
           hq: new mongoose.Types.ObjectId(hq),
         },
       },
@@ -526,14 +528,14 @@ const assignCollectionCoordinatorRights = async (req, res) => {
         .status(404)
         .json({ success: false, message: "User not found" });
     }
-    if (user.role.includes("Collection Coordinator")) {
+    if (user.role.includes("Collection Admin")) {
       return res.status(400).json({
         success: false,
         message: "User is already a Collection Coordinator",
       });
     }
 
-    user.role.push("Collection Coordinator");
+    user.role.push("Collection Admin");
     await user.save();
 
     res.status(200).json({
@@ -574,7 +576,7 @@ const revokeCollectionCoordinatorRights = async (req, res) => {
     }
 
     // Step 2: ensure user is a CC
-    if (!user.role.includes("Collection Coordinator")) {
+    if (!user.role.includes("Collection Admin")) {
       return res.status(400).json({
         success: false,
         message: "User is not a Collection Coordinator",
@@ -582,7 +584,7 @@ const revokeCollectionCoordinatorRights = async (req, res) => {
     }
 
     // Step 3: remove the CC role
-    user.role = user.role.filter((r) => r !== "Collection Coordinator");
+    user.role = user.role.filter((r) => r !== "Collection Admin");
     await user.save();
 
     // Step 4: remove all assignments under this coordinator
@@ -652,6 +654,13 @@ const assignMembersToCoordinator = async (req, res) => {
         assignedBy,
       });
 
+      // ✔ Sync Member Wallet coordinator reference
+      await MemberWallet.findOneAndUpdate(
+        { memberId },
+        { coordinatorId: coordinatorId },
+        { upsert: false } // Only update if wallet already exists
+      );
+
       assignments.push(assignment);
     }
 
@@ -706,6 +715,13 @@ const unassignMemberFromCollectionCoordinator = async (req, res) => {
 
     // Step 3: delete assignment
     await MemberAssignment.deleteOne({ _id: assignment._id });
+
+    // Step 4: Clear Member Wallet coordinator reference
+    await MemberWallet.findOneAndUpdate(
+      { memberId },
+      { coordinatorId: null },
+      { upsert: false }
+    );
 
     res.status(200).json({
       success: true,
@@ -841,7 +857,8 @@ const getAllCoordinatorAssignments = async (req, res) => {
 
 const updateMemberActiveStatus = async (req, res) => {
   try {
-    const { memberId, isActive } = req.body;
+    const { memberId, isActive, reason, period } = req.body;
+    const ActivityLog = require("../Models/activityLogSchema");
 
     if (!memberId || typeof isActive !== "boolean") {
       return res.status(400).json({
@@ -850,11 +867,15 @@ const updateMemberActiveStatus = async (req, res) => {
       });
     }
 
-    const user = await User.findByIdAndUpdate(
-      memberId,
-      { isActive: isActive },
-      { new: true, runValidators: true }
-    ).select("-password -refreshToken");
+    const newHistoryEntry = {
+      isActive: isActive,
+      reason: reason || "No reason provided",
+      period: period || "Indefinite",
+      updatedBy: req.user.id,
+      updatedAt: new Date(),
+    };
+
+    const user = await User.findById(memberId);
 
     if (!user) {
       return res.status(404).json({
@@ -862,6 +883,28 @@ const updateMemberActiveStatus = async (req, res) => {
         message: "Member not found.",
       });
     }
+
+    // Update user status and add to history
+    user.isActive = isActive;
+    user.statusHistory.push(newHistoryEntry);
+
+    // If reactivating: reset joining date in membership details to "new joining time"
+    if (isActive && user.membershipRecordId) {
+      const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
+      await SfaMembershipDetails.findByIdAndUpdate(user.membershipRecordId, {
+        joiningDate: new Date()
+      });
+    }
+
+    await user.save();
+
+
+    const { logActivity } = require("../utils/activityLogger");
+    await logActivity({
+      req,
+      action: isActive ? "Member Activated" : "Member Deactivated",
+      description: `${isActive ? "Activated" : "Deactivated"} member ${user.name} (${user.sfaId || "No SFA ID"}). Reason: ${reason || "N/A"}. Period: ${period || "N/A"}.`,
+    });
 
     res.status(200).json({
       success: true,

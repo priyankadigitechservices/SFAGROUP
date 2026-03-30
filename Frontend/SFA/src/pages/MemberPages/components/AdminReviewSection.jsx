@@ -59,22 +59,24 @@ export default function AdminReviewSection({
       );
 
       if (response.data.success) {
-  // ✅ Check if already bypassed
-  if (response.data.alreadyBypassed) {
-    toast.success("Legacy check already completed and bypassed.");
-    setBypassSuccessful(true);
-  } else if (response.data.legacyFound) {
-    setLegacyRecords(response.data.records);
-    setShowLegacyDialog(true);
-    toast.info(`Found ${response.data.records.length} legacy record(s)`);
-  } else {
-    toast.success("No legacy history found. You can proceed with approval.");
-    setBypassSuccessful(true);
-  }
-}
+        // ✅ Check if already bypassed
+        if (response.data.alreadyBypassed) {
+          toast.success("Legacy check already completed and bypassed.");
+          setBypassSuccessful(true);
+        } else if (response.data.legacyFound) {
+          setLegacyRecords(response.data.records);
+          setShowLegacyDialog(true);
+          toast.info(`Found ${response.data.records.length} legacy record(s)`);
+        } else {
+          toast.success("No legacy history found. You can proceed with approval.");
+          setBypassSuccessful(true);
+        }
+      } else {
+        toast.error(response.data.message || "Failed to check legacy history");
+      }
     } catch (error) {
       console.error("Error checking legacy history:", error);
-      toast.error("Failed to check legacy history");
+      toast.error(error.response?.data?.message || "Failed to check legacy history");
     } finally {
       setIsCheckingLegacy(false);
     }
@@ -129,8 +131,8 @@ export default function AdminReviewSection({
           )}
           
           {isEditableRole ? (
-            // Check if decision is already final
-            form.approvalFlow?.[currentRoleInfo.key]?.isDecisionFinal ? (
+            // Check if decision is already made (Approved/Rejected)
+            form.approvalFlow?.[currentRoleInfo.key]?.status !== "pending" ? (
               // Read-only view for finalized decisions
               <div className="space-y-4">
                 <div className="p-6 border-2 border-gray-300 rounded-lg bg-gray-50">

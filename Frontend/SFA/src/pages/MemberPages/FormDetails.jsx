@@ -148,8 +148,8 @@ export default function FormDetails() {
         {/* Header Card */}
         <FormHeader formId={formId} formStatus={formStatus} />
 
-        {/* User Location Info Card */}
-        <LocationInfo user={user} />
+        {/* User Location Info Card — reads applicant's location from form.userId */}
+        <LocationInfo user={form?.userId} />
 
         {/* Personal Details Card */}
         <PersonalInfo formData={formData} />

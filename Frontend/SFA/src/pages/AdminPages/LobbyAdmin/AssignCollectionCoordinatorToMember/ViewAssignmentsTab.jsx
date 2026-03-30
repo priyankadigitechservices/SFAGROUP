@@ -63,9 +63,9 @@ export default function ViewAssignmentsTab() {
       await axiosInstance.post("/hq-admin/unassign-member", { memberId });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["collectionCoordinators"]);
-      queryClient.invalidateQueries(["coordinatorAssignments"]);
-      queryClient.invalidateQueries(["unassignedMembers"]);
+      queryClient.invalidateQueries({ queryKey: ["collectionCoordinators"] });
+      queryClient.invalidateQueries({ queryKey: ["coordinatorAssignments"] });
+      queryClient.invalidateQueries({ queryKey: ["unassignedMembers"] });
       toast.success("✅ Member unassigned successfully!");
     },
     onError: (error) => {

@@ -126,3 +126,8 @@ export const initiateFinancialCollection = async (requestId, data) => {
   );
   return response.data;
 };
+
+export const verifyFinancialRequestByDivisionAdmin = async (requestId, data) => {
+   const response = await axiosInstance.post(`/division-admin/financial-request/${requestId}/verify`, data);
+   return response.data;
+};

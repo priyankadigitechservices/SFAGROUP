@@ -12,6 +12,11 @@ import {
   MessageSquare,
   Send,
   AlertCircle,
+  Hash,
+  Mail,
+  XCircle,
+  Clock,
+  ExternalLink,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -29,6 +34,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import axiosInstance from "@/services/api/api";
+import { CASE_TYPE_CONFIG } from "@/pages/MemberPages/FinancialAidRequest/utils/caseTypeConfig";
 
 export default function RequestReview() {
   const { requestId } = useParams();
@@ -37,6 +43,7 @@ export default function RequestReview() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [reviewDecision, setReviewDecision] = useState("approved");
 
   // Review state
   const [documentRemarks, setDocumentRemarks] = useState({
@@ -65,10 +72,9 @@ export default function RequestReview() {
       });
 
       // Load existing review if present
-      const myReview = data.committeeReviews?.find(r => r.isMe);
+      const myReview = data.committeeReviews?.find(r => r.isLocked === true);
       if (myReview) {
         setFinalComment(myReview.finalComment || "");
-        // Load document remarks if saved
       }
     } catch (error) {
       console.error("Error fetching request:", error);
@@ -91,12 +97,12 @@ export default function RequestReview() {
     setDocumentRemarks({ ...documentRemarks, additionalDocumentsRemarks: updated });
   };
 
-  const handleSubmitReview = async () => {
+  const openConfirmDialog = (decision) => {
     if (!finalComment.trim() || finalComment.trim().length < 10) {
       toast.error("Please provide a final remark (minimum 10 characters)");
       return;
     }
-
+    setReviewDecision(decision);
     setConfirmDialogOpen(true);
   };
 
@@ -115,7 +121,7 @@ export default function RequestReview() {
         .filter(item => item.remark.trim());
 
       const payload = {
-        decision: "approved",
+        decision: reviewDecision,
         documentRemarks: {
           statusDetailsRemarks,
           paySlipRemark: documentRemarks.paySlipRemark,
@@ -126,7 +132,7 @@ export default function RequestReview() {
 
       await axiosInstance.put(`/committee-member/financial-request/${requestId}/review`, payload);
       
-      toast.success("Review submitted successfully!");
+      toast.success(`Review ${reviewDecision === "approved" ? "approved" : "rejected"} successfully!`);
       navigate("/committee/dashboard");
     } catch (error) {
       console.error("Error submitting review:", error);
@@ -136,8 +142,24 @@ export default function RequestReview() {
     }
   };
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
+  const getCaseTypeInfo = (type) => {
+    if (!type) return { name: "General Help Case", style: "bg-slate-100 text-slate-700 border-slate-200" };
+    const config = CASE_TYPE_CONFIG[type];
+    const mapping = {
+      sick: "bg-blue-100 text-blue-700 border-blue-200",
+      removal: "bg-orange-100 text-orange-700 border-orange-200",
+      death: "bg-purple-100 text-purple-700 border-purple-200",
+      spad: "bg-red-100 text-red-700 border-red-200",
+      dismissed: "bg-zinc-100 text-zinc-700 border-zinc-200",
+    };
+    return {
+      name: config ? `${config.name.en} / ${config.name.hi}` : type.toUpperCase(),
+      style: mapping[type] || "bg-gray-100 text-gray-700 border-gray-200"
+    };
+  };
+
+  const formatDate = (dateString = new Date()) => {
+    return new Date(dateString).toLocaleDateString("en-IN", {
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -146,299 +168,294 @@ export default function RequestReview() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600 mx-auto mb-4" />
-          <p className="text-gray-600">Loading request details...</p>
+          <Loader2 className="h-12 w-12 animate-spin text-blue-600 mx-auto mb-4" />
+          <p className="text-slate-600 font-bold italic animate-pulse">Fetching request artifacts...</p>
         </div>
       </div>
     );
   }
 
   if (!request) return null;
+  const caseInfo = getCaseTypeInfo(request.caseType);
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/committee/dashboard")}
-            className="mb-4"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Requests
-          </Button>
-          <h1 className="text-3xl font-bold text-gray-900">Review Financial Aid Request</h1>
-          <p className="text-gray-600 mt-2">
-            Review all details and provide your feedback
-          </p>
+    <div className="min-h-screen bg-slate-50/70 py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto">
+        {/* Header Navigation */}
+        <div className="mb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <Button
+              variant="ghost"
+              onClick={() => navigate("/committee/dashboard")}
+              className="mb-4 text-slate-500 hover:text-blue-600 hover:bg-blue-50 -ml-2"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Request List
+            </Button>
+            <div className="flex items-center gap-4">
+              <div className="bg-white p-3 rounded-2xl shadow-sm border border-slate-200">
+                <FileText className="h-8 w-8 text-blue-600" />
+              </div>
+              <div>
+                <h1 className="text-3xl font-black text-slate-900 tracking-tight uppercase">Request Review</h1>
+                <p className="text-slate-500 font-medium">Detailed audit of financial aid application</p>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+             <Badge className={`px-4 py-2 text-sm font-black uppercase tracking-wider rounded-xl border-2 ${caseInfo.style}`}>
+                {caseInfo.name}
+             </Badge>
+          </div>
         </div>
 
-        {/* Request Information */}
-        <Card className="p-6 mb-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <User className="h-5 w-5 text-blue-600" />
-            Request Information
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-            <div>
-              <p className="text-gray-600">Member Name</p>
-              <p className="font-semibold text-gray-900">{request.memberName}</p>
-            </div>
-            <div>
-              <p className="text-gray-600">ID</p>
-              <p className="font-semibold text-gray-900">
-                {request.memberSFAID || request.memberCMSID}
-              </p>
-            </div>
-            <div>
-              <p className="text-gray-600">Request Period</p>
-              <p className="font-semibold text-gray-900">
-                {request.requestMonth} {request.requestYear}
-              </p>
-            </div>
-            <div>
-              <p className="text-gray-600">Submitted On</p>
-              <p className="font-semibold text-gray-900">
-                {formatDate(request.submittedAt)}
-              </p>
-            </div>
-          </div>
-          <Separator className="my-4" />
-          <div>
-            <p className="text-gray-600 mb-2">Description</p>
-            <p className="text-gray-900">{request.briefDescription}</p>
-          </div>
-        </Card>
-
-        {/* HQ Admin Review */}
-        {request.hqAdminReview && request.hqAdminReview.decision !== "pending" && (
-          <Card className="p-6 mb-6 bg-green-50 border-green-200">
-            <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-green-600" />
-              HQ Admin Review
-            </h2>
-            <div className="space-y-3">
-              <div>
-                <p className="text-sm text-gray-600">Reviewer</p>
-                <p className="font-semibold text-gray-900">{request.hqAdminReview.reviewerName}</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-600">Decision</p>
-                <Badge className="bg-green-500 text-white">
-                  {request.hqAdminReview.decision.toUpperCase()}
-                </Badge>
-              </div>
-              {request.hqAdminReview.notes && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+          {/* Main Review Content */}
+          <div className="lg:col-span-2 space-y-8">
+            {/* Beneficiary Profile Card */}
+            <Card className="p-8 border-none shadow-md bg-white rounded-3xl relative overflow-hidden">
+               <div className="absolute top-0 right-0 w-32 h-32 bg-slate-50 rounded-full -mr-16 -mt-16 opacity-50" />
+               <h2 className="text-xl font-black text-slate-900 mb-6 flex items-center gap-2">
+                <User className="h-6 w-6 text-blue-600" />
+                Beneficiary Information
+              </h2>
+              <div className="grid grid-cols-2 gap-y-6 gap-x-8 text-sm">
                 <div>
-                  <p className="text-sm text-gray-600">Remarks</p>
-                  <p className="text-gray-900 bg-white p-3 rounded border">
-                    {request.hqAdminReview.notes}
+                  <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] mb-1">Full legal Name</p>
+                  <p className="font-extrabold text-slate-900 text-lg uppercase">{request.memberName}</p>
+                </div>
+                <div>
+                  <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] mb-1">Registration Identifier</p>
+                  <p className="font-extrabold text-slate-900 text-lg flex items-center gap-2">
+                    <Hash className="h-4 w-4 text-blue-500" />
+                    {request.memberSFAID || request.memberCMSID}
                   </p>
                 </div>
-              )}
-            </div>
-          </Card>
-        )}
-
-        {/* Document Reviews */}
-        <Card className="p-6 mb-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <FileText className="h-5 w-5 text-blue-600" />
-            Document Review
-          </h2>
-
-          {/* Status Details */}
-          {request.statusDetails && request.statusDetails.length > 0 && (
-            <div className="mb-6">
-              <h3 className="font-semibold text-gray-900 mb-3">Status Detail Documents</h3>
-              <div className="space-y-4">
-                {request.statusDetails.map((detail, index) => (
-                  <div key={index} className="border rounded-lg p-4 bg-gray-50">
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1">
-                        <p className="font-medium text-gray-900 mb-1">
-                          {detail.statusDescription}
-                        </p>
-                        <p className="text-sm text-gray-600">
-                          {formatDate(detail.startDate)} - {formatDate(detail.endDate)}
-                        </p>
-                      </div>
-                      {detail.relatedDocument && (
-                        <a
-                          href={detail.relatedDocument}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex-shrink-0"
-                        >
-                          <Button size="sm" variant="outline">
-                            <Download className="h-4 w-4 mr-2" />
-                            View
-                          </Button>
-                        </a>
-                      )}
-                    </div>
-                    <Textarea
-                      placeholder="Add your remark for this document (optional)..."
-                      value={documentRemarks.statusDetailsRemarks[index]?.remark || ""}
-                      onChange={(e) => handleStatusDetailRemarkChange(index, e.target.value)}
-                      rows={2}
-                      className="mt-2"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Pay Slip */}
-          {request.paySlipFile && (
-            <div className="mb-6">
-              <h3 className="font-semibold text-gray-900 mb-3">Pay Slip Document</h3>
-              <div className="border rounded-lg p-4 bg-gray-50">
-                <div className="flex items-center justify-between mb-3">
-                  <p className="font-medium text-gray-900">Pay Slip</p>
-                  <a
-                    href={request.paySlipFile}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Button size="sm" variant="outline">
-                      <Download className="h-4 w-4 mr-2" />
-                      View
-                    </Button>
-                  </a>
+                <div>
+                  <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] mb-1">Application Period</p>
+                  <p className="font-extrabold text-slate-900 flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-orange-500" />
+                    {request.requestMonth} {request.requestYear}
+                  </p>
                 </div>
-                <Textarea
-                  placeholder="Add your remark for the pay slip (optional)..."
-                  value={documentRemarks.paySlipRemark}
-                  onChange={(e) =>
-                    setDocumentRemarks({ ...documentRemarks, paySlipRemark: e.target.value })
-                  }
-                  rows={2}
-                />
+                <div>
+                  <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] mb-1">Submission Date</p>
+                  <p className="font-extrabold text-slate-900 flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-emerald-500" />
+                    {formatDate(request.submittedAt)}
+                  </p>
+                </div>
               </div>
-            </div>
-          )}
+              <Separator className="my-8 opacity-50" />
+              <div>
+                <p className="text-slate-400 font-bold uppercase tracking-widest text-[10px] mb-2">Statement of Purpose / Brief Description</p>
+                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100 italic text-slate-600 leading-relaxed font-medium">
+                  "{request.briefDescription}"
+                </div>
+              </div>
+            </Card>
 
-          {/* Additional Documents */}
-          {request.additionalDocuments && request.additionalDocuments.length > 0 && (
-            <div>
-              <h3 className="font-semibold text-gray-900 mb-3">Additional Documents</h3>
-              <div className="space-y-4">
-                {request.additionalDocuments.map((doc, index) => (
-                  <div key={index} className="border rounded-lg p-4 bg-gray-50">
-                    <div className="flex items-center justify-between mb-3">
-                      <p className="font-medium text-gray-900">{doc.documentName}</p>
+            {/* Document Audit Section */}
+            <Card className="p-8 border-none shadow-md bg-white rounded-3xl">
+              <h2 className="text-xl font-black text-slate-900 mb-6 flex items-center gap-2">
+                <FileText className="h-6 w-6 text-indigo-600" />
+                Document-Wise Audit
+              </h2>
+
+              {/* Status Details */}
+              {request.statusDetails && request.statusDetails.length > 0 && (
+                <div className="space-y-6">
+                  {request.statusDetails.map((detail, index) => (
+                    <div key={index} className="group border border-slate-100 rounded-3xl p-6 bg-slate-50/30 transition-all hover:bg-white hover:shadow-lg hover:border-blue-100">
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-4">
+                        <div className="flex-1">
+                          <p className="text-[10px] font-black uppercase tracking-widest text-indigo-500 mb-1">Clinical / Service Status</p>
+                          <h4 className="font-extrabold text-slate-900 mb-1">
+                            {detail.statusDescription}
+                          </h4>
+                          <p className="text-xs text-slate-500 font-bold flex items-center gap-1.5 uppercase tracking-tighter">
+                            <Clock className="h-3 w-3" />
+                            {formatDate(detail.startDate)} <ArrowLeft className="h-3 w-3 rotate-180" /> {formatDate(detail.endDate)}
+                          </p>
+                        </div>
+                        {detail.relatedDocument && (
+                          <a
+                            href={detail.relatedDocument}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="group/btn"
+                          >
+                            <Button size="sm" variant="outline" className="rounded-xl border-slate-200 group-hover/btn:border-blue-500 group-hover/btn:text-blue-600 font-bold">
+                              <ExternalLink className="h-3.5 w-3.5 mr-2" />
+                              Inspect
+                            </Button>
+                          </a>
+                        )}
+                      </div>
+                      <Textarea
+                        placeholder="Expert remark for this document..."
+                        value={documentRemarks.statusDetailsRemarks[index]?.remark || ""}
+                        onChange={(e) => handleStatusDetailRemarkChange(index, e.target.value)}
+                        rows={2}
+                        className="rounded-xl border-transparent bg-slate-100/50 focus:bg-white focus:border-blue-300 transition-all text-sm font-medium"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Pay Slip */}
+              {request.paySlipFile && (
+                <div className="mt-8">
+                  <div className="border border-slate-100 rounded-3xl p-6 bg-slate-50/30">
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-emerald-500 mb-1">Financial Artifact</p>
+                        <p className="font-extrabold text-slate-900">Current Salary Pay Slip</p>
+                      </div>
                       <a
-                        href={doc.documentPath}
+                        href={request.paySlipFile}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        <Button size="sm" variant="outline">
-                          <Download className="h-4 w-4 mr-2" />
-                          View
+                        <Button size="sm" variant="outline" className="rounded-xl border-slate-200 font-bold">
+                          <Download className="h-3.5 w-3.5 mr-2" />
+                          Download
                         </Button>
                       </a>
                     </div>
                     <Textarea
-                      placeholder="Add your remark for this document (optional)..."
-                      value={documentRemarks.additionalDocumentsRemarks[index]?.remark || ""}
-                      onChange={(e) => handleAdditionalDocRemarkChange(index, e.target.value)}
+                      placeholder="Salary verification remark..."
+                      value={documentRemarks.paySlipRemark}
+                      onChange={(e) =>
+                        setDocumentRemarks({ ...documentRemarks, paySlipRemark: e.target.value })
+                      }
                       rows={2}
+                      className="rounded-xl border-transparent bg-slate-100/50 focus:bg-white focus:border-blue-300 transition-all text-sm font-medium"
                     />
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </Card>
+                </div>
+              )}
+            </Card>
+          </div>
 
-        {/* Final Review */}
-        <Card className="p-6 mb-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <MessageSquare className="h-5 w-5 text-blue-600" />
-            Final Review
-          </h2>
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Overall Remark <span className="text-red-500">*</span>
-              </label>
-              <Textarea
-                placeholder="Provide your overall assessment and recommendation (minimum 10 characters)..."
-                value={finalComment}
-                onChange={(e) => setFinalComment(e.target.value)}
-                rows={4}
-                className={finalComment.length > 0 && finalComment.length < 10 ? "border-red-500" : ""}
-              />
-              <p className="text-sm text-gray-500 mt-1">
-                {finalComment.length}/10 characters minimum
-              </p>
-            </div>
+          {/* Sidebar Audit Form */}
+          <div className="space-y-8">
+             {/* HQ Admin Review Insight */}
+             {request.hqAdminReview && request.hqAdminReview.decision !== "pending" && (
+              <Card className="p-6 border-none shadow-md bg-white rounded-3xl border-l-4 border-l-emerald-400">
+                <h2 className="text-sm font-black text-slate-900 mb-4 flex items-center gap-2 uppercase tracking-widest">
+                  <CheckCircle className="h-4 w-4 text-emerald-500" />
+                  HQ Audit Feedback
+                </h2>
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-full bg-slate-50 flex items-center justify-center font-black text-slate-400 text-xs shadow-inner">
+                      HQ
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Reviewer</p>
+                      <p className="text-xs font-black text-slate-700">{request.hqAdminReview.reviewerName}</p>
+                    </div>
+                  </div>
+                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 italic text-xs text-slate-600 font-medium">
+                    "{request.hqAdminReview.notes}"
+                  </div>
+                </div>
+              </Card>
+            )}
 
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <div className="flex items-start gap-2">
-                <AlertCircle className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                <div className="text-sm text-blue-900">
-                  <p className="font-semibold mb-1">Review Guidelines</p>
-                  <ul className="list-disc list-inside space-y-1">
-                    <li>Document remarks are optional but recommended</li>
-                    <li>Final remark is required (minimum 10 characters)</li>
-                    <li>Once submitted, you cannot modify your review</li>
-                    <li>Your feedback will be visible to HQ Admin and Division Admin</li>
-                  </ul>
+            {/* Decision Actions */}
+            <Card className="p-8 border-none shadow-2xl bg-white rounded-[40px] sticky top-10">
+              <h2 className="text-lg font-black text-slate-900 mb-6 flex items-center gap-2 uppercase tracking-widest">
+                <MessageSquare className="h-5 w-5 text-blue-600" />
+                Final Verdict
+              </h2>
+              <div className="space-y-6">
+                <div>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                    Professional Assessment <span className="text-red-500">*</span>
+                  </label>
+                  <Textarea
+                    placeholder="Enter your expert assessment (Min 10 characters)..."
+                    value={finalComment}
+                    onChange={(e) => setFinalComment(e.target.value)}
+                    rows={6}
+                    className={`rounded-2xl border-2 transition-all p-4 font-medium ${finalComment.length > 0 && finalComment.length < 10 ? "border-red-100 bg-red-50/30" : "border-slate-100 bg-slate-50 focus:bg-white focus:border-blue-400"}`}
+                  />
+                  <div className="flex justify-between mt-2 px-1">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase">{finalComment.length} chars</span>
+                    {finalComment.length < 10 && <span className="text-[10px] font-bold text-red-400 uppercase tracking-widest">Action Locked</span>}
+                  </div>
+                </div>
+
+                <div className="p-5 bg-blue-50/50 rounded-2xl border border-blue-100 flex items-start gap-3">
+                   <AlertCircle className="h-5 w-5 text-blue-500 flex-shrink-0" />
+                   <p className="text-[10px] font-bold text-blue-800 leading-normal">Your verdict will be recorded permanently as part of the digital audit trail for this request.</p>
+                </div>
+
+                <div className="space-y-3 pt-2">
+                  <Button
+                    onClick={() => openConfirmDialog("approved")}
+                    disabled={submitting || finalComment.length < 10}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-100 py-7 font-black text-base rounded-2xl transition-all hover:scale-[1.02]"
+                  >
+                    {submitting && reviewDecision === "approved" ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <>
+                        <Send className="h-5 w-5 mr-3" />
+                        APPROVE REQUEST
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    onClick={() => openConfirmDialog("rejected")}
+                    disabled={submitting || finalComment.length < 10}
+                    variant="outline"
+                    className="w-full border-red-100 text-red-500 hover:bg-red-50 py-7 font-black text-base rounded-2xl transition-all"
+                  >
+                     {submitting && reviewDecision === "rejected" ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <>
+                        <XCircle className="h-5 w-5 mr-3" />
+                        REJECT CASE
+                      </>
+                    )}
+                  </Button>
                 </div>
               </div>
-            </div>
-
-            <Button
-              onClick={handleSubmitReview}
-              disabled={submitting || finalComment.length < 10}
-              className="w-full bg-green-600 hover:bg-green-700"
-              size="lg"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                  Submitting Review...
-                </>
-              ) : (
-                <>
-                  <Send className="h-5 w-5 mr-2" />
-                  Approve Request
-                </>
-              )}
-            </Button>
+            </Card>
           </div>
-        </Card>
+        </div>
       </div>
 
-      {/* Confirmation Dialog */}
+      {/* Audit Confirmation Dialog */}
       <AlertDialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-3xl p-8 border-none shadow-2xl max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-green-600" />
-              Confirm Review Submission
+            <div className={`h-16 w-16 ${reviewDecision === "approved" ? "bg-emerald-100 text-emerald-600" : "bg-red-100 text-red-600"} rounded-full flex items-center justify-center mx-auto mb-6`}>
+              {reviewDecision === "approved" ? <CheckCircle className="h-10 w-10" /> : <XCircle className="h-10 w-10" />}
+            </div>
+            <AlertDialogTitle className="text-2xl font-black text-center text-slate-900 uppercase tracking-tight">
+              Confirm {reviewDecision}
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to approve this financial aid request? Once submitted, you cannot modify your review.
-              <div className="mt-4 p-3 bg-gray-50 rounded border">
-                <p className="text-sm font-semibold text-gray-900">Your Final Remark:</p>
-                <p className="text-sm text-gray-700 mt-1">{finalComment}</p>
-              </div>
+            <AlertDialogDescription className="text-center text-slate-500 font-medium px-4">
+              Are you sure you want to {reviewDecision} this application? This action will generate a digital signature and lock your review permanently.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogFooter className="flex flex-col sm:flex-row gap-3 pt-6">
+            <AlertDialogCancel className="flex-1 rounded-2xl py-6 font-black uppercase text-xs tracking-widest text-slate-400 border-none bg-slate-100 hover:bg-slate-200">
+              Go Back
+            </AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmSubmit}
-              className="bg-green-600 hover:bg-green-700"
+              className={`flex-1 rounded-2xl py-6 font-black uppercase text-xs tracking-widest text-white shadow-lg ${reviewDecision === "approved" ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-100" : "bg-red-600 hover:bg-red-700 shadow-red-100"}`}
             >
-              Confirm & Submit
+              Sign & Confirm
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

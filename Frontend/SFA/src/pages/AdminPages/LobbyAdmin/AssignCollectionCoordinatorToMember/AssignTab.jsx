@@ -57,9 +57,9 @@ export default function AssignTab() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries(["collectionCoordinators"]);
-      queryClient.invalidateQueries(["coordinatorAssignments"]);
-      queryClient.invalidateQueries(["unassignedMembers"]);
+      queryClient.invalidateQueries({ queryKey: ["collectionCoordinators"] });
+      queryClient.invalidateQueries({ queryKey: ["coordinatorAssignments"] });
+      queryClient.invalidateQueries({ queryKey: ["unassignedMembers"] });
       setSelectedCoordinator("");
       setSelectedMembers([]);
       toast.success("✅ Members assigned successfully!");

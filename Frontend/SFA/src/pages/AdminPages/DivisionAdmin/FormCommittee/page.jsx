@@ -109,10 +109,10 @@ export default function ManageCommittee() {
     try {
       if (dialogAction === "assign") {
         await axiosInstance.post(`/division-admin/assign-committee-member/${selectedUser._id}`);
-        toast.success(`Committee Member role assigned to ${selectedUser.name}`);
+        toast.success(`General Committee Member role assigned to ${selectedUser.name}`);
       } else {
         await axiosInstance.delete(`/division-admin/remove-committee-member/${selectedUser._id}`);
-        toast.success(`Committee Member role removed from ${selectedUser.name}`);
+        toast.success(`General Committee Member role removed from ${selectedUser.name}`);
       }
       
       await fetchCommitteeMembers();
@@ -129,7 +129,7 @@ export default function ManageCommittee() {
 
   // Filter users for assignment (exclude existing committee members and search)
   const availableUsers = allUsers.filter(user => {
-    const isNotCommitteeMember = !user.role?.includes("Committee Member");
+    const isNotCommitteeMember = !user.role?.includes("General Committee Member");
     if (!isNotCommitteeMember) return false;
 
     if (!searchTerm.trim()) return true;
@@ -166,7 +166,7 @@ export default function ManageCommittee() {
               <Shield className="h-8 w-8 text-blue-600" />
               <div>
                 <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-                  Committee Members
+                  General Committee Members
                 </h1>
                 <p className="text-sm sm:text-base text-gray-600">
                   Manage your division's committee members
@@ -196,7 +196,7 @@ export default function ManageCommittee() {
           <Card className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-600">Total Committee Members</p>
+                <p className="text-sm text-gray-600">Total General Committee Members</p>
                 <p className="text-4xl font-bold text-purple-600">
                   {committeeMembers.length}
                 </p>
@@ -206,12 +206,12 @@ export default function ManageCommittee() {
           </Card>
         </div>
 
-        {/* Committee Members List */}
+        {/* General Committee Members List */}
         {committeeMembers.length === 0 ? (
           <Card className="p-12 text-center">
             <Users className="h-16 w-16 text-gray-300 mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              No Committee Members
+              No General Committee Members
             </h3>
             <p className="text-gray-600 mb-4">
               You haven't assigned any committee members yet.
@@ -295,7 +295,7 @@ export default function ManageCommittee() {
               Assign Committee Role
             </DialogTitle>
             <DialogDescription>
-              Search and select a member to assign the Committee Member role
+              Search and select a member to assign the General Committee Member role
             </DialogDescription>
           </DialogHeader>
 
@@ -325,7 +325,7 @@ export default function ManageCommittee() {
                 <p className="text-gray-600">
                   {searchTerm
                     ? "No users found matching your search"
-                    : "All members already have Committee Member role"}
+                    : "All members already have General Committee Member role"}
                 </p>
               </div>
             ) : (
@@ -380,17 +380,17 @@ export default function ManageCommittee() {
               ) : (
                 <UserMinus className="h-5 w-5 text-red-600" />
               )}
-              {dialogAction === "assign" ? "Assign Committee Member" : "Remove Committee Member"}
+              {dialogAction === "assign" ? "Assign General Committee Member" : "Remove General Committee Member"}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {dialogAction === "assign" ? (
                 <>
-                  Are you sure you want to assign the <strong>Committee Member</strong> role to{" "}
+                  Are you sure you want to assign the <strong>General Committee Member</strong> role to{" "}
                   <strong>{selectedUser?.name}</strong>? They will be able to review financial aid requests.
                 </>
               ) : (
                 <>
-                  Are you sure you want to remove the <strong>Committee Member</strong> role from{" "}
+                  Are you sure you want to remove the <strong>General Committee Member</strong> role from{" "}
                   <strong>{selectedUser?.name}</strong>? They will no longer be able to review financial aid requests.
                 </>
               )}

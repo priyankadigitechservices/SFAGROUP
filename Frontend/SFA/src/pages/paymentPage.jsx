@@ -1,5 +1,7 @@
 "use client";
 
+import React, { useState, useEffect } from "react";
+import axiosInstance from "@/services/api/api";
 import {
   Table,
   TableBody,
@@ -12,6 +14,13 @@ import {
 } from "@/components/ui/table";
 import { getMyBenefits } from "@/services/api/api";
 import { Loader2, ArrowUpRight, ArrowDownLeft, Wallet, History, CreditCard, Receipt, Gift, MapPin } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+
+// Helper function to convert month number to word
+const getMonthWord = (month) => {
+  const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  return months[month - 1] || month;
+};
 
 export default function PaymentPage() {
   const [payments, setPayments] = useState(null); 
@@ -27,7 +36,7 @@ export default function PaymentPage() {
           getMyBenefits()
         ]);
         setPayments(payRes.data.payments || []);
-        setBenefits(benRes.data || []);
+        setBenefits(benRes.data.data || []);
       } catch (error) {
         console.error("Error fetching data:", error);
         setPayments([]);

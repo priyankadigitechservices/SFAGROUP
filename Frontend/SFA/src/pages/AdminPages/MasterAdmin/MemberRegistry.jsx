@@ -18,9 +18,14 @@ import {
   ChevronRight,
   TrendingUp,
   XCircle,
-  Briefcase
+  Briefcase,
+  PlusCircle,
+  History,
+  ArrowRight,
+  Loader2,
+  CalendarIcon
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -31,12 +36,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import { toast } from "react-toastify";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const MemberRegistry = () => {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   
+  // Past members
+  const [pastMembers, setPastMembers] = useState([]);
+  const [pastLoading, setPastLoading] = useState(false);
   // Filter Options
   const [filterOptions, setFilterOptions] = useState({
     zones: [],
@@ -138,6 +154,24 @@ const MemberRegistry = () => {
     }
   };
 
+  const fetchPastMembers = async () => {
+    try {
+      setPastLoading(true);
+      const params = {};
+      if (filters.zone !== "all") params.zone = filters.zone;
+      if (filters.division !== "all") params.division = filters.division;
+
+      const response = await axiosInstance.get("/master-admin/get-past-members", { params });
+      if (response.data.success) {
+        setPastMembers(response.data.members || []);
+      }
+    } catch (error) {
+      console.error("Error fetching past members:", error);
+    } finally {
+      setPastLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchFilterData();
   }, []);
@@ -145,6 +179,7 @@ const MemberRegistry = () => {
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchMembers();
+      fetchPastMembers();
     }, 400);
     return () => clearTimeout(timer);
   }, [filters]);
@@ -181,7 +216,18 @@ const MemberRegistry = () => {
         </div>
       </div>
 
-      <Card className="border-none shadow-xl bg-white/50 backdrop-blur-sm">
+      <Tabs defaultValue="active" className="space-y-6">
+        <TabsList className="bg-white/50 backdrop-blur-md p-1.5 rounded-2xl h-14 w-full md:w-auto self-start border border-white/50 shadow-sm">
+          <TabsTrigger value="active" className="rounded-xl h-full px-8 font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm">
+            Active Personnel
+          </TabsTrigger>
+          <TabsTrigger value="past" className="rounded-xl h-full px-8 font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm">
+            Historical Archive
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="active" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+          <Card className="border-none shadow-xl bg-white/50 backdrop-blur-sm">
         <CardHeader className="pb-4 pt-6">
           <CardTitle className="text-sm font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-2">
             <Filter className="h-4 w-4" /> Filters & Analytics
@@ -290,7 +336,7 @@ const MemberRegistry = () => {
                   <th className="px-4 py-4 font-extrabold border-r border-slate-700 w-[120px]">SFA ID</th>
                   <th className="px-4 py-4 font-bold border-r">Railway Unit (Z/D/H)</th>
                   <th className="px-4 py-4 font-bold border-r font-mono w-[160px]">PF No / HRMS ID</th>
-                  <th className="px-4 py-4 font-extrabold border-r border-slate-700 w-[180px]">Member Name</th>
+                  <th className="px-4 py-4 font-extrabold border-r border-slate-700 w-[180px]">Name as per SFA</th>
                   <th className="px-4 py-4 font-extrabold border-r border-slate-700 w-[180px]">Father's Name</th>
                   <th className="px-4 py-4 font-bold border-r">CMS ID</th>
                   <th className="px-4 py-4 font-bold border-r">Designation</th>
@@ -301,7 +347,7 @@ const MemberRegistry = () => {
                   <th className="px-4 py-4 font-bold border-r">Coordinator</th>
                   <th className="px-4 py-4 font-bold border-r">Email Address</th>
                   <th className="px-4 py-4 font-bold border-r text-center">DOB</th>
-                  <th className="px-4 py-4 font-bold text-center">System Status</th>
+                  <th className="px-4 py-4 font-bold text-center border-r">System Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 bg-white">
@@ -438,9 +484,124 @@ const MemberRegistry = () => {
             </div>
           )}
         </CardContent>
-      </Card>
+        </Card>
+        </TabsContent>
+
+        <TabsContent value="past" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+           <PastMembersList members={pastMembers} isLoading={pastLoading} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
+
+function PastMembersList({ members, isLoading }) {
+  if (isLoading) {
+    return (
+      <Card className="border-none shadow-xl bg-white/50 backdrop-blur-sm overflow-hidden rounded-[2rem]">
+        <CardContent className="p-12 text-center">
+          <Loader2 className="w-12 h-12 animate-spin text-blue-600 mx-auto mb-4" />
+          <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Retrieving Institutional Archives...</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (members.length === 0) {
+    return (
+      <Card className="border-none shadow-xl bg-white/50 backdrop-blur-sm overflow-hidden rounded-[2rem]">
+        <CardContent className="p-16 text-center">
+          <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <History className="w-10 h-10 text-slate-300" />
+          </div>
+          <h3 className="text-xl font-black text-slate-900 mb-2">Archive Empty</h3>
+          <p className="text-slate-500 font-medium max-w-xs mx-auto">No matching historical transfer records found for the current filter criteria.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="border-none shadow-2xl bg-white/50 backdrop-blur-sm overflow-hidden rounded-[2rem] border-slate-100/50">
+      <CardHeader className="bg-gradient-to-br from-slate-900 to-slate-800 p-8 text-white relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
+        <div className="relative z-10 flex items-center gap-4">
+          <div className="p-3 bg-white/10 rounded-2xl backdrop-blur-md border border-white/20">
+            <History className="w-6 h-6 text-blue-400" />
+          </div>
+          <div>
+            <CardTitle className="text-2xl font-black tracking-tight uppercase">Master Transfer Log</CardTitle>
+            <CardDescription className="text-slate-400 font-black uppercase tracking-[0.2em] text-[8px] mt-1">Audit Protocol: Multi-Zone Personnel Movement Ledger</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader className="bg-slate-50/50">
+              <TableRow className="border-slate-100">
+                <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-400 py-6 px-8">Member Identity</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-400 py-6 text-center">Origin Unit</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-400 py-6">Destination Hub</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-400 py-6">Transfer Date</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-400 py-6 text-right px-8">System Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {members.map((transfer) => (
+                <TableRow key={transfer._id} className="group hover:bg-blue-50/20 transition-all duration-300 border-slate-50/50">
+                  <TableCell className="py-6 px-8">
+                    <div className="flex items-center gap-4">
+                      <Avatar className="w-12 h-12 border-2 border-white shadow-xl group-hover:scale-110 transition-transform duration-500">
+                        <AvatarImage src={transfer.userId?.avatar || transfer.userId?.Avatar} />
+                        <AvatarFallback className="bg-slate-900 text-white font-black text-xs">
+                          {transfer.userId?.name?.split(" ").map(n => n[0]).join("")}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="font-black text-slate-900 group-hover:text-blue-600 transition-colors uppercase tracking-tight text-sm">{transfer.userId?.name}</p>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{transfer.userId?.sfaId || 'PENDING'}</p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <div className="flex flex-col gap-0.5">
+                       <span className="font-black text-slate-700 text-[10px] uppercase">{transfer.oldZone?.name || 'EXT'}</span>
+                       <span className="text-[8px] font-bold text-slate-400 uppercase">{transfer.oldDivision?.name || 'N/A'}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col gap-1">
+                       <div className="flex items-center gap-2">
+                          <div className="p-1 bg-blue-50 rounded">
+                             <ArrowRight className="w-3 h-3 text-blue-500" />
+                          </div>
+                          <span className="font-black text-slate-700 text-[10px] uppercase tracking-widest">{transfer.newHQ?.name || 'EXTERNAL_HQ'}</span>
+                       </div>
+                       <div className="flex items-center gap-2 text-slate-400">
+                          <span className="font-bold text-[8px] uppercase tracking-widest">{transfer.newDivision?.name || 'OTHER_DIVISION'}</span>
+                       </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2 text-slate-500">
+                       <CalendarIcon className="w-3.5 h-3.5 text-blue-400" />
+                       <span className="font-bold text-[10px] uppercase tracking-widest">{new Date(transfer.reviewedAt || transfer.updatedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' })}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right px-8">
+                    <Badge className="bg-emerald-500 text-white border-none font-black text-[9px] uppercase tracking-widest px-4 py-1.5 rounded-full shadow-lg shadow-emerald-900/10">
+                      SECURED TRAN
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default MemberRegistry;

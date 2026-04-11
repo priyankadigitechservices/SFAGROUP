@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,7 @@ export default function SubDepartmentManagement({ formOnly = false }) {
   const [selectedDeptForSub, setSelectedDeptForSub] = useState("");
   const [subDeptName, setSubDeptName] = useState("");
   const [subDeptCode, setSubDeptCode] = useState("");
+  const [isVisibleToNewJoiner, setIsVisibleToNewJoiner] = useState(true);
 
   // Fetch departments
   const { data: departments = [], isLoading: depsLoading } = useQuery({
@@ -56,6 +58,7 @@ export default function SubDepartmentManagement({ formOnly = false }) {
       setSubDeptName("");
       setSubDeptCode("");
       setSelectedDeptForSub("");
+      setIsVisibleToNewJoiner(true);
       queryClient.invalidateQueries(["allSubDepartments"]);
     },
     onError: (error) => {
@@ -76,6 +79,7 @@ export default function SubDepartmentManagement({ formOnly = false }) {
       name: subDeptName,
       code: subDeptCode,
       departmentId: selectedDeptForSub,
+      isVisibleToNewJoiner: isVisibleToNewJoiner,
     });
   };
 
@@ -117,6 +121,16 @@ export default function SubDepartmentManagement({ formOnly = false }) {
           value={subDeptCode}
           onChange={(e) => setSubDeptCode(e.target.value)}
         />
+      </div>
+      <div className="space-y-2 flex flex-col justify-end">
+        <div className="flex items-center space-x-2 border p-2 rounded-md h-10">
+          <Switch
+            id="subdept-visibility-new"
+            checked={isVisibleToNewJoiner}
+            onCheckedChange={setIsVisibleToNewJoiner}
+          />
+          <Label htmlFor="subdept-visibility-new" className="text-xs cursor-pointer">Visible to Joiner</Label>
+        </div>
       </div>
       <div className="flex items-end">
         <Button
@@ -182,6 +196,9 @@ export default function SubDepartmentManagement({ formOnly = false }) {
                     <p className="text-sm text-blue-600 mt-1">
                       Department: {sub.department?.name || sub.departmentID?.name || "N/A"}
                     </p>
+                    <Badge variant={sub.isVisibleToNewJoiner !== false ? "outline" : "destructive"} className="mt-2">
+                       {sub.isVisibleToNewJoiner !== false ? "Visible/Joiner" : "Hidden/Joiner"}
+                    </Badge>
                   </div>
                 </Card>
               ))}

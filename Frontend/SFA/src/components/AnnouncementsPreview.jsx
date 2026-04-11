@@ -6,6 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchUserAnnouncements } from "@/services/api/api";
 import { Link } from "react-router-dom";
 import { Megaphone } from "lucide-react";
+import { useSelector } from "react-redux";
+import { selectAuth } from "@/redux/slice/authSlice";
 
 // Skeleton component for announcements
 const AnnouncementSkeleton = () => (
@@ -29,7 +31,23 @@ export default function AnnouncementsPreview({ limit = 3 }) {
     queryFn: () => fetchUserAnnouncements(limit),
   });
 
+  const { currentRole } = useSelector(selectAuth);
   const announcements = data?.announcements || [];
+
+  const getBasePath = () => {
+    switch (currentRole) {
+      case "Master Admin": return "/master-admin";
+      case "Division Admin": return "/division-admin";
+      case "HQ Admin": return "/lobby-admin";
+      case "Collection Admin": return "/collection-admin";
+      case "General Committee Member":
+      case "Committee Member": return "/committee";
+      case "Central Committee Member": return "/central-committee";
+      default: return "/member";
+    }
+  };
+
+  const basePath = getBasePath();
 
   // Map priority to badge style
   const getPriorityVariant = (priority) => {
@@ -85,7 +103,10 @@ export default function AnnouncementsPreview({ limit = 3 }) {
                 </Badge>
               </div>
 
-              <p className="text-sm text-gray-600 line-clamp-2">{a.content}</p>
+              <div 
+                className="text-sm text-gray-600 line-clamp-2 prose prose-sm max-w-none"
+                dangerouslySetInnerHTML={{ __html: a.content }}
+              />
 
               <div className="flex justify-between items-center mt-1 text-xs text-gray-500">
                 <span>{new Date(a.date).toLocaleDateString()}</span>
@@ -100,8 +121,8 @@ export default function AnnouncementsPreview({ limit = 3 }) {
           ))}
 
           <div className="text-center pt-2">
-            <Button variant="link" asChild>
-              <Link to="/all-announcements">View All Announcements</Link>
+            <Button variant="link" asChild className="text-blue-600 font-bold hover:no-underline hover:text-blue-700">
+              <Link to={`${basePath}/all-announcements`}>View All Archive</Link>
             </Button>
           </div>
         </div>

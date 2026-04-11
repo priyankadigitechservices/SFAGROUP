@@ -23,6 +23,7 @@ const memberContributionSchema = new mongoose.Schema(
 
     transactionId: String,
     paidAt: Date,
+    remark: { type: String, default: "" },
   },
   { timestamps: true }
 );

@@ -9,21 +9,30 @@ import { AlertCircle, Clock, CheckCircle2, XCircle, Search, Loader2 } from "luci
 import axiosInstance from "@/services/api/api";
 import { toast } from "react-toastify";
 import LegacyHistoryDialog from "./LegacyHistoryDialog";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from "@/components/ui/dialog";
 
 function getStatusBadge(status) {
   const statusConfig = {
     pending: { color: "bg-yellow-100 text-yellow-800 border-yellow-300", icon: Clock },
     approved: { color: "bg-green-100 text-green-800 border-green-300", icon: CheckCircle2 },
     rejected: { color: "bg-red-100 text-red-800 border-red-300", icon: XCircle },
+    withdrawn: { color: "bg-gray-100 text-gray-800 border-gray-300", icon: AlertCircle },
   };
 
   const config = statusConfig[status] || statusConfig.pending;
   const Icon = config.icon;
 
   return (
-    <Badge className={`${config.color} border px-3 py-1 flex items-center gap-1`}>
+    <Badge className={`${config.color} border px-3 py-1 flex items-center gap-1 font-black uppercase tracking-widest text-[10px]`}>
       <Icon className="h-3 w-3" />
-      {status.charAt(0).toUpperCase() + status.slice(1)}
+      {status}
     </Badge>
   );
 }
@@ -45,11 +54,13 @@ export default function AdminReviewSection({
   const [isCheckingLegacy, setIsCheckingLegacy] = useState(false);
   const [showLegacyDialog, setShowLegacyDialog] = useState(false);
   const [legacyRecords, setLegacyRecords] = useState([]);
+  
+  const [isDecisionModalOpen, setIsDecisionModalOpen] = useState(false);
+  const [decisionType, setDecisionType] = useState(null); // 'approved' or 'rejected'
   // ✅ Initialize from form data - if already bypassed, show decision dropdown immediately
   const [bypassSuccessful, setBypassSuccessful] = useState(
     form.legacyCheckStatus?.hasBypass || false
   );
-  console.log(isSubmitting)
 
   const handleCheckLegacy = async () => {
     setIsCheckingLegacy(true);
@@ -87,6 +98,12 @@ export default function AdminReviewSection({
     toast.success("Legacy records bypassed. You can now make your decision.");
   };
 
+  const openDecisionModal = (type) => {
+    setDecisionType(type);
+    setValue("status", type);
+    setIsDecisionModalOpen(true);
+  };
+
   return (
     <>
       <Card className="mb-6 shadow-lg animate-in slide-in-from-right duration-500 delay-400">
@@ -118,19 +135,35 @@ export default function AdminReviewSection({
                   }`}>
                     {submissionError.message}
                   </p>
-                  {submissionError.details && (
-                    <p className={`text-xs ${
-                      submissionError.type === 'conflict' ? 'text-red-700' : 'text-orange-700'
-                    }`}>
-                      {submissionError.details}
-                    </p>
-                  )}
                 </div>
               </div>
             </div>
           )}
-          
-          {isEditableRole ? (
+
+          {form.isWithdrawn ? (
+            <div className="space-y-4">
+              <div className="p-8 border-2 border-dashed border-gray-300 rounded-3xl bg-gray-50/50 flex flex-col items-center text-center">
+                <div className="w-16 h-16 bg-gray-200/50 rounded-full flex items-center justify-center mb-4">
+                  <AlertCircle className="h-8 w-8 text-gray-500" />
+                </div>
+                <h3 className="text-xl font-black uppercase tracking-tight text-gray-800 mb-2">Application Withdrawn</h3>
+                <p className="text-gray-500 text-sm max-w-sm mb-6">
+                  This application was withdrawn by the member on {new Date(form.updatedAt).toLocaleString()}. 
+                  Administrative actions are now restricted.
+                </p>
+                {form.withdrawalNote && (
+                   <div className="w-full bg-white p-4 rounded-2xl border border-gray-100 text-left">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">Withdrawal Reason</p>
+                      <p className="text-gray-700 italic">"{form.withdrawalNote}"</p>
+                   </div>
+                )}
+                <div className="mt-6 flex items-center gap-2">
+                   <Badge variant="outline" className="font-black uppercase tracking-widest text-[9px] bg-gray-100/50">Restricted Mode</Badge>
+                   <Badge variant="outline" className="font-black uppercase tracking-widest text-[9px] bg-gray-100/50">Audit Only</Badge>
+                </div>
+              </div>
+            </div>
+          ) : isEditableRole ? (
             // Check if decision is already made (Approved/Rejected)
             form.approvalFlow?.[currentRoleInfo.key]?.status !== "pending" ? (
               // Read-only view for finalized decisions
@@ -156,7 +189,7 @@ export default function AdminReviewSection({
                       </div>
                     </div>
                     
-                    {form.approvalFlow[currentRoleInfo.key].note && (
+                    {form.approvalFlow?.[currentRoleInfo?.key]?.note && (
                       <div>
                         <Label className="text-sm font-medium text-gray-600">Note</Label>
                         <p className="mt-1 p-3 bg-white rounded border text-gray-800">
@@ -224,54 +257,33 @@ export default function AdminReviewSection({
 
                 {/* Decision Form - Only show after bypass or if not Division Admin */}
                 {(role !== "Division Admin" || bypassSuccessful) && (
-                  <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                    <div>
-                      <Label htmlFor="status" className="text-base font-semibold">Status</Label>
-                      <Select
-                        value={watch("status")}
-                        onValueChange={(value) => {
-                          setValue("status", value);
-                        }}
-                      >
-                        <SelectTrigger className="mt-2">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="pending">Pending</SelectItem>
-                          <SelectItem value="approved">Approved</SelectItem>
-                          <SelectItem value="rejected">Rejected</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {watch("status") === "rejected" && (
-                      <div className="animate-in slide-in-from-top duration-300">
-                        <Label htmlFor="rejectionNote" className="text-base font-semibold">
-                          Rejection Note *
-                        </Label>
-                        <Textarea
-                          value={watch("rejectionNote") || ""}
-                          onChange={(e) => setValue("rejectionNote", e.target.value)}
-                          rows={4}
-                          className="mt-2"
-                          placeholder="Please provide a detailed reason for rejection..."
-                        />
-                        {errors.rejectionNote && (
-                          <p className="text-red-600 text-sm mt-1">
-                            {errors.rejectionNote.message}
-                          </p>
-                        )}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-20 rounded-3xl border-2 border-emerald-100 bg-emerald-50/20 hover:bg-emerald-50 hover:border-emerald-500 text-emerald-700 transition-all duration-300 group"
+                      onClick={() => openDecisionModal("approved")}
+                    >
+                      <div className="flex flex-col items-center gap-1">
+                        <CheckCircle2 className="h-6 w-6 text-emerald-500 group-hover:scale-110 transition-transform" />
+                        <span className="font-black uppercase tracking-widest text-[11px]">Approve Profile</span>
+                        <span className="text-[8px] font-bold opacity-60 uppercase">Verified Identity</span>
                       </div>
-                    )}
+                    </Button>
 
                     <Button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="w-full md:w-auto"
+                      type="button"
+                      variant="outline"
+                      className="h-20 rounded-3xl border-2 border-rose-100 bg-rose-50/20 hover:bg-rose-50 hover:border-rose-500 text-rose-700 transition-all duration-300 group"
+                      onClick={() => openDecisionModal("rejected")}
                     >
-                      {isSubmitting ? "Saving..." : "Save Changes"}
+                      <div className="flex flex-col items-center gap-1">
+                        <XCircle className="h-6 w-6 text-rose-500 group-hover:scale-110 transition-transform" />
+                        <span className="font-black uppercase tracking-widest text-[11px]">Deny Application</span>
+                        <span className="text-[8px] font-bold opacity-60 uppercase">Flags Detected</span>
+                      </div>
                     </Button>
-                  </form>
+                  </div>
                 )}
               </div>
             )
@@ -300,6 +312,76 @@ export default function AdminReviewSection({
         onBypassSuccess={handleBypassSuccess}
         isGenerating={false}
       />
+
+      {/* Professional Decision Modal */}
+      <Dialog open={isDecisionModalOpen} onOpenChange={setIsDecisionModalOpen}>
+        <DialogContent className="rounded-[2rem] max-w-lg p-0 overflow-hidden border-none shadow-2xl">
+          <DialogHeader className={`p-8 ${decisionType === 'approved' ? 'bg-emerald-600' : 'bg-rose-700'} text-white`}>
+            <div className="flex items-center gap-4">
+              <div className="bg-white/20 p-3 rounded-2xl backdrop-blur-md">
+                {decisionType === 'approved' ? <CheckCircle2 className="h-8 w-8 text-white" /> : <XCircle className="h-8 w-8 text-white" />}
+              </div>
+              <div>
+                <DialogTitle className="text-2xl font-black uppercase tracking-tight">
+                  {decisionType === 'approved' ? 'Confirm Approval' : 'Decline Application'}
+                </DialogTitle>
+                <DialogDescription className="text-white/80 font-bold text-xs uppercase tracking-widest mt-1">
+                  Audit workflow for application: {form.formId}
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit(async (data) => {
+             await onSubmit(data);
+             setIsDecisionModalOpen(false);
+          })} className="p-8 space-y-6 bg-white">
+            <div className="space-y-3">
+              <Label 
+                htmlFor={decisionType === 'approved' ? 'note' : 'rejectionNote'} 
+                className={`text-[10px] font-black uppercase tracking-widest ${decisionType === 'approved' ? 'text-emerald-700' : 'text-rose-700'} ml-1`}
+              >
+                {decisionType === 'approved' ? 'Approval Remarks' : 'Rejection Reason (Mandatory) *'}
+              </Label>
+              <Textarea
+                {...register("rejectionNote", { 
+                  required: decisionType === 'rejected' ? "A reason is mandatory for rejection" : false 
+                })}
+                rows={4}
+                className={`rounded-2xl border-2 ${decisionType === 'approved' ? 'focus:border-emerald-500 border-emerald-50' : 'focus:border-rose-500 border-rose-50'} p-4 font-bold text-sm bg-gray-50/30`}
+                placeholder={decisionType === 'approved' ? "Share internal notes for this approval..." : "Clearly state the policy violation or missing document..."}
+              />
+              {decisionType === 'rejected' && errors.rejectionNote && (
+                <p className="text-rose-600 font-bold text-[10px] uppercase tracking-widest ml-1 animate-pulse">
+                   {errors.rejectionNote.message}
+                </p>
+              )}
+            </div>
+
+            <DialogFooter className="flex flex-col sm:flex-row gap-3 pt-4">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setIsDecisionModalOpen(false)}
+                className="rounded-xl font-black uppercase text-[10px] tracking-widest h-12 flex-1"
+              >
+                Cancel Review
+              </Button>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className={`h-12 rounded-xl font-black uppercase text-[10px] tracking-[0.2em] shadow-xl flex-1 ${
+                  decisionType === 'approved' 
+                    ? "bg-emerald-600 hover:bg-emerald-700 text-white" 
+                    : "bg-rose-700 hover:bg-rose-800 text-white"
+                }`}
+              >
+                {isSubmitting ? <Loader2 className="animate-spin h-4 w-4" /> : `Finalize ${decisionType}`}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

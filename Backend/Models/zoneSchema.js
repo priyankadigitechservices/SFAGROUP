@@ -28,6 +28,15 @@ const zoneSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    workingStatus: {
+      type: String,
+      enum: ["active", "partially_suspended", "fully_suspended"],
+      default: "active",
+    },
+    statusRemarks: {
+      type: String,
+      trim: true
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User", // Super Admin who created it

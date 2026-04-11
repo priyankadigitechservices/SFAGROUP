@@ -55,7 +55,7 @@ authRoutes.get("/auth/zones", async (req, res, next) => {
 authRoutes.get("/auth/designations", async (req, res, next) => {
   try {
     const designations = await designation
-      .find({ isActive: true })
+      .find({ isActive: true, isVisibleToNewJoiner: true })
       .select("_id name code");
     res.json(designations);
   } catch (error) {
@@ -97,7 +97,7 @@ authRoutes.get("/auth/hqs/:divisionId", async (req, res, next) => {
 authRoutes.get("/auth/departments", async (req, res, next) => {
   try {
     const depts = await department
-      .find({ isActive: true })
+      .find({ isActive: true, isVisibleToNewJoiner: true })
       .select("_id name code");
     res.json(depts);
   } catch (error) {
@@ -119,7 +119,11 @@ authRoutes.put("/auth/departments/:id", updateDepartment);
 authRoutes.get("/auth/subDepartments/:departmentId", async (req, res, next) => {
   try {
     const subs = await subDepartment
-      .find({ departmentID: req.params.departmentId, isActive: true })
+      .find({ 
+        departmentID: req.params.departmentId, 
+        isActive: true,
+        isVisibleToNewJoiner: true 
+      })
       .select("_id name code departmentID");
     res.json(subs);
   } catch (error) {
@@ -141,7 +145,7 @@ authRoutes.put("/auth/subDepartments/:id", updateSubDepartment);
 authRoutes.get("/auth/designations", async (req, res, next) => {
   try {
     const designations = await designation
-      .find({ isActive: true })
+      .find({ isActive: true, isVisibleToNewJoiner: true })
       .select("_id name code");
     res.json(designations);
   } catch (error) {

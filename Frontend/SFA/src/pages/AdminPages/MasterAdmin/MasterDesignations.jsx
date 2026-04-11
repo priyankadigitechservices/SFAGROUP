@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Building2, Layers, Award } from "lucide-react";
+import { Building2, Layers, Award, Globe, Users } from "lucide-react";
 import ManageExistingDesignations from "./components/ManageExistingDesignations";
 import ManageExistingDepartments from "./components/ManageExistingDepartments";
 import ManageExistingSubDepartments from "./components/ManageExistingSubDepartments";
+import ManageActiveDepartments from "./components/ManageActiveDepartments";
+import ManageAssignedUsers from "./components/ManageAssignedUsers";
 
 export default function ManageDesignations() {
   const [activeTab, setActiveTab] = useState("manage-departments");
@@ -17,6 +19,16 @@ export default function ManageDesignations() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="tabs-list-custom">
+          <TabsTrigger value="active-departments" className="flex items-center gap-2">
+            <Globe className="h-4 w-4" />
+            Active Departments
+          </TabsTrigger>
+
+          <TabsTrigger value="assigned-users" className="flex items-center gap-2">
+            <Users className="h-4 w-4" />
+            Assigned Users
+          </TabsTrigger>
+
           <TabsTrigger value="manage-departments" className="flex items-center gap-2">
             <Building2 className="h-4 w-4" />
             Manage Departments
@@ -32,6 +44,14 @@ export default function ManageDesignations() {
             Manage Designations
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="active-departments">
+          <ManageActiveDepartments />
+        </TabsContent>
+
+        <TabsContent value="assigned-users">
+          <ManageAssignedUsers />
+        </TabsContent>
 
         <TabsContent value="manage-departments">
           <ManageExistingDepartments />

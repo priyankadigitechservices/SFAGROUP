@@ -52,6 +52,17 @@ export default function HQAdminStaffPage() {
   const [selectedHQ, setSelectedHQ] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [memberSearchQuery, setMemberSearchQuery] = useState("");
+  
+  // Custom Confirmation State
+  const [confirmState, setConfirmState] = useState({
+    open: false,
+    title: "",
+    message: "",
+    type: "info", // "info" | "warning" | "destructive"
+    onConfirm: null
+  });
+
+  const closeConfirm = () => setConfirmState(prev => ({ ...prev, open: false }));
 
   // Fetch hq admins
   const { data, error, isLoading } = useQuery({
@@ -363,17 +374,17 @@ export default function HQAdminStaffPage() {
                               <Eye className="w-4 h-4 mr-1" />
                               View
                             </Button>
-                            <Button
+                             <Button
                               size="sm"
                               variant="destructive"
                               onClick={() => {
-                                if (
-                                  window.confirm(
-                                    "Are you sure you want to revoke this member as HQ Admin?"
-                                  )
-                                ) {
-                                  revokeMutation.mutate(admin._id);
-                                }
+                                setConfirmState({
+                                  open: true,
+                                  title: "Revoke Admin Rights",
+                                  message: `Are you sure you want to revoke HQ Admin rights for ${admin.name}? They will lose all administrative access to ${admin.hqName || 'their HQ'}.`,
+                                  type: "destructive",
+                                  onConfirm: () => revokeMutation.mutate(admin._id)
+                                });
                               }}
                               disabled={revokeMutation.isPending}
                             >
@@ -558,16 +569,20 @@ export default function HQAdminStaffPage() {
                     toast.error("Please select both hq and member");
                     return;
                   }
-                  if (
-                    window.confirm(
-                      "Are you sure you want to assign this member as HQ Admin?"
-                    )
-                  ) {
-                    assignMutation.mutate({
+                  
+                  const memberName = filteredMembers?.find(m => m._id === selectedMember)?.name || "this member";
+                  const hqName = hqs?.find(h => h._id === selectedHQ)?.name || "the selected HQ";
+
+                  setConfirmState({
+                    open: true,
+                    title: "Assign HQ Admin",
+                    message: `Are you sure you want to assign ${memberName} as the HQ Admin for ${hqName}? This person will have full administrative control over this lobby.`,
+                    type: "info",
+                    onConfirm: () => assignMutation.mutate({
                       memberId: selectedMember,
                       hqId: selectedHQ,
-                    });
-                  }
+                    })
+                  });
                 }}
                 disabled={!selectedMember || !selectedHQ || assignMutation.isPending}
                 className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
@@ -639,6 +654,55 @@ export default function HQAdminStaffPage() {
             <DialogFooter>
               <Button onClick={() => setSelectedAdmin(null)}>Close</Button>
             </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Custom Confirmation Modal */}
+        <Dialog open={confirmState.open} onOpenChange={(val) => !val && closeConfirm()}>
+          <DialogContent className="max-w-[400px] border-none bg-white/95 backdrop-blur-xl shadow-2xl rounded-3xl p-0 overflow-hidden">
+            <div className={`h-2 w-full ${confirmState.type === 'destructive' ? 'bg-red-500' : 'bg-blue-500'}`} />
+            
+            <div className="p-8 text-center">
+              <div className={`mx-auto w-16 h-16 rounded-2xl flex items-center justify-center mb-6 ${
+                confirmState.type === 'destructive' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'
+              }`}>
+                {confirmState.type === 'destructive' ? (
+                  <UserX className="w-8 h-8" />
+                ) : (
+                  <Shield className="w-8 h-8" />
+                )}
+              </div>
+              
+              <h3 className="text-xl font-bold text-gray-900 mb-2">
+                {confirmState.title}
+              </h3>
+              <p className="text-gray-500 leading-relaxed">
+                {confirmState.message}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 p-6 bg-gray-50/50 backdrop-blur-sm">
+              <Button
+                variant="outline"
+                onClick={closeConfirm}
+                className="rounded-xl border-gray-200 hover:bg-white font-medium text-gray-600"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  confirmState.onConfirm?.();
+                  closeConfirm();
+                }}
+                className={`rounded-xl font-bold shadow-lg transform active:scale-95 transition-all ${
+                  confirmState.type === 'destructive' 
+                    ? 'bg-red-600 hover:bg-red-700 shadow-red-200' 
+                    : 'bg-blue-600 hover:bg-blue-700 shadow-blue-200'
+                }`}
+              >
+                Confirm
+              </Button>
+            </div>
           </DialogContent>
         </Dialog>
       </div>

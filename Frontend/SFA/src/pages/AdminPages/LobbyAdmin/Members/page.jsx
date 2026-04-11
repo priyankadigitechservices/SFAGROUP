@@ -11,6 +11,13 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
 import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -50,7 +57,9 @@ import {
   Clock,
   Calendar as CalendarIcon,
   ArrowRight,
-  ShieldCheck
+  ShieldCheck,
+  ArrowUpRight,
+  ArrowDownRight
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { cn } from "@/lib/utils";
@@ -82,6 +91,15 @@ export default function MembersPage() {
     queryKey: ["lobbyMembers"],
     queryFn: async () => {
       const response = await axiosInstance.get("/hq-admin/all-members");
+      return response.data;
+    },
+  });
+
+  // Fetch past members
+  const { data: pastMembersData, isLoading: isPastLoading } = useQuery({
+    queryKey: ["pastMembers"],
+    queryFn: async () => {
+      const response = await axiosInstance.get("/hq-admin/past-members");
       return response.data;
     },
   });
@@ -232,15 +250,35 @@ export default function MembersPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header */}
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-800 flex items-center gap-2">
-            <Users className="w-6 h-6 md:w-8 md:h-8 text-blue-600" />
-            All Members
-          </h1>
-          <p className="text-sm md:text-base text-gray-600 mt-1">
-            Manage and view all members in your lobby
-          </p>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+              <Users className="w-8 h-8 md:w-10 md:h-10 text-blue-600" strokeWidth={2.5} />
+              Member Registry
+            </h1>
+            <p className="text-slate-500 font-bold mt-1 text-sm md:text-base">Managing institutional access and lifecycle for members.</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Badge className="bg-blue-600 text-white border-none px-4 py-2 rounded-xl text-xs md:text-sm shadow-lg shadow-blue-900/20">
+              Total: {totalMembers}
+            </Badge>
+            <Badge className="bg-emerald-500 text-white border-none px-4 py-2 rounded-xl text-xs md:text-sm shadow-lg shadow-emerald-900/20">
+              Active: {activeMembers}
+            </Badge>
+          </div>
         </div>
+
+        <Tabs defaultValue="active" className="space-y-6">
+          <TabsList className="bg-white/50 backdrop-blur-md p-1.5 rounded-2xl h-14 w-full md:w-auto self-start border border-white/50 shadow-sm">
+            <TabsTrigger value="active" className="rounded-xl h-full px-8 font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm">
+              Current Members
+            </TabsTrigger>
+            <TabsTrigger value="past" className="rounded-xl h-full px-8 font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm">
+              Past Members
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="active" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
@@ -343,7 +381,7 @@ export default function MembersPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="min-w-[200px]">Member</TableHead>
+                        <TableHead className="min-w-[200px]">Name as per SFA</TableHead>
                         <TableHead className="min-w-[150px]">Official IDs</TableHead>
                         <TableHead className="min-w-[200px]">Contact</TableHead>
                         <TableHead className="min-w-[100px]">Status</TableHead>
@@ -361,7 +399,9 @@ export default function MembersPage() {
                                   {member.name
                                     ?.split(" ")
                                     .map((n) => n[0])
-                                    .join("")}
+                                    .join("")
+                                    .toUpperCase()
+                                    .slice(0, 2)}
                                 </AvatarFallback>
                               </Avatar>
                               <div>
@@ -498,122 +538,119 @@ export default function MembersPage() {
             )}
           </CardContent>
         </Card>
+        </TabsContent>
+
+        <TabsContent value="past" className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+          <PastMembersList members={pastMembersData?.members || []} isLoading={isPastLoading} />
+        </TabsContent>
+      </Tabs>
 
         {/* View Member Dialog */}
         <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="text-lg md:text-xl font-bold">Member Account Details</DialogTitle>
-            </DialogHeader>
-
-            {selectedMember && (
-              <div className="space-y-6">
-                <div className="flex items-center gap-5 p-4 bg-slate-50 rounded-xl border border-slate-100">
-                  <Avatar className="w-16 h-16 md:w-20 md:h-20 border-2 border-white shadow-sm">
-                    <AvatarImage
-                      src={selectedMember.avatar || selectedMember.Avatar}
-                      alt={selectedMember.name}
-                    />
-                    <AvatarFallback className="text-xl md:text-2xl bg-blue-100 text-blue-600">
-                      {selectedMember.name
-                        ?.split(" ")
-                        .map((n) => n[0])
-                        .join("")}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="space-y-1">
-                    <h3 className="text-lg md:text-xl font-bold text-gray-900 leading-tight">
-                      {selectedMember.name}
-                    </h3>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="secondary" className="text-[10px] sm:text-xs font-mono tracking-wider">
-                        {selectedMember.sfaId || "NO SFA ID"}
-                      </Badge>
-                      <Badge
-                        className={`text-[10px] sm:text-xs py-0.5 px-2 rounded-full border-none font-semibold ${
-                          selectedMember.isActive
-                            ? "bg-green-500 text-white"
-                            : "bg-rose-500 text-white"
-                        }`}
-                      >
-                        {selectedMember.isActive ? "ACCOUNT ACTIVE" : "ACCOUNT INACTIVE"}
-                      </Badge>
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-[2rem] border-none shadow-2xl p-0 overflow-hidden">
+            <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-8 text-white">
+              <DialogHeader>
+                 <div className="flex flex-col md:flex-row items-center gap-6">
+                    <Avatar className="w-20 h-20 md:w-24 md:h-24 border-4 border-white/10 shadow-2xl">
+                      <AvatarImage src={selectedMember?.avatar || selectedMember?.Avatar} />
+                      <AvatarFallback className="text-2xl bg-blue-600 text-white font-black">
+                        {selectedMember?.name?.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="text-center md:text-left space-y-2">
+                       <DialogTitle className="text-3xl font-black tracking-tight">{selectedMember?.name}</DialogTitle>
+                       <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
+                          <Badge className="bg-white/10 text-white border-white/20 font-bold px-3 py-1 text-[10px] uppercase tracking-widest">{selectedMember?.sfaId || "PRE-SYST"}</Badge>
+                          <Badge className={`font-black px-3 py-1 text-[10px] uppercase tracking-widest border-none ${selectedMember?.isActive ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'}`}>
+                             {selectedMember?.isActive ? 'Secured' : 'Restricted'}
+                          </Badge>
+                       </div>
                     </div>
-                  </div>
-                </div>
+                 </div>
+              </DialogHeader>
+            </div>
 
-                {selectedMember.statusHistory && selectedMember.statusHistory.length > 0 && (
-                  <div className="space-y-4">
-                    <h4 className="text-sm font-bold flex items-center gap-2 text-slate-800 uppercase tracking-widest border-b border-slate-100 pb-2">
-                      <History className="w-4 h-4 text-blue-500" />
-                      Account Log & Status History
-                    </h4>
-                    <div className="space-y-4 max-h-[300px] overflow-y-auto pr-3 scrollbar-thin scrollbar-thumb-slate-200">
-                      {selectedMember.statusHistory.slice().reverse().map((entry, idx) => (
-                        <div key={idx} className="relative pl-7 border-l-2 border-slate-100 space-y-2 py-1 group">
-                          <div className={`absolute left-[-9px] top-2.5 w-4 h-4 rounded-full border-4 border-white shadow-sm ring-1 ring-slate-100 transition-colors ${entry.isActive ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                             <div className="flex items-center gap-2">
-                               <Badge className={`text-[9px] font-bold px-1.5 py-0 rounded tracking-tighter uppercase ${entry.isActive ? 'bg-green-50 text-green-700 border-green-200' : 'bg-red-50 text-red-700 border-red-200'}`} variant="outline">
-                                  {entry.isActive ? 'Access restored' : 'Access Restricted'}
-                               </Badge>
-                             </div>
-                             <span className="text-[10px] text-slate-400 font-medium flex items-center gap-1">
-                               <Clock className="w-3 h-3" />
-                               {new Date(entry.updatedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
-                             </span>
-                          </div>
-                          
-                          <div className="bg-slate-50/50 p-3 rounded-lg border border-slate-100 group-hover:bg-slate-50 transition-colors">
-                            <p className="text-xs font-medium text-slate-700 leading-relaxed italic">"{entry.reason}"</p>
-                            <div className="mt-2 flex items-center gap-3">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Duration:</span>
-                                <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">{entry.period}</span>
-                              </div>
-                            </div>
-                          </div>
+            <Tabs defaultValue="profile" className="w-full">
+              <div className="bg-white border-b border-gray-100 px-8">
+                 <TabsList className="bg-transparent h-14 p-0 gap-8">
+                    <TabsTrigger value="profile" className="data-[state=active]:border-b-2 data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 rounded-none h-full bg-transparent px-0 font-black text-[10px] uppercase tracking-widest border-b-2 border-transparent">Dossier</TabsTrigger>
+                    <TabsTrigger value="financial" className="data-[state=active]:border-b-2 data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 rounded-none h-full bg-transparent px-0 font-black text-[10px] uppercase tracking-widest border-b-2 border-transparent">Financial Audit</TabsTrigger>
+                    <TabsTrigger value="history" className="data-[state=active]:border-b-2 data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 rounded-none h-full bg-transparent px-0 font-black text-[10px] uppercase tracking-widest border-b-2 border-transparent">Log Protocol</TabsTrigger>
+                 </TabsList>
+              </div>
+
+              <div className="p-8">
+                <TabsContent value="profile" className="mt-0 space-y-8 animate-in slide-in-from-bottom-2 duration-300">
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      {[
+                        { label: 'Primary Email', value: selectedMember?.email, icon: Mail },
+                        { label: 'Mobile Link', value: selectedMember?.phone, icon: Phone },
+                        { label: 'Gender Ref', value: selectedMember?.gender },
+                        { label: 'Personnel ID (HRMS)', value: selectedMember?.membership?.formData?.hrmsId || 'PENDING' },
+                        { label: 'Accounting ID (CMS)', value: selectedMember?.membership?.formData?.cmsId || 'PENDING' },
+                        { label: 'Service Record (PF)', value: selectedMember?.membership?.formData?.pfNumber || 'PENDING' },
+                        { label: 'Registry Date', value: selectedMember?.createdAt ? new Date(selectedMember.createdAt).toLocaleDateString() : 'N/A' },
+                        { label: 'Date of Birth', value: selectedMember?.dob ? new Date(selectedMember.dob).toLocaleDateString() : 'N/A' }
+                      ].map((item, i) => (
+                        <div key={i} className="group">
+                           <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{item.label}</p>
+                           <div className="flex items-center gap-2">
+                              {item.icon && <item.icon className="w-3.5 h-3.5 text-blue-500" />}
+                              <p className="text-sm font-bold text-gray-700">{item.value || 'N/A'}</p>
+                           </div>
                         </div>
                       ))}
-                    </div>
-                  </div>
-                )}
+                   </div>
+                   <div className="pt-6 border-t border-gray-50 flex flex-wrap gap-2">
+                       {selectedMember?.role?.map((role, idx) => (
+                         <Badge key={idx} className="bg-gray-100 text-gray-600 border-none font-bold text-[9px] px-3 py-1 rounded-lg uppercase tracking-tighter">
+                            {role}
+                         </Badge>
+                       ))}
+                   </div>
+                </TabsContent>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 border-t border-slate-100 pt-6 px-2">
-                   {[
-                     { label: 'E-mail Address', value: selectedMember.email, icon: Mail },
-                     { label: 'Contact Number', value: selectedMember.phone, icon: Phone },
-                     { label: 'Gender Identity', value: selectedMember.gender },
-                     { label: 'Date of Birth', value: selectedMember.dob ? new Date(selectedMember.dob).toLocaleDateString() : 'N/A' },
-                     { label: 'Registration Date', value: new Date(selectedMember.createdAt).toLocaleDateString() }
-                   ].map((item, i) => (
-                     <div key={i} className="space-y-1">
-                       <dt className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{item.label}</dt>
-                       <dd className="text-sm font-semibold text-slate-700 flex items-center gap-2">
-                         {item.icon && <item.icon className="w-3.5 h-3.5 text-slate-400" />}
-                         {item.value || 'N/A'}
-                       </dd>
-                     </div>
-                   ))}
-                  <div className="space-y-1 col-span-full">
-                    <dt className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Assigned Roles</dt>
-                    <dd className="flex flex-wrap gap-1.5 mt-1.5">
-                      {selectedMember.role?.map((role, index) => (
-                        <Badge key={index} className="text-[10px] font-bold bg-slate-100 text-slate-600 border-none shadow-none px-2 py-0.5" variant="secondary">
-                          {role}
-                        </Badge>
-                      ))}
-                    </dd>
-                  </div>
-                </div>
+                <TabsContent value="financial" className="mt-0 animate-in slide-in-from-bottom-2 duration-300">
+                   <MemberFinancialAudit memberId={selectedMember?._id} />
+                </TabsContent>
+
+                <TabsContent value="history" className="mt-0 space-y-6 animate-in slide-in-from-bottom-2 duration-300">
+                    {selectedMember?.statusHistory && selectedMember.statusHistory.length > 0 ? (
+                      <div className="space-y-4">
+                        {selectedMember.statusHistory.slice().reverse().map((entry, idx) => (
+                          <div key={idx} className="p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-3 relative overflow-hidden group">
+                             <div className={`absolute left-0 top-0 bottom-0 w-1 ${entry.isActive ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                             <div className="flex justify-between items-start">
+                                <Badge className={`font-black text-[9px] uppercase ${entry.isActive ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'} border-none`}>
+                                   {entry.isActive ? 'Access Restored' : 'Security Blockade'}
+                                </Badge>
+                                <span className="text-[10px] font-bold text-gray-400 flex items-center gap-1">
+                                   <Clock className="w-3 h-3" />
+                                   {new Date(entry.updatedAt).toLocaleDateString()}
+                                </span>
+                             </div>
+                             <p className="text-xs font-bold text-gray-600 italic">"{entry.reason}"</p>
+                             <div className="text-[9px] font-black uppercase text-gray-400 tracking-widest flex items-center gap-2">
+                                Period Scope: <span className="text-blue-600">{entry.period}</span>
+                             </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-12 bg-gray-50 rounded-[2rem] border border-dashed border-gray-200">
+                         <History className="w-10 h-10 text-gray-200 mx-auto mb-3" />
+                         <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">No Protocol Violations Recorded</p>
+                      </div>
+                    )}
+                </TabsContent>
               </div>
-            )}
+            </Tabs>
 
-            <DialogFooter className="mt-6">
-              <Button onClick={() => setViewDialogOpen(false)} className="w-full sm:w-auto bg-slate-900 hover:bg-black font-bold uppercase tracking-widest text-xs">
-                Close Panel
-              </Button>
-            </DialogFooter>
+            <div className="p-6 bg-gray-50 border-t border-gray-100 flex justify-end">
+               <Button onClick={() => setViewDialogOpen(false)} className="rounded-xl bg-gray-900 text-white font-black text-[10px] uppercase tracking-widest px-8">
+                  Dismiss Overlay
+               </Button>
+            </div>
           </DialogContent>
         </Dialog>
 
@@ -781,5 +818,174 @@ export default function MembersPage() {
         </Dialog>
       </div>
     </div>
+  );
+}
+
+function MemberFinancialAudit({ memberId }) {
+  const { data: report, isLoading } = useQuery({
+    queryKey: ["memberAudit", memberId],
+    queryFn: async () => {
+      if (!memberId) return null;
+      const res = await axiosInstance.get(`/wallet/hq-admin/member-report/${memberId}`);
+      return res.data.report;
+    },
+    enabled: !!memberId
+  });
+
+  if (isLoading) return (
+    <div className="space-y-6">
+       <Skeleton className="h-24 w-full rounded-3xl" />
+       <Skeleton className="h-64 w-full rounded-3xl" />
+    </div>
+  );
+
+  if (!report) return (
+    <div className="py-12 text-center text-gray-400 font-bold uppercase tracking-widest text-xs">
+       No financial data available for this operative
+    </div>
+  );
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card className="rounded-[1.5rem] bg-emerald-50 border-none p-6">
+             <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-1">Current Wallet Balance</p>
+             <h3 className="text-2xl font-black text-emerald-700">₹{report.walletBalance?.toLocaleString()}</h3>
+          </Card>
+          <Card className="rounded-[1.5rem] bg-blue-50 border-none p-6">
+             <p className="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-1">Lifetime Contribution</p>
+             <h3 className="text-2xl font-black text-blue-700">
+                ₹{(report.summary?.find(s => s._id === 'deposit')?.totalAmount || 0).toLocaleString()}
+             </h3>
+          </Card>
+       </div>
+
+       <div className="space-y-4">
+          <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100 pb-2">Recent Financial Activity</h4>
+          <div className="space-y-3">
+             {report.recentTransactions?.length > 0 ? report.recentTransactions.map((tx, idx) => (
+                <div key={idx} className="flex items-center justify-between p-4 bg-white rounded-2xl border border-gray-50 hover:border-blue-100 transition-colors group">
+                   <div className="flex items-center gap-3">
+                      <div className={`p-2 rounded-xl ${tx.type === 'deposit' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>
+                         {tx.type === 'deposit' ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
+                      </div>
+                      <div>
+                         <p className="text-xs font-bold text-gray-700 uppercase tracking-tight">{tx.purpose}</p>
+                         <p className="text-[10px] text-gray-400 font-medium">{new Date(tx.createdAt).toLocaleDateString()}</p>
+                      </div>
+                   </div>
+                   <p className={`text-sm font-black ${tx.type === 'deposit' ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      {tx.type === 'deposit' ? '+' : '-'}₹{tx.amount.toLocaleString()}
+                   </p>
+                </div>
+             )) : (
+                <p className="text-center py-6 text-gray-400 text-[10px] font-bold italic uppercase">No recent activity detected</p>
+             )}
+          </div>
+       </div>
+    </div>
+  );
+}
+
+function PastMembersList({ members, isLoading }) {
+  if (isLoading) {
+    return (
+      <Card className="border-none shadow-xl bg-white/50 backdrop-blur-sm overflow-hidden rounded-[2rem]">
+        <CardContent className="p-12 text-center">
+          <Loader2 className="w-12 h-12 animate-spin text-blue-600 mx-auto mb-4" />
+          <p className="text-slate-500 font-bold uppercase tracking-widest text-[10px]">Retrieving Historical Records...</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (members.length === 0) {
+    return (
+      <Card className="border-none shadow-xl bg-white/50 backdrop-blur-sm overflow-hidden rounded-[2rem]">
+        <CardContent className="p-16 text-center">
+          <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <History className="w-10 h-10 text-slate-300" />
+          </div>
+          <h3 className="text-xl font-black text-slate-900 mb-2">No Historical Data</h3>
+          <p className="text-slate-500 font-medium max-w-xs mx-auto">No members have been transferred out of this institutional HQ recently.</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="border-none shadow-2xl bg-white/50 backdrop-blur-sm overflow-hidden rounded-[2rem] border-slate-100/50">
+      <CardHeader className="bg-gradient-to-br from-slate-900 to-slate-800 p-8 text-white relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
+        <div className="relative z-10 flex items-center gap-4">
+          <div className="p-3 bg-white/10 rounded-2xl backdrop-blur-md border border-white/20">
+            <History className="w-6 h-6 text-blue-400" />
+          </div>
+          <div>
+            <CardTitle className="text-2xl font-black tracking-tight uppercase">Historical Archive</CardTitle>
+            <CardDescription className="text-slate-400 font-black uppercase tracking-[0.2em] text-[8px] mt-1">Audit Protocol: Outbound Personnel Transaction Log</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader className="bg-slate-50/50">
+              <TableRow className="border-slate-100">
+                <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-400 py-6 px-8">Member Identity</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-400 py-6 text-center">Registry Token</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-400 py-6">Destination Node</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-400 py-6">Transfer Date</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest text-slate-400 py-6 text-right px-8">System Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {members.map((transfer) => (
+                <TableRow key={transfer._id} className="group hover:bg-blue-50/20 transition-all duration-300 border-slate-50/50">
+                  <TableCell className="py-6 px-8">
+                    <div className="flex items-center gap-4">
+                      <Avatar className="w-12 h-12 border-2 border-white shadow-xl group-hover:scale-110 transition-transform duration-500">
+                        <AvatarImage src={transfer.userId?.avatar || transfer.userId?.Avatar} />
+                        <AvatarFallback className="bg-slate-900 text-white font-black text-xs">
+                          {transfer.userId?.name?.split(" ").map(n => n[0]).join("")}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="font-black text-slate-900 group-hover:text-blue-600 transition-colors uppercase tracking-tight text-sm">{transfer.userId?.name}</p>
+                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{transfer.userId?.email || 'OFFLINE_RECORD'}</p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <Badge className="bg-slate-100 text-slate-600 border-none font-black text-[9px] uppercase tracking-widest px-3 py-1 rounded-md">
+                      {transfer.userId?.sfaId || "PRE-SYST"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                       <div className="p-1.5 bg-blue-50 rounded-lg">
+                          <ArrowRight className="w-3 h-3 text-blue-500" />
+                       </div>
+                       <span className="font-black text-slate-700 text-[10px] uppercase tracking-widest">{transfer.newHQ?.name || 'EXTERNAL_HQ'}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2 text-slate-500">
+                       <CalendarIcon className="w-3.5 h-3.5 text-blue-400" />
+                       <span className="font-bold text-[10px] uppercase tracking-widest">{new Date(transfer.reviewedAt || transfer.updatedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' })}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right px-8">
+                    <Badge className="bg-emerald-500 text-white border-none font-black text-[9px] uppercase tracking-widest px-4 py-1.5 rounded-full shadow-lg shadow-emerald-900/10">
+                      SECURED & MOVED
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

@@ -47,6 +47,26 @@ export const deductFromMemberWallet = async (data) => {
   return res.data;
 };
 
+export const exemptMemberFromCollection = async (data) => {
+  const res = await axiosInstance.post("/wallet/coordinator/exempt-member-collection", data);
+  return res.data;
+};
+
+export const getCoordinatorMonthlyReport = async () => {
+  const res = await axiosInstance.get("/wallet/coordinator/monthly-report");
+  return res.data;
+};
+
+export const getCoordinatorYearlyReport = async () => {
+  const res = await axiosInstance.get("/wallet/coordinator/yearly-report");
+  return res.data;
+};
+
+export const getCoordinatorDashboardStats = async () => {
+  const res = await axiosInstance.get("/wallet/coordinator/dashboard-stats");
+  return res.data;
+};
+
 // ─── ADMIN ───────────────────────────────────────────────────
 export const adminGetWalletStats = async () => {
   const res = await axiosInstance.get("/wallet/admin/stats");
@@ -80,6 +100,11 @@ export const applyCollectionDeduction = async (data) => {
 
 export const reverseTransaction = async (transactionId, reason) => {
   const res = await axiosInstance.post(`/wallet/admin/reverse/${transactionId}`, { reason });
+  return res.data;
+};
+
+export const adminGetManualPaymentHistory = async (params = {}) => {
+  const res = await axiosInstance.get("/wallet/admin/manual-payment-history", { params });
   return res.data;
 };
 

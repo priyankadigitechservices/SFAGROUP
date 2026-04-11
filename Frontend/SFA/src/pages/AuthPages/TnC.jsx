@@ -1,8 +1,21 @@
 import React, { useState } from "react";
 import { X, Globe, CheckCircle } from "lucide-react";
 
-export default function TnC({ inline = false, onAccept }) {
-  const [open, setOpen] = useState(false);
+export default function TnC({
+  inline = false,
+  onAccept,
+  isOpen: propsOpen,
+  onOpenChange,
+}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+
+  // Use props if provided, otherwise use internal state
+  const isOpen = propsOpen !== undefined ? propsOpen : internalOpen;
+  const setIsOpen = (value) => {
+    if (onOpenChange) onOpenChange(value);
+    setInternalOpen(value);
+  };
+
   const [lang, setLang] = useState("en");
   const [hasRead, setHasRead] = useState(false);
 
@@ -10,7 +23,7 @@ export default function TnC({ inline = false, onAccept }) {
     if (onAccept) {
       onAccept(true); // Notify parent that terms were accepted
     }
-    setOpen(false);
+    setIsOpen(false);
   };
 
   const english = (
@@ -137,7 +150,7 @@ export default function TnC({ inline = false, onAccept }) {
         <button
           type="button"
           className="text-blue-600 hover:text-blue-800 underline text-sm font-medium transition-colors"
-          onClick={() => setOpen(true)}
+          onClick={() => setIsOpen(true)}
         >
           Read Terms
         </button>
@@ -145,7 +158,7 @@ export default function TnC({ inline = false, onAccept }) {
         <div className="text-center mt-10">
           <button
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={() => setIsOpen(true)}
             className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-md"
           >
             📄 Read SFA Terms
@@ -154,20 +167,24 @@ export default function TnC({ inline = false, onAccept }) {
       )}
 
       {/* MODAL BACKDROP */}
-      {open && (
+      {isOpen && (
         <div
           className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center z-50 p-4 animate-fadeIn"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setOpen(false);
+            e.stopPropagation(); // Prevent bubbling to parent div in register.jsx
+            if (e.target === e.currentTarget) setIsOpen(false);
           }}
         >
           {/* MODAL CONTAINER */}
-          <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-2xl animate-slideUp">
+          <div 
+            className="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-2xl animate-slideUp"
+            onClick={(e) => e.stopPropagation()} // Prevent bubbling from container
+          >
             {/* HEADER */}
             <div className="bg-gradient-to-r from-blue-600 to-blue-800 p-6 relative">
               {/* Close Button */}
               <button
-                onClick={() => setOpen(false)}
+                onClick={() => setIsOpen(false)}
                 className="absolute top-4 right-4 p-2 bg-white/20 hover:bg-white/30 rounded-full transition-colors"
                 aria-label="Close"
               >

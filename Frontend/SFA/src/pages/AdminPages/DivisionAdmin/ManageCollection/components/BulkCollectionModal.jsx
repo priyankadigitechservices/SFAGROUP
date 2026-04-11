@@ -68,6 +68,17 @@ export default function BulkCollectionModal({ selectedMembers = [], isOpen, onCl
     return acc;
   }, {});
 
+  const formatCaseType = (type) => {
+    const mapping = {
+      sick: "Medical Assistance",
+      death: "Demise of Member",
+      removal: "Removal from Service",
+      dismissed: "Dismissal from Service",
+      spad: "SPAD Case Assistance",
+    };
+    return mapping[type?.toLowerCase()] || type || "General Assistance";
+  };
+
   // Calculate totals when rates or selection changes
   // RULE: Don't multiply by number of beneficiaries per category. The rate is the aggregate for that category.
   useEffect(() => {
@@ -271,7 +282,7 @@ export default function BulkCollectionModal({ selectedMembers = [], isOpen, onCl
                         strategy === 'special' ? 'bg-purple-600 ring-purple-50' : 'bg-blue-600 ring-blue-50'
                       }`}></span>
                       <span className="text-sm font-black uppercase text-gray-950 dark:text-white tracking-tight">
-                        {type} Aid Category
+                        {formatCaseType(type)} Category
                       </span>
                     </div>
 
@@ -352,7 +363,7 @@ export default function BulkCollectionModal({ selectedMembers = [], isOpen, onCl
                             <div className="flex flex-col gap-1">
                               <span className="font-black text-gray-700 dark:text-gray-300 uppercase italic text-[8px] tracking-tight">{req.memberId?.headquarter?.name || "N/A HQ"}</span>
                               <Badge variant="secondary" className="text-[7px] font-black py-0 px-1.5 uppercase bg-blue-50 text-blue-600 border-blue-100/50 w-fit">
-                                Category: {req.caseType || "General"}
+                                Category: {formatCaseType(req.caseType)}
                               </Badge>
                             </div>
                           </td>

@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { Switch } from "@/components/ui/switch";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -55,6 +56,7 @@ export default function ManageExistingSubDepartments() {
   const [editSubDeptCode, setEditSubDeptCode] = useState("");
   const [editSubDeptDescription, setEditSubDeptDescription] = useState("");
   const [editSelectedDept, setEditSelectedDept] = useState("");
+  const [editIsVisibleToNewJoiner, setEditIsVisibleToNewJoiner] = useState(true);
 
   // Filter states
   const [filterDepartment, setFilterDepartment] = useState("all");
@@ -132,6 +134,7 @@ export default function ManageExistingSubDepartments() {
     setEditSubDeptCode(subDept.code || "");
     setEditSubDeptDescription(subDept.description || "");
     setEditSelectedDept(subDept.departmentID?._id || "");
+    setEditIsVisibleToNewJoiner(subDept.isVisibleToNewJoiner !== false);
     setEditDialogOpen(true);
   };
 
@@ -152,6 +155,7 @@ export default function ManageExistingSubDepartments() {
       setEditingSubDept(null);
       queryClient.invalidateQueries(["allSubDepartmentsManage"]);
       queryClient.invalidateQueries(["allSubDepartments"]);
+      queryClient.invalidateQueries(["departmentAssignments"]);
     },
     onError: (error) => {
       toast.error(error.response?.data?.message || "Failed to update subdepartment");
@@ -170,6 +174,7 @@ export default function ManageExistingSubDepartments() {
       toast.success(`SubDepartment ${variables.isActive ? 'deactivated' : 'activated'} successfully`);
       queryClient.invalidateQueries(["allSubDepartmentsManage"]);
       queryClient.invalidateQueries(["allSubDepartments"]);
+      queryClient.invalidateQueries(["departmentAssignments"]);
     },
     onError: (error) => {
       toast.error(error.response?.data?.message || "Failed to toggle subdepartment status");
@@ -188,6 +193,7 @@ export default function ManageExistingSubDepartments() {
       setDeletingSubDept(null);
       queryClient.invalidateQueries(["allSubDepartmentsManage"]);
       queryClient.invalidateQueries(["allSubDepartments"]);
+      queryClient.invalidateQueries(["departmentAssignments"]);
     },
     onError: (error) => {
       toast.error(error.response?.data?.message || "Failed to delete subdepartment");
@@ -206,6 +212,7 @@ export default function ManageExistingSubDepartments() {
         code: editSubDeptCode,
         description: editSubDeptDescription,
         departmentId: editSelectedDept,
+        isVisibleToNewJoiner: editIsVisibleToNewJoiner,
       },
     });
   };
@@ -321,6 +328,7 @@ export default function ManageExistingSubDepartments() {
                     <TableHead>Code</TableHead>
                     <TableHead>Department</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Joiner Visibility</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -333,6 +341,11 @@ export default function ManageExistingSubDepartments() {
                       <TableCell>
                         <Badge variant={subDept.isActive ? "default" : "secondary"}>
                           {subDept.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={subDept.isVisibleToNewJoiner !== false ? "outline" : "destructive"}>
+                          {subDept.isVisibleToNewJoiner !== false ? "Visible" : "Hidden"}
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -495,6 +508,19 @@ export default function ManageExistingSubDepartments() {
                 value={editSubDeptDescription}
                 onChange={(e) => setEditSubDeptDescription(e.target.value)}
                 placeholder="SubDepartment description"
+              />
+            </div>
+            <div className="flex items-center justify-between space-x-2 border p-3 rounded-lg">
+              <div className="space-y-0.5">
+                <Label htmlFor="edit-subdept-visibility">Visible to New Joiners</Label>
+                <p className="text-sm text-muted-foreground">
+                  Allow new members to select this sub-department during registration
+                </p>
+              </div>
+              <Switch
+                id="edit-subdept-visibility"
+                checked={editIsVisibleToNewJoiner}
+                onCheckedChange={setEditIsVisibleToNewJoiner}
               />
             </div>
           </div>

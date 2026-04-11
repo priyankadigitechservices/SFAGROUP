@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/select";
 import { X } from "lucide-react";
 
-const RELATIONS = ["Father", "Mother", "Spouse", "Brother", "Sister"];
+const RELATIONS = ["Father", "Mother", "Spouse", "Brother", "Sister", "Son", "Daughter", "Other"];
 
 function FormStep3() {
   const {
@@ -58,7 +58,7 @@ function FormStep3() {
             variant="outline"
             size="sm"
             onClick={() =>
-              append({ name: "", relation: "", percentage: "" })
+              append({ name: "", relation: "", contactNumber: "", percentage: "" })
             }
           >
             + Add Nominee
@@ -106,9 +106,13 @@ function FormStep3() {
                   Relation <span className="text-red-500">*</span>
                 </Label>
                 <Select
-                  onValueChange={(value) =>
-                    setValue(`nominees.${index}.relation`, value)
-                  }
+                  onValueChange={(value) => {
+                    setValue(`nominees.${index}.relation`, value);
+                    // Clear custom relation when switching away from Other
+                    if (value !== "Other") {
+                      setValue(`nominees.${index}.customRelation`, "");
+                    }
+                  }}
                   value={nominees[index]?.relation || ""}
                 >
                   <SelectTrigger id={`nominees.${index}.relation`}>
@@ -122,6 +126,28 @@ function FormStep3() {
                     ))}
                   </SelectContent>
                 </Select>
+
+                {/* Show text input when "Other" is selected */}
+                {nominees[index]?.relation === "Other" && (
+                  <div className="animate-in fade-in slide-in-from-top-2 duration-200">
+                    <Input
+                      {...register(`nominees.${index}.customRelation`, {
+                        required: "Please specify the relation",
+                        minLength: { value: 2, message: "Too short" },
+                      })}
+                      id={`nominees.${index}.customRelation`}
+                      placeholder="Enter relation (e.g. Uncle, Guardian…)"
+                      className="mt-1.5"
+                      autoFocus
+                    />
+                    {errors?.nominees?.[index]?.customRelation && (
+                      <p className="text-sm text-red-500 mt-1">
+                        {errors.nominees[index].customRelation.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 {errors?.nominees?.[index]?.relation && (
                   <p className="text-sm text-red-500">
                     {errors.nominees[index].relation.message}
@@ -146,6 +172,32 @@ function FormStep3() {
                 {errors?.nominees?.[index]?.percentage && (
                   <p className="text-sm text-red-500">
                     {errors.nominees[index].percentage.message}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={`nominees.${index}.contactNumber`}>
+                  Contact Number {index === 0 && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  {...register(`nominees.${index}.contactNumber`, {
+                    required: index === 0 ? "Contact number is required for the primary nominee" : false,
+                    pattern: {
+                      value: /^[0-9]{10}$/,
+                      message: "Must be exactly 10 digits",
+                    },
+                    onChange: (e) => {
+                      const value = e.target.value.replace(/[^0-9]/g, '');
+                      setValue(`nominees.${index}.contactNumber`, value.slice(0, 10), { shouldValidate: true });
+                    }
+                  })}
+                  id={`nominees.${index}.contactNumber`}
+                  placeholder="Enter 10-digit number"
+                  maxLength={10}
+                />
+                {errors?.nominees?.[index]?.contactNumber && (
+                  <p className="text-sm text-red-500">
+                    {errors.nominees[index].contactNumber.message}
                   </p>
                 )}
               </div>

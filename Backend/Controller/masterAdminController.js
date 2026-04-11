@@ -1,8 +1,43 @@
 const { User } = require("../Models/userSchema");
 const { Division } = require("../Models/divisionSchema");
-const { hq } = require("../Models/headquarterSchema");
+const { HQ } = require("../Models/headquarterSchema");
 const { Zone } = require("../Models/zoneSchema");
 const { Form } = require("../Models/Forms");
+const { TransferRequest } = require("../Models/transferRequestSchema");
+const GlobalConfig = require("../Models/globalConfigSchema");
+const mongoose = require("mongoose");
+
+/**
+ * GET /get-past-members
+ * Fetch all approved transfers with optional zone/division filtering
+ */
+const getPastMembers = async (req, res) => {
+  try {
+    const { zone: zoneId, division: divisionId } = req.query;
+    
+    let query = { status: "approved" };
+    if (zoneId && zoneId !== "all") query.oldZone = zoneId;
+    if (divisionId && divisionId !== "all") query.oldDivision = divisionId;
+
+    const pastMembers = await TransferRequest.find(query)
+    .populate("userId", "name email phone sfaId avatar Avatar")
+    .populate("oldHQ", "name")
+    .populate("newHQ", "name")
+    .populate("oldDivision", "name")
+    .populate("newDivision", "name")
+    .populate("oldZone", "name")
+    .populate("newZone", "name")
+    .sort({ reviewedAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      members: pastMembers
+    });
+  } catch (error) {
+    console.error("Error fetching past members for Master Admin:", error);
+    return res.status(500).json({ success: false, message: "Server error while fetching global historical records" });
+  }
+};
 
 /**
  * POST /change-password
@@ -14,7 +49,6 @@ const changePassword = async (req, res) => {
     const userId = req.user.id;
     const bcrypt = require("bcrypt");
 
-    // Validate input
     if (!currentPassword || !newPassword) {
       return res.status(400).json({
         success: false,
@@ -22,7 +56,6 @@ const changePassword = async (req, res) => {
       });
     }
 
-    // Validate new password strength
     if (newPassword.length < 8) {
       return res.status(400).json({
         success: false,
@@ -30,7 +63,6 @@ const changePassword = async (req, res) => {
       });
     }
 
-    // Fetch user
     const user = await User.findById(userId);
     if (!user) {
       return res.status(404).json({
@@ -39,7 +71,6 @@ const changePassword = async (req, res) => {
       });
     }
 
-    // Verify current password
     const isPasswordValid = await bcrypt.compare(currentPassword, user.password);
     if (!isPasswordValid) {
       return res.status(401).json({
@@ -48,7 +79,6 @@ const changePassword = async (req, res) => {
       });
     }
 
-    // Check if new password is same as current
     const isSamePassword = await bcrypt.compare(newPassword, user.password);
     if (isSamePassword) {
       return res.status(400).json({
@@ -57,46 +87,38 @@ const changePassword = async (req, res) => {
       });
     }
 
-    // Hash new password
     const hashedPassword = await bcrypt.hash(newPassword, 10);
-
-    // Update password and clear refresh token (force logout)
     user.password = hashedPassword;
     user.refreshToken = null;
     await user.save();
 
-    console.log(`✅ Password changed successfully for Master Admin ${userId}`);
-
     return res.status(200).json({
       success: true,
-      message: "Password changed successfully. Please login again with your new password.",
+      message: "Password changed successfully. Please login again.",
     });
 
   } catch (error) {
     console.error("Error in changePassword:", error);
     return res.status(500).json({
       success: false,
-      message: "Server error while changing password",
+      message: "Server error",
     });
   }
 };
 
 /**
  * GET /get-all-members
- * Fetch all members across all divisions for Master Admin
  */
 const getAllMembers = async (req, res) => {
   try {
     const { page = 1, limit = 10, search = "", division, zone, hq: hqId, designation } = req.query;
-    
-    const matchQuery = { role: "Member" };
+    const matchQuery = { role: "Member", sfaId: { $ne: null }, isActive: true };
 
     if (search) {
       matchQuery.$or = [
         { name: { $regex: search, $options: "i" } },
         { sfaId: { $regex: search, $options: "i" } },
-        { phone: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } }
+        { phone: { $regex: search, $options: "i" } }
       ];
     }
 
@@ -108,81 +130,27 @@ const getAllMembers = async (req, res) => {
     const pipeline = [
       { $match: matchQuery },
       {
-        $lookup: {
-          from: "forms",
-          localField: "_id",
-          foreignField: "userId",
-          as: "form"
-        }
+        $lookup: { from: "forms", localField: "_id", foreignField: "userId", as: "form" }
       },
       {
-        $addFields: {
-          form: { $arrayElemAt: ["$form", 0] } // Get the first (active) form
-        }
+        $addFields: { form: { $arrayElemAt: ["$form", 0] } }
       },
-      {
-        $lookup: { from: "railway_zones", localField: "railway_zone", foreignField: "_id", as: "zoneInfo" }
-      },
-      {
-        $lookup: { from: "divisions", localField: "division", foreignField: "_id", as: "divisionInfo" }
-      },
-      {
-        $lookup: { from: "hqs", localField: "hq", foreignField: "_id", as: "hqInfo" }
-      },
-      {
-        $lookup: { from: "designations", localField: "designation", foreignField: "_id", as: "designationInfo" }
-      },
+      { $lookup: { from: "railway_zones", localField: "railway_zone", foreignField: "_id", as: "zoneInfo" } },
+      { $lookup: { from: "divisions", localField: "division", foreignField: "_id", as: "divisionInfo" } },
+      { $lookup: { from: "hqs", localField: "hq", foreignField: "_id", as: "hqInfo" } },
+      { $lookup: { from: "designations", localField: "designation", foreignField: "_id", as: "designationInfo" } },
       { $unwind: { path: "$zoneInfo", preserveNullAndEmptyArrays: true } },
       { $unwind: { path: "$divisionInfo", preserveNullAndEmptyArrays: true } },
       { $unwind: { path: "$hqInfo", preserveNullAndEmptyArrays: true } },
-      {
-        $lookup: {
-          from: "memberassignments",
-          localField: "_id",
-          foreignField: "member",
-          as: "assignment"
-        }
-      },
-      {
-        $addFields: {
-          assignment: { $arrayElemAt: ["$assignment", 0] }
-        }
-      },
-      {
-        $lookup: {
-          from: "users",
-          localField: "assignment.coordinator",
-          foreignField: "_id",
-          as: "coordinatorInfo"
-        }
-      },
-      { $unwind: { path: "$coordinatorInfo", preserveNullAndEmptyArrays: true } },
       { $sort: { createdAt: -1 } },
       { $skip: (parseInt(page) - 1) * parseInt(limit) },
       { $limit: parseInt(limit) },
       {
         $project: {
-          _id: 1,
-          name: 1,
-          email: 1,
-          phone: 1,
-          dob: 1,
-          sfaId: 1,
-          isActive: 1,
-          membershipStatus: 1,
-          zoneName: "$zoneInfo.name",
-          divisionName: "$divisionInfo.name",
-          hqName: "$hqInfo.name",
-          designationName: "$designationInfo.name",
-          cmsId: "$form.formData.cmsId",
-          hrmsId: "$form.formData.hrmsId",
-          pfNumber: "$form.formData.pfNumber",
-          bloodGroup: "$form.formData.bloodGroup",
-          fatherName: "$form.formData.fatherName",
-          whatsappNumber: "$form.formData.whatsappNumber",
-          joiningDate: "$form.joiningDate",
-          nominees: "$form.formData.nominees",
-          coordinatorName: "$coordinatorInfo.name",
+          _id: 1, name: 1, email: 1, phone: 1, dob: 1, sfaId: 1, isActive: 1, membershipStatus: 1,
+          railway_zone: 1, division: 1, hq: 1,
+          zoneName: "$zoneInfo.name", divisionName: "$divisionInfo.name", hqName: "$hqInfo.name",
+          designationName: "$designationInfo.name", cmsId: "$form.formData.cmsId", hrmsId: "$form.formData.hrmsId"
         }
       }
     ];
@@ -194,77 +162,313 @@ const getAllMembers = async (req, res) => {
       success: true,
       data: members,
       totalPages: Math.ceil(count / limit),
-      currentPage: parseInt(page),
       totalMembers: count
     });
   } catch (error) {
     console.error("Error in getAllMembers:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Server error while fetching members",
-    });
+    return res.status(500).json({ success: false, message: "Server error" });
   }
 };
 
 /**
  * GET /get-dashboard-stats
- * Fetch system-wide stats for Master Admin Dashboard
  */
 const getDashboardStats = async (req, res) => {
   try {
-    const totalMembers = await User.countDocuments({ role: "Member" });
-    const totalDivisions = await Division.countDocuments({});
-    const totalHQs = await hq.countDocuments({});
-    const totalZones = await Zone.countDocuments({});
-
-    const applicationStats = await Form.aggregate([
-      {
-        $group: {
-          _id: "$formStatus",
-          count: { $sum: 1 }
-        }
-      }
+    const [totalMembers, totalDivisions, totalHQs, totalZones, totalCoordinators] = await Promise.all([
+      User.countDocuments({ role: "Member", sfaId: { $ne: null }, isActive: true }),
+      Division.countDocuments({}),
+      HQ.countDocuments({}),
+      Zone.countDocuments({}),
+      User.countDocuments({ role: "Collection Admin" })
     ]);
 
-    const statsMap = {
-      pending: 0,
-      approved: 0,
-      rejected: 0,
-      withdrawn: 0
-    };
+    const { Collection } = require("../Models/collectionSchema");
+    const activeCollections = await Collection.countDocuments({ status: "active" });
 
-    applicationStats.forEach(stat => {
-      if (statsMap.hasOwnProperty(stat._id)) {
-        statsMap[stat._id] = stat.count;
-      }
-    });
+    const statsMap = { pending: 0, approved: 0, rejected: 0, withdrawn: 0 };
+    const applicationStats = await Form.aggregate([{ $group: { _id: "$formStatus", count: { $sum: 1 } } }]);
+    applicationStats.forEach(stat => { if (statsMap.hasOwnProperty(stat._id)) statsMap[stat._id] = stat.count; });
 
-    const totalApplications = statsMap.pending + statsMap.approved + statsMap.rejected + statsMap.withdrawn;
+    const totalApplications = Object.values(statsMap).reduce((a, b) => a + b, 0);
 
     return res.status(200).json({
       success: true,
       totalMembers,
       totalDivisions,
-      totalLobbies: totalHQs, 
+      totalLobbies: totalHQs,
       totalZones,
+      totalCoordinators,
+      activeCollections,
       totalApplications,
-      pending: statsMap.pending,
-      approved: statsMap.approved,
-      rejected: statsMap.rejected,
-      withdrawn: statsMap.withdrawn,
-      total: totalApplications || 1 // Avoid division by zero in progress bars
+      ...statsMap
     });
   } catch (error) {
-    console.error("Error in getDashboardStats:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Server error while fetching dashboard stats",
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+/**
+ * GET /get-admin-staff
+ */
+const getAdminStaff = async (req, res) => {
+  try {
+    const { role, search = "" } = req.query;
+    const matchQuery = { role: { $in: ["Zone Admin", "Division Admin", "HQ Admin", "Collection Admin"] } };
+    if (role && role !== "all") matchQuery.role = role;
+    if (search) {
+      matchQuery.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { sfaId: { $regex: search, $options: "i" } }
+      ];
+    }
+    const staff = await User.find(matchQuery).populate("railway_zone division hq").sort({ createdAt: -1 });
+    return res.status(200).json({ success: true, data: staff });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+/**
+ * POST /update-staff-role
+ */
+const updateStaffRole = async (req, res) => {
+  try {
+    const { userId, role, zoneId, divisionId, hqId, action } = req.body;
+    const user = await User.findById(userId).populate("railway_zone", "name");
+    if (!user) return res.status(404).json({ success: false, message: "Member not found." });
+
+    if (action === "assign") {
+      // ── ZONE ADMIN: must belong to the same zone ──────────────────────
+      if (role === "Zone Admin") {
+        if (!zoneId) {
+          return res.status(400).json({ success: false, message: "A zone must be selected when assigning Zone Admin." });
+        }
+        const userZoneId = user.railway_zone?._id?.toString() || user.railway_zone?.toString();
+        if (!userZoneId || userZoneId !== zoneId.toString()) {
+          const zoneName = user.railway_zone?.name || "their current zone";
+          return res.status(400).json({
+            success: false,
+            message: `This member belongs to '${zoneName}'. Only members of the selected zone can be appointed as Zone Admin.`
+          });
+        }
+      }
+
+      // ── DIVISION ADMIN: must belong to the same division ─────────────
+      if (role === "Division Admin" && divisionId) {
+        const userDivisionId = user.division?.toString() || user.railway_division?.toString();
+        if (userDivisionId && userDivisionId !== divisionId.toString()) {
+          return res.status(400).json({
+            success: false,
+            message: "This member does not belong to the selected Division. Division Admin must be from the same division."
+          });
+        }
+      }
+
+      if (!user.role.includes(role)) user.role.push(role);
+      if (zoneId) user.railway_zone = zoneId;
+      if (divisionId) user.division = divisionId;
+      if (hqId) user.hq = hqId;
+    } else {
+      user.role = user.role.filter(r => r !== role);
+    }
+
+    await user.save();
+    return res.status(200).json({ success: true, message: `Role ${action === "assign" ? "assigned" : "removed"} successfully.` });
+  } catch (error) {
+    console.error("updateStaffRole error:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+
+const getMasterRecentApplications = async (req, res) => {
+  try {
+    const applications = await Form.find({}).populate({ path: 'userId', select: 'name sfaId profilePhoto hq', populate: { path: 'hq', select: 'name' } }).sort({ createdAt: -1 }).limit(5);
+    const transformed = applications.map(app => ({
+      _id: app._id, formId: app.formId, formStatus: app.formStatus, createdAt: app.createdAt,
+      user: { name: app.userId?.name, sfaId: app.userId?.sfaId, profilePhoto: app.userId?.profilePhoto, hq: app.userId?.hq }
+    }));
+    return res.status(200).json({ success: true, applications: transformed });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+const initiateManualCollection = async (req, res) => {
+  const { Collection } = require("../Models/collectionSchema");
+  try {
+    const { beneficiaryId, divisionId, amount, reason, collectionType = "general", caseType = "general", isGlobal = false, contributingDivisions = [] } = req.body;
+    if (!beneficiaryId || !divisionId || !amount || !reason) {
+      return res.status(400).json({ success: false, message: "Missing required fields" });
+    }
+    const newCollection = new Collection({
+      beneficiaryId, division: divisionId, amount: Number(amount), reason, collectionType, caseType, isGlobal,
+      contributingDivisions: isGlobal ? contributingDivisions : [divisionId], initiatedBy: req.user.id, status: "active",
+      internalRemark: `[MASTER OVERRIDE] Manual initiation by Master Admin`
     });
+    await newCollection.save();
+    return res.status(201).json({ success: true, message: "Collection initiated", data: newCollection });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+const getAllActiveCollections = async (req, res) => {
+  const { Collection } = require("../Models/collectionSchema");
+  try {
+    const collections = await Collection.find({ status: "active" })
+      .populate("division", "name")
+      .populate("beneficiaryId", "name sfaId")
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({ success: true, data: collections });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+const overrideCollection = async (req, res) => {
+  const { Collection } = require("../Models/collectionSchema");
+  try {
+    const { collectionId } = req.params;
+    const { action, reason } = req.body;
+
+    const collection = await Collection.findById(collectionId);
+    if (!collection) return res.status(404).json({ success: false, message: "Collection not found" });
+
+    if (action === "stop") {
+      collection.status = "scrapped";
+      collection.internalRemark = `[MASTER EMERGENCY STOP] Reason: ${reason}. Executed by: ${req.user.id}`;
+      await collection.save();
+      
+      // Log this major event
+      const ActivityLog = require("../Models/activityLogSchema");
+      await ActivityLog.create({
+        user: req.user.id,
+        role: "Master Admin",
+        action: "COLLECTION_EMERGENCY_STOP",
+        description: `Collection "${collection.reason}" was forcefully terminated by Master Admin. Reason: ${reason}`,
+        targetId: collectionId,
+        metadata: { reason, collectionName: collection.reason }
+      });
+    }
+
+    return res.status(200).json({ success: true, message: "Collection status updated by Master Admin" });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Override failed" });
+  }
+};
+
+const updateStructuralStatus = async (req, res) => {
+  const { Zone } = require("../Models/zoneSchema");
+  const { Division } = require("../Models/divisionSchema");
+  try {
+    const { type, id, status, remarks } = req.body;
+    
+    if (type === "zone") {
+      const zone = await Zone.findById(id);
+      if (!zone) return res.status(404).json({ success: false, message: "Zone not found" });
+      zone.workingStatus = status;
+      zone.statusRemarks = remarks;
+      await zone.save();
+    } else if (type === "division") {
+      const division = await Division.findById(id);
+      if (!division) return res.status(404).json({ success: false, message: "Division not found" });
+      division.workingStatus = status;
+      division.statusRemarks = remarks;
+      await division.save();
+    }
+
+    return res.status(200).json({ success: true, message: `${type} status updated successfully` });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Update failed" });
+  }
+};
+
+const sendEmergencyBroadcast = async (req, res) => {
+  const Announcement = require("../Models/announcementSchema");
+  try {
+    const { message, target } = req.body;
+
+    const newAnnouncement = new Announcement({
+       title: "🚨 EMERGENCY BROADCAST",
+       content: message,
+       type: "Emergency",
+       priority: "high",
+       targetGroup: target === "all" ? "Whole SFA" : target === "admins" ? "Admins Only" : "Whole SFA",
+       createdBy: req.user.id,
+       isGlobal: true,
+       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
+    });
+
+    await newAnnouncement.save();
+    return res.status(201).json({ success: true, message: "Emergency alert broadcasted system-wide" });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Broadcast failed" });
+  }
+};
+
+/**
+ * GET /membership-config
+ */
+const getMembershipConfig = async (req, res) => {
+  try {
+    let config = await GlobalConfig.findOne({ configType: "membership_rules" });
+    if (!config) {
+      config = await GlobalConfig.create({
+        configType: "membership_rules",
+        minJoinAge: 18,
+        maxJoinAge: 60
+      });
+    }
+    return res.status(200).json({ success: true, config });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Failed to fetch config" });
+  }
+};
+
+/**
+ * POST /update-membership-config
+ */
+const updateMembershipConfig = async (req, res) => {
+  try {
+    const { minJoinAge, maxJoinAge } = req.body;
+    
+    if (minJoinAge < 10 || maxJoinAge > 100 || minJoinAge >= maxJoinAge) {
+      return res.status(400).json({ success: false, message: "Invalid age range provided." });
+    }
+
+    let config = await GlobalConfig.findOneAndUpdate(
+      { configType: "membership_rules" },
+      { 
+        minJoinAge, 
+        maxJoinAge, 
+        updatedBy: req.user.id,
+        updatedAt: new Date()
+      },
+      { new: true, upsert: true }
+    );
+
+    return res.status(200).json({ success: true, message: "Membership age limits updated successfully.", config });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Failed to update config" });
   }
 };
 
 module.exports = {
   changePassword,
   getAllMembers,
-  getDashboardStats
+  getDashboardStats,
+  getAdminStaff,
+  updateStaffRole,
+  getMasterRecentApplications,
+  initiateManualCollection,
+  getPastMembers,
+  getAllActiveCollections,
+  overrideCollection,
+  sendEmergencyBroadcast,
+  updateStructuralStatus,
+  getMembershipConfig,
+  updateMembershipConfig
 };

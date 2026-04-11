@@ -30,6 +30,10 @@ export default function NomineeDetails({ nominees }) {
                   <span className="font-medium text-gray-800">{nominee.relation}</span>
                 </p>
                 <p className="flex justify-between">
+                  <span className="text-gray-600">Contact:</span>
+                  <span className="font-medium text-gray-800">{nominee.contactNumber || "N/A"}</span>
+                </p>
+                <p className="flex justify-between">
                   <span className="text-gray-600">Share:</span>
                   <Badge variant="outline" className="font-semibold">{nominee.percentage}%</Badge>
                 </p>

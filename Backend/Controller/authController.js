@@ -138,7 +138,7 @@ const login = asyncHandler(async (req, res) => {
         secure: cookieSecure,
         sameSite: cookieSameSite,
         path: "/",
-        maxAge: 2 * 60 * 1000,
+        maxAge: 3600 * 1000, // 1 hour for better session stability
       });
 
     return res.status(200).json({
@@ -184,6 +184,12 @@ const register = asyncHandler(async (req, res) => {
     department: departmentId,
     subDepartment: subDepartmentId,
   } = req.body;
+
+  const validEmailRegex = /^[a-zA-Z0-9._%+-]+@(gmail\.com|hotmail\.com|zohomail\.com|zoho\.com)$/i;
+  if (!validEmailRegex.test(email)) {
+    logger.warn(`Register failed: Invalid email domain for ${email}`);
+    throw new ValidationError("Only Gmail, Hotmail, and Zoho domains are allowed for registration", 400);
+  }
 
   if (departmentId) {
     const deptExists = await department.findById(departmentId);
@@ -231,6 +237,9 @@ const register = asyncHandler(async (req, res) => {
     throw new ValidationError("Invalid roles provided", 400);
   }
 
+  // Generate a unique default avatar based on user's name seed
+  const defaultAvatarUrl = `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(Name)}&backgroundColor=b6e3f4`;
+
   const newUser = new User({
     name: Name.toUpperCase(),
     email:email.toLowerCase(),
@@ -245,6 +254,7 @@ const register = asyncHandler(async (req, res) => {
     designation,
     role: assignedRoles,
     hasAcceptedTnC,
+    avatar: defaultAvatarUrl,
   });
 
   await newUser.save();
@@ -299,7 +309,7 @@ const refresh = asyncHandler(async (req, res) => {
       secure: isProduction,
       sameSite: isProduction ? "none" : "lax",
       path: "/",
-      maxAge: 5 * 60 * 1000,
+      maxAge: 3600 * 1000, // 1 hour
     });
 
     return res.status(200).json({

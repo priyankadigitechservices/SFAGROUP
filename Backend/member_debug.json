@@ -1,0 +1,40 @@
+[
+  {
+    "_id": "69d94cee9dc86b6eedde4f9d",
+    "name": "REREVS SINGH",
+    "email": "jdgg@gmail.com",
+    "dob": "2008-01-03T18:30:00.000Z",
+    "phone": "6548758745",
+    "gender": "not specified",
+    "password": "$2b$10$OYgpNXCc4wxG2KyTs8Rt6O3Vn.9MlmhevPHfmayRgyvgWFVQjzQsa",
+    "role": [
+      "Member",
+      "HQ Admin",
+      "Division Admin"
+    ],
+    "division": "68ce6bac088ff1234c8b2cfd",
+    "railway_zone": "68ce6baa088ff1234c8b2c99",
+    "hq": "68ce6bac088ff1234c8b2d00",
+    "department": "692896507702ab9d4e37f83b",
+    "subDepartment": "692a9d06636a73d479cabd19",
+    "designation": "6918b91b643b5cbc20dd94cc",
+    "refreshToken": "$2b$10$VNwHQ/hr1rjg3wdfPBQncOGoUno1EPr6L0zeXEjNm0xi7RsI92DVe",
+    "isActive": true,
+    "hasAcceptedTnC": true,
+    "membershipStatus": "approved",
+    "activeFormId": null,
+    "membershipRecordId": "69d951def376def2f9a1e673",
+    "notificationPreferences": {
+      "emailNotifications": true,
+      "inAppNotifications": true,
+      "announcements": true,
+      "paymentReminders": true,
+      "approvalUpdates": true
+    },
+    "statusHistory": [],
+    "createdAt": "2026-04-10T19:18:06.401Z",
+    "updatedAt": "2026-04-11T01:35:00.263Z",
+    "__v": 3,
+    "sfaId": "SFA0120000001"
+  }
+]

@@ -108,6 +108,7 @@ export default function InitiateCollectionModal({ selected, setSelected }) {
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 min-w-0">
+                <p className="text-[8px] font-black uppercase text-emerald-600/80 tracking-widest leading-none mb-1.5 opacity-60">Identity: Name as per SFA</p>
                 <h3 className="text-lg font-bold text-gray-900 dark:text-white truncate">{member.name}</h3>
                 <div className="flex flex-wrap gap-2 text-xs mt-1">
                   <Badge variant="secondary" className="bg-white dark:bg-gray-800 text-emerald-700 dark:text-emerald-400 border-emerald-100 py-0 h-5">SFA ID: {member.sfaId || "N/A"}</Badge>
@@ -115,7 +116,16 @@ export default function InitiateCollectionModal({ selected, setSelected }) {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 mt-2">
                   <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200 text-xs font-bold rounded-full uppercase tracking-widest">
-                    {request?.caseType || "General Assistance"} Case
+                    {(() => {
+                        const mapping = {
+                          sick: "Medical Assistance",
+                          death: "Demise of Member",
+                          removal: "Removal from Service",
+                          dismissed: "Dismissal from Service",
+                          spad: "SPAD Case Assistance",
+                        };
+                        return mapping[request?.caseType?.toLowerCase()] || request?.caseType || "General Assistance";
+                    })()}
                   </div>
                   <Badge variant="outline" className="border-emerald-500/30 text-[10px] text-emerald-600 font-black uppercase tracking-tighter bg-white shadow-sm">
                     Verified Strategy: {request?.verifiedStrategy?.toUpperCase() || "GENERAL"}

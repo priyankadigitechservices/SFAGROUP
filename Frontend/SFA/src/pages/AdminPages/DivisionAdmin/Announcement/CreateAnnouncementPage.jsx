@@ -24,15 +24,17 @@ import { useState, useEffect } from "react";
 import axiosInstance from "@/services/api/api";
 import { useSelector } from "react-redux";
 import { getUserProfile } from "@/redux/slice/userProfile";
+import { Bell, Shield, Users, Megaphone, Info, AlertTriangle, Heart } from "lucide-react";
 
 export default function CreateAnnouncementPage({ onSuccess, defaultValues }) {
   const { createAnnouncementMutation, updateAnnouncementMutation } =
     useAnnouncement();
 
   const [selectedRoles, setSelectedRoles] = useState(
-    defaultValues?.rolesAllowedToView || []
+    defaultValues?.rolesAllowedToView || ["Member"]
   );
   const user = useSelector(getUserProfile);
+  
   // ✅ Fetch hq belonging to the current division
   const {
     data: hqs,
@@ -58,247 +60,261 @@ export default function CreateAnnouncementPage({ onSuccess, defaultValues }) {
       title: defaultValues?.title || "",
       message: defaultValues?.message || "",
       priority: defaultValues?.priority || "Medium",
-      scope: defaultValues?.scope || "Global",
-      targetDivision: defaultValues?.targetDivision || "Current Division",
+      scope: defaultValues?.scope || "Division",
+      announcementType: defaultValues?.announcementType || "General",
+      targetDivision: defaultValues?.targetDivision || user?.division?._id,
       targetHQ: defaultValues?.targetHQ || "",
       targetHQName: defaultValues?.targetHQName || "",
     },
   });
 
   const scope = watch("scope");
+  const annType = watch("announcementType");
 
-  // When editing, ensure targetHQName is set from default values so the form shows the HQ name
+  // When editing, ensure values are synced
   useEffect(() => {
     if (defaultValues?.targetHQName) {
       setValue("targetHQName", defaultValues.targetHQName);
     }
   }, [defaultValues, setValue]);
-  // ✅ Toggle role selection
+
   const toggleRole = (role) => {
     setSelectedRoles((prev) =>
       prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]
     );
   };
 
-  // ✅ Submit form
   const onSubmit = async (formData) => {
     const payload = {
       ...formData,
+      targetScope: formData.scope,
       rolesAllowedToView: selectedRoles,
+      targetDivision: user?.division?._id // Force current division
     };
 
     const announcementId =
       defaultValues?.announcementId || defaultValues?._id || defaultValues?.id;
 
     if (announcementId) {
-      // UPDATE
       updateAnnouncementMutation.mutate(
         { id: announcementId, data: payload },
         { onSuccess }
       );
     } else {
-      // CREATE
       createAnnouncementMutation.mutate(payload, { onSuccess });
     }
   };
 
+  const notificationTypes = [
+    { value: "General", label: "General Notification", icon: Info, color: "text-blue-500", bg: "bg-blue-50" },
+    { value: "Collection", label: "Collection Notification", icon: Megaphone, color: "text-purple-500", bg: "bg-purple-50" },
+    { value: "Emergency", label: "Emergency Notification", icon: AlertTriangle, color: "text-orange-500", bg: "bg-orange-50" },
+    { value: "Important", label: "Important Announcement", icon: Bell, color: "text-amber-500", bg: "bg-amber-50" },
+    { value: "Condolence", label: "Condolence Notification", icon: Heart, color: "text-rose-500", bg: "bg-rose-50" },
+  ];
+
   return (
-    <Card className="shadow-lg rounded-2xl">
-      <CardHeader>
-        <CardTitle>
-          {defaultValues ? "Edit Announcement" : "Create Announcement"}
+    <Card className="shadow-2xl rounded-[2.5rem] border-none overflow-hidden max-w-2xl mx-auto">
+      <CardHeader className="bg-slate-900 text-white p-8">
+        <CardTitle className="text-2xl font-black uppercase tracking-tight flex items-center gap-3">
+           <Bell className="w-8 h-8 text-blue-400" />
+           {defaultValues ? "Edit Transmission" : "New Division Broadcast"}
         </CardTitle>
-        <CardDescription>
-          {defaultValues
-            ? "Update the announcement details"
-            : "Fill in the details to create a new announcement"}
+        <CardDescription className="text-slate-400 font-bold uppercase tracking-widest text-[10px] mt-1">
+           Strategic notification system for divisional operations
         </CardDescription>
       </CardHeader>
 
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          {/* Title */}
-          <div>
-            <label className="block text-sm font-medium">Title</label>
-            <Controller
-              name="title"
-              control={control}
-              rules={{ required: true }}
-              render={({ field }) => (
-                <Input {...field} placeholder="Enter announcement title" />
-              )}
-            />
-          </div>
-
-          {/* Message */}
-          <div>
-            <label className="block text-sm font-medium">Message</label>
-            <Controller
-              name="message"
-              control={control}
-              rules={{ required: true }}
-              render={({ field }) => (
-                <Textarea {...field} placeholder="Enter announcement details" />
-              )}
-            />
-          </div>
-
-          {/* Priority */}
-          <div>
-            <label className="block text-sm font-medium">Priority</label>
-            <Controller
-              name="priority"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={(v) => field.onChange(v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select priority" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {["Low", "Medium", "High", "Critical"].map((p) => (
-                      <SelectItem key={p} value={p}>
-                        {p}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </div>
-
-          {/* Scope */}
-          <div>
-            <label className="block text-sm font-medium">Scope</label>
-            <Controller
-              name="scope"
-              control={control}
-              render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={(v) => {
-                    field.onChange(v);
-                    setValue("targetHQ", "");
-                    setValue("targetHQName", "");
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select scope" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Global">Global</SelectItem>
-                    <SelectItem value="Division">Current Division</SelectItem>
-                    <SelectItem value="HQ">HQ</SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </div>
-
-          {/* Target Division (Fixed) */}
-          {scope === "Division" && (
-            <div>
-              <label className="block text-sm font-medium">
-                Target Division
-              </label>
-              <Input
-                value={user?.division?.name}
-                disabled
-                className="bg-gray-100 text-gray-600"
-              />
-            </div>
-          )}
-
-          {/* Target HQ */}
-          {scope === "HQ" && (
-            <div>
-              <label className="block text-sm font-medium">Target HQ</label>
-              {hqLoading ? (
-                <Skeleton className="h-10 w-full rounded-md" />
-              ) : hqError ? (
-                <p className="text-red-500 text-sm">Failed to load hq</p>
-              ) : (
+      <CardContent className="p-8">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+          
+          <div className="grid gap-6 md:grid-cols-2">
+             {/* Announcement Type */}
+             <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Notification Category</label>
                 <Controller
-                  name="targetHQ"
+                  name="announcementType"
                   control={control}
                   render={({ field }) => (
-                    <Select
-                      value={field.value}
-                      onValueChange={(v) => {
-                        field.onChange(v);
-                        const selectedHQ = hqs?.find((l) => l._id === v);
-                        setValue("targetHQName", selectedHQ?.name || "");
-                      }}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select HQ" />
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="h-12 rounded-2xl border-slate-100 bg-slate-50/50 font-bold">
+                        <SelectValue placeholder="Select type" />
                       </SelectTrigger>
-                      <SelectContent>
-                        {hqs?.map((item) => (
-                          <SelectItem key={item._id} value={item._id}>
-                            {item.name}
+                      <SelectContent className="rounded-2xl border-none shadow-2xl">
+                        {notificationTypes.map((t) => (
+                          <SelectItem key={t.value} value={t.value}>
+                            <div className="flex items-center gap-2 font-bold py-1">
+                               <t.icon className={`h-4 w-4 ${t.color}`} />
+                               {t.label}
+                            </div>
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   )}
                 />
-              )}
-            </div>
-          )}
+             </div>
 
-          {/* Hidden HQ Name Field */}
-          <Controller
-            name="targetHQName"
-            control={control}
-            render={({ field }) => <input type="hidden" {...field} />}
-          />
-
-          {/* Roles Allowed */}
-          <div>
-            <label className="block text-sm font-medium">
-              Roles Allowed To View
-            </label>
-            <div className="flex flex-wrap gap-2 mt-2">
-              {["Master Admin", "Division Admin", "HQ Admin", "Member"].map(
-                (role) => (
-                  <Badge
-                    key={role}
-                    className={`cursor-pointer ${
-                      selectedRoles.includes(role)
-                        ? "bg-blue-600 text-white"
-                        : "bg-gray-200 text-gray-700"
-                    }`}
-                    onClick={() => toggleRole(role)}
-                  >
-                    {role}
-                  </Badge>
-                )
-              )}
-            </div>
+             {/* Priority */}
+             <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Urgency Level</label>
+                <Controller
+                  name="priority"
+                  control={control}
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="h-12 rounded-2xl border-slate-100 bg-slate-50/50 font-bold">
+                        <SelectValue placeholder="Select priority" />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-2xl border-none shadow-2xl">
+                        {["Low", "Medium", "High", "Critical"].map((p) => (
+                          <SelectItem key={p} value={p} className="font-bold">
+                            {p}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+             </div>
           </div>
 
-          {/* Submit */}
-          <div className="flex justify-end">
+          <div className="space-y-6">
+             {/* Title */}
+             <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Headline</label>
+                <Controller
+                  name="title"
+                  control={control}
+                  rules={{ required: true }}
+                  render={({ field }) => (
+                    <Input {...field} placeholder="Enter broadcast headline..." className="h-12 rounded-2xl border-slate-100 bg-slate-50/50 font-bold px-5" />
+                  )}
+                />
+             </div>
+
+             {/* Message */}
+             <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Detailed Content</label>
+                <Controller
+                  name="message"
+                  control={control}
+                  rules={{ required: true }}
+                  render={({ field }) => (
+                    <Textarea {...field} placeholder="Compose your message here..." className="min-h-[150px] rounded-3xl border-slate-100 bg-slate-50/50 font-medium p-5" />
+                  )}
+                />
+             </div>
+          </div>
+
+          <div className="grid gap-8 md:grid-cols-2">
+             {/* Scope */}
+             <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Target Scope</label>
+                <Controller
+                  name="scope"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      value={field.value}
+                      onValueChange={(v) => {
+                        field.onChange(v);
+                        setValue("targetHQ", "");
+                        setValue("targetHQName", "");
+                      }}
+                    >
+                      <SelectTrigger className="h-12 rounded-2xl border-slate-100 bg-slate-50/50 font-bold">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-2xl border-none shadow-2xl">
+                        <SelectItem value="Division" className="font-bold">Entire Division</SelectItem>
+                        <SelectItem value="HQ" className="font-bold">Specific HQ Hub</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+             </div>
+
+             {/* Target HQ */}
+             {scope === "HQ" && (
+                <div className="space-y-2 animate-in slide-in-from-right duration-300">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Select HQ Hub</label>
+                  {hqLoading ? (
+                    <Skeleton className="h-12 w-full rounded-2xl" />
+                  ) : (
+                    <Controller
+                      name="targetHQ"
+                      control={control}
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={(v) => {
+                            field.onChange(v);
+                            const selectedHQ = hqs?.find((l) => l._id === v);
+                            setValue("targetHQName", selectedHQ?.name || "");
+                          }}
+                        >
+                          <SelectTrigger className="h-12 rounded-2xl border-slate-100 bg-slate-50/50 font-bold">
+                            <SelectValue placeholder="Select HQ Hub" />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-2xl border-none shadow-2xl">
+                            {hqs?.map((item) => (
+                              <SelectItem key={item._id} value={item._id} className="font-bold">
+                                {item.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  )}
+                </div>
+              )}
+          </div>
+
+          {/* Target Audience / Roles */}
+          <div className="space-y-4 pt-4 border-t border-slate-50">
+            <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Target Audience Channels</label>
+            <div className="flex flex-wrap gap-3">
+              {[
+                { label: "All Division Members", role: "Member", icon: Users },
+                { label: "HQ Admins", role: "HQ Admin", icon: Shield },
+                { label: "Coordinators", role: "Collection Admin", icon: Megaphone },
+              ].map((item) => (
+                <div 
+                  key={item.role}
+                  onClick={() => toggleRole(item.role)}
+                  className={`flex items-center gap-3 px-6 py-3 rounded-2xl border-2 transition-all cursor-pointer select-none ${
+                    selectedRoles.includes(item.role) 
+                    ? "bg-slate-900 border-slate-900 text-white shadow-lg" 
+                    : "bg-white border-slate-100 text-slate-500 hover:border-slate-200"
+                  }`}
+                >
+                  <item.icon className={`h-4 w-4 ${selectedRoles.includes(item.role) ? "text-blue-400" : "text-slate-400"}`} />
+                  <span className="text-[10px] font-black uppercase tracking-widest">{item.label}</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-[9px] text-slate-400 font-bold italic ml-1">Note: "Collection Admin" internal role maps to divisional field coordinators.</p>
+          </div>
+
+          {/* Footer Actions */}
+          <div className="pt-8">
             <Button
               type="submit"
-              className="bg-blue-600 hover:bg-blue-700"
-              disabled={
-                isSubmitting ||
-                createAnnouncementMutation.isPending ||
-                updateAnnouncementMutation.isPending
-              }
+              className="w-full h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl shadow-blue-900/20 transition-all hover:scale-[1.02] active:scale-95"
+              disabled={isSubmitting || createAnnouncementMutation.isPending || updateAnnouncementMutation.isPending}
             >
-              {isSubmitting ||
-              createAnnouncementMutation.isPending ||
-              updateAnnouncementMutation.isPending ? (
-                <Skeleton className="h-4 w-20 rounded-md" />
-              ) : defaultValues ? (
-                "Update Announcement"
+              {isSubmitting || createAnnouncementMutation.isPending || updateAnnouncementMutation.isPending ? (
+                <div className="flex items-center gap-3">
+                   <div className="h-4 w-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                   Processing...
+                </div>
               ) : (
-                "Create Announcement"
+                <div className="flex items-center gap-2">
+                   <Megaphone className="w-4 h-4" />
+                   {defaultValues ? "Authorize Update" : "Initiate Broadcast"}
+                </div>
               )}
             </Button>
           </div>

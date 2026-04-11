@@ -5,6 +5,7 @@ const ROLES = [
   "Zone Admin",
   "Division Admin",
   "HQ Admin",
+  "Collection Admin",
   "Member",
 ];
 const CREATE_ROLES = [
@@ -12,6 +13,7 @@ const CREATE_ROLES = [
   "Zone Admin",
   "Division Admin",
   "HQ Admin",
+  "Collection Admin",
 ];
 
 const announcementSchema = new mongoose.Schema(
@@ -64,8 +66,13 @@ const announcementSchema = new mongoose.Schema(
     },
     targetScope: {
       type: String,
-      enum: ["Global", "Zone", "Division", "HQ"],
+      enum: ["Global", "Zone", "Division", "HQ", "Lobby", "Coordinator"],
       default: "Global",
+    },
+    announcementType: {
+      type: String,
+      enum: ["General", "Collection", "Emergency", "Important", "Condolence"],
+      default: "General",
     },
     targetZone: {
       type: mongoose.Schema.Types.ObjectId,
@@ -78,6 +85,14 @@ const announcementSchema = new mongoose.Schema(
     targetHQ: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "hq",
+    },
+    targetCoordinator: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User", // The coordinator whose members should see this
+    },
+    targetUsers: {
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: "User", // Selected members
     },
   },
   { timestamps: true }

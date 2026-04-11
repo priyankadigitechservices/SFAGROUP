@@ -1,4 +1,5 @@
 import axiosInstance from "./api";
+import { axiosPublic } from "./auth.api";
 
 // ==================== MEMBER ENDPOINTS ====================
 
@@ -104,6 +105,29 @@ export const submitCommitteeReview = async (requestId, data) => {
   return response.data;
 };
 
+// ==================== COORDINATOR ENDPOINTS ====================
+
+/**
+ * Coordinator (First Stage) Verify financial request
+ * @param {string} requestId 
+ * @param {Object} data - { decision: "approved"|"rejected", notes: "..." }
+ */
+export const coordinatorVerifyFinancialRequest = async (requestId, data) => {
+  const response = await axiosInstance.put(
+    `/wallet/coordinator/financial-request/${requestId}/verify`,
+    data
+  );
+  return response.data;
+};
+
+/**
+ * Get financial requests assigned to the coordinator
+ */
+export const getCoordinatorFinancialRequests = async () => {
+  const response = await axiosInstance.get("/wallet/coordinator/financial-requests");
+  return response.data;
+};
+
 // ==================== DIVISION ADMIN ENDPOINTS ====================
 
 /**
@@ -131,3 +155,26 @@ export const verifyFinancialRequestByDivisionAdmin = async (requestId, data) => 
    const response = await axiosInstance.post(`/division-admin/financial-request/${requestId}/verify`, data);
    return response.data;
 };
+
+// ==================== DEATH CLAIM ENDPOINTS ====================
+
+export const generateDeathClaimLink = async (data) => {
+  const response = await axiosInstance.post('/death-claim/generate', data);
+  return response.data;
+};
+
+export const validateDeathClaimLink = async (sfaId, token, passkey = null) => {
+  const url = `/death-claim/validate/${sfaId}/${token}${passkey ? `?passkey=${passkey}` : ""}`;
+  const response = await axiosPublic.get(url);
+  return response.data;
+};
+
+export const submitPublicDeathClaim = async (sfaId, token, formData) => {
+  const response = await axiosPublic.post(`/death-claim/${sfaId}/${token}/submit`, formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+  return response.data;
+};
+

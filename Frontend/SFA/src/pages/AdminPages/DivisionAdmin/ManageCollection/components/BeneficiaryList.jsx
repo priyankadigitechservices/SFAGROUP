@@ -88,6 +88,17 @@ export default function BeneficiaryList({ requests, isLoading, totalMembers }) {
   }
 
   const RequestCard = ({ req }) => {
+    const formatCaseType = (type) => {
+      const mapping = {
+        sick: "Medical Assistance",
+        death: "Demise of Member",
+        removal: "Removal from Service",
+        dismissed: "Dismissal from Service",
+        spad: "SPAD Case Assistance",
+      };
+      return mapping[type?.toLowerCase()] || type || "General Case";
+    };
+
     const m = req.memberId || {};
     const isChecked = selectedMembers.find((sm) => sm._id === req._id);
     const isVerified = req.currentStatus === "verified_by_division_admin";
@@ -121,17 +132,19 @@ export default function BeneficiaryList({ requests, isLoading, totalMembers }) {
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0 pr-2">
-            <p className={`font-extrabold truncate text-sm transition-colors ${
-              isChecked ? "text-emerald-700" : "text-gray-900 dark:text-white"
-            }`}>
-              {m.name || "Unknown"}
-            </p>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <p className="text-[10px] uppercase font-black text-emerald-600/80 tracking-widest truncate">
-                {req.caseType || "General"}
+            <div className="space-y-0.5">
+              <p className="text-[7px] font-black text-gray-400 uppercase tracking-[0.2em] leading-none mb-1">Name as per SFA</p>
+              <p className={`font-extrabold truncate text-sm transition-colors ${
+                isChecked ? "text-emerald-700" : "text-gray-900 dark:text-white"
+              }`}>
+                {m.name || "Unknown"}
               </p>
-              <span className="text-[8px] text-gray-300">•</span>
-              <p className={`text-[8px] uppercase font-black tracking-[0.1em] truncate ${isVerified ? "text-emerald-500" : "text-gray-400"}`}>
+            </div>
+            <div className="flex flex-col mt-0.5">
+              <p className="text-[9px] uppercase font-black text-emerald-600/80 tracking-widest leading-none">
+                {formatCaseType(req.caseType)}
+              </p>
+              <p className={`text-[8px] uppercase font-black tracking-[0.1em] mt-1 ${isVerified ? "text-emerald-500" : "text-gray-400"}`}>
                  {isVerified ? "READY TO INITIATE" : "PENDING VERIFICATION"}
               </p>
             </div>
@@ -187,7 +200,7 @@ export default function BeneficiaryList({ requests, isLoading, totalMembers }) {
           <div className="relative flex-1 min-w-[300px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
             <Input
-              placeholder="Search beneficiaries by name, SFA ID..."
+              placeholder="Search beneficiaries by Name as per SFA, SFA ID..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10 h-12 rounded-2xl border-gray-100 bg-white shadow-sm focus:ring-4 focus:ring-emerald-50 transition-all"

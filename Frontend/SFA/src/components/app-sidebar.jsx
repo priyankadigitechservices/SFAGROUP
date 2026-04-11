@@ -16,10 +16,14 @@ import {
   Calendar,
   GitBranch,
   CreditCard,
-  Activity,
   Gift,
+  ShieldAlert,
+  RefreshCw,
+  Activity,
+  Zap
 } from "lucide-react";
 
+import { useAidConfig } from "@/hooks/useAidConfig";
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
 import {
@@ -31,18 +35,54 @@ import {
 } from "@/components/ui/sidebar";
 
 import { useSelector } from "react-redux";
+import { selectAuth } from "@/redux/slice/authSlice";
 
 export function AppSidebar() {
   const location = useLocation();
   const pathname = location.pathname;
-  const isDivisionHead = pathname.toLowerCase().includes("/division-admin");
-  const isLobbyAdmin = pathname.toLowerCase().includes("/lobby-admin");
-  const isCollectionMember = pathname.toLowerCase().includes("/collection-admin");
-  const isMasterAdmin = pathname.toLowerCase().includes("/master-admin");
-  const isAdmin = pathname.toLowerCase().includes("/admin") && !isDivisionHead && !isLobbyAdmin && !isCollectionMember && !isMasterAdmin;
+  const user = useSelector((state) => state.user.data);
+  const { data: config } = useAidConfig();
+  const userRole = user?.role;
+
+  const { currentRole } = useSelector(selectAuth);
+  const hasRole = (role) => {
+    if (!user?.role) return false;
+    // Allow both new and legacy names
+    if (role === "General Committee Member") {
+        return user.role.includes("General Committee Member") || user.role.includes("Committee Member");
+    }
+    return user.role.includes(role);
+  };
+
+  const isDivisionAdmin = pathname.toLowerCase().includes("/division-admin") || (hasRole("Division Admin"));
+  const isLobbyAdmin = pathname.toLowerCase().includes("/lobby-admin") || (hasRole("HQ Admin"));
+  const isCollectionMember = pathname.toLowerCase().includes("/collection-admin") || (hasRole("Collection Admin"));
+  const isMasterAdmin = pathname.toLowerCase().includes("/master-admin") || (hasRole("Master Admin"));
+  const isZoneAdmin = pathname.toLowerCase().includes("/zone-admin") || (hasRole("Zone Admin"));
+  const isCommitteeMember = pathname.toLowerCase().includes("/committee") || (hasRole("General Committee Member"));
+  const isCentralCommitteeMember = pathname.toLowerCase().includes("/central-committee") || (hasRole("Central Committee Member"));
+  
+  // Refined flags to precisely detect the target sidebar based on URL path priority
+  const currentIsDivision = pathname.toLowerCase().includes("/division-admin");
+  const currentIsLobby = pathname.toLowerCase().includes("/lobby-admin");
+  const currentIsCollection = pathname.toLowerCase().includes("/collection-admin");
+  const currentIsMaster = pathname.toLowerCase().includes("/master-admin");
+  const currentIsZone = pathname.toLowerCase().includes("/zone-admin");
+  const currentIsCommittee = pathname.toLowerCase().includes("/committee") && !pathname.toLowerCase().includes("/central-committee");
+  const currentIsCentralCommittee = pathname.toLowerCase().includes("/central-committee");
+  const currentIsAdmin = pathname.toLowerCase().includes("/admin") && !currentIsDivision && !currentIsLobby && !currentIsCollection && !currentIsMaster && !currentIsZone;
+
+  const showDivisionSidebar = currentIsDivision || (currentRole === "Division Admin" && pathname.includes("/member"));
+  const showLobbySidebar = currentIsLobby || (currentRole === "HQ Admin" && pathname.includes("/member"));
+  const showCollectionSidebar = currentIsCollection || (currentRole === "Collection Admin" && pathname.includes("/member"));
+  const showMasterSidebar = currentIsMaster || (currentRole === "Master Admin" && pathname.includes("/member"));
+  const showZoneSidebar = currentIsZone || (currentRole === "Zone Admin" && pathname.includes("/member"));
+  const showCommitteeSidebar = currentIsCommittee || (currentRole === "General Committee Member" || currentRole === "Committee Member") && pathname.includes("/member");
+  const showCentralCommitteeSidebar = currentIsCentralCommittee || (currentRole === "Central Committee Member" && pathname.includes("/member"));
+  const showAdminSidebar = currentIsAdmin || (currentRole === 'Admin' && pathname.includes("/member"));
 
   let navItems = [];
-  if (isAdmin) {
+  if (showAdminSidebar) {
     navItems = [
       {
         title: "Dashboard",
@@ -62,7 +102,7 @@ export function AppSidebar() {
           { title: "All Users", href: "/admin/users" },
           { title: "Admins", href: "/admin/users/admins" },
           { title: "Division Heads", href: "/admin/users/division-heads" },
-          { title: "Lobby Admins", href: "/admin/users/lobby-admins" },
+          { title: "HQ Admins", href: "/admin/users/lobby-admins" },
         ],
       },
       {
@@ -102,109 +142,126 @@ export function AppSidebar() {
         icon: Settings,
       },
     ];
-  } else if (isDivisionHead) {
+  } else if (showDivisionSidebar) {
     navItems = [
+      { type: "label", title: "Administrative Hubs" },
       {
-        title: "Dashboard",
-        href: "/division-admin/dashboard",
-        icon: LayoutDashboard,
+          title: "Dashboard",
+          href: "/division-admin/dashboard",
+          icon: LayoutDashboard,
       },
       {
-        title: "Activity Log",
-        href: "/division-admin/activity",
-        icon: Activity,
+          title: "Activity Log",
+          href: "/division-admin/activity",
+          icon: Activity,
       },
       {
-        title: "Applications",
-        href: "/division-admin/applications",
-        icon: FileText,
-        submenu: [
-          { title: "All Applications", href: "/division-admin/applications" },
-          { title: "Pending", href: "/division-admin/applications/pending" },
-          { title: "Approved", href: "/division-admin/applications/approved" },
-          { title: "Rejected", href: "/division-admin/applications/rejected" },
-        ],
+          title: "Joining Hub",
+          href: "/division-admin/applications",
+          icon: Users,
+          submenu: [
+              { title: "Current Applications", href: "/division-admin/applications" },
+              { title: "Application History", href: "/division-admin/applications/approved" },
+          ],
       },
       {
-        title: "Lobbies",
-        href: "/division-admin/lobbies",
-        icon: Building,
+          title: "Help Requests",
+          href: "/division-admin/aid-requests",
+          icon: CreditCard,
+          submenu: [
+              { title: "Current Applications", href: "/division-admin/aid-requests" },
+              { title: "Application History", href: "/division-admin/aid-requests?status=approved" },
+          ],
+      },
+
+      { type: "label", title: "HQ Operations" },
+      {
+          title: "HQ Hubs",
+          href: "/division-admin/lobbies",
+          icon: Building,
       },
       {
-        title: "Lobby Admin Staff",
-        href: "/division-admin/manage/lobby-admin-staff",
-        icon: Users,
+          title: "Member Registry",
+          href: "/division-admin/registry",
+          icon: Users,
       },
       {
-        title: "Collections",
-        icon: Wallet,
-        submenu: [
-          {
-            title: "Running Collections",
-            href: "/division-admin/manage-collections",
-          },
-          {
-            title: "Collection History",
-            href: "/division-admin/collections",
-          },
-        ],
+          title: "HQ Admin Staff",
+          href: "/division-admin/manage/lobby-admin-staff",
+          icon: Users,
+      },
+
+      { type: "label", title: "Financial Lifecycle" },
+      {
+          title: "Collections",
+          icon: Wallet,
+          submenu: [
+              {
+                  title: "Running Collections",
+                  href: "/division-admin/manage-collections",
+              },
+              {
+                  title: "Collection History",
+                  href: "/division-admin/collections",
+              },
+          ],
       },
       {
-        title: "Beneficiary",
-        icon: Wallet,
-        submenu: [
-          {
-            title: "Current Beneficiary",
-            href: "/member/current-collection",
-          },
-          {
-            title: "Beneficiary History",
-            href: "/division-admin/collections",
-          },
-          {
-            title: "Month-wise History",
-            href: "/member/collection-history/monthly",
-          },
-          {
-            title: "Year-wise History",
-            href: "/member/collection-history/yearly",
-          },
-          {
-            title: "Beneficiary List",
-            href: "/division-admin/manage-collections",
-          },
-        ],
+          title: "Beneficiary Central",
+          icon: BadgeIndianRupee,
+          submenu: [
+              {
+                  title: "Current Beneficiary",
+                  href: "/member/current-collection",
+              },
+              {
+                  title: "Month-wise History",
+                  href: "/member/collection-history/monthly",
+              },
+              {
+                  title: "Year-wise History",
+                  href: "/member/collection-history/yearly",
+              },
+          ],
       },
       {
-        title: "Sister Divisions",
-        href: "/division-admin/sister-divisions",
-        icon: GitBranch,
+          title: "Sister Divisions",
+          href: "/division-admin/sister-divisions",
+          icon: GitBranch,
       },
       {
-        title: "Aid Cycle",
-        href: "/division-admin/collection-cycle",
-        icon: Calendar,
+          title: "Aid Cycle Control",
+          href: "/division-admin/collection-cycle",
+          icon: Calendar,
+      },
+
+      { type: "label", title: "Management & Strategy" },
+      {
+          title: "Analytical Reports",
+          href: "/division-admin/reports",
+          icon: BarChart3,
       },
       {
-        title: "Reports",
-        href: "/division-admin/reports",
-        icon: BarChart3,
+          title: "Announcements",
+          href: "/division-admin/announcements",
+          icon: Bell,
       },
       {
-        title: "Announcements",
-        href: "/division-admin/announcements",
-        icon: Bell,
+          title: "Manage Committee",
+          href: "/division-admin/manage-committee",
+          icon: Shield,
       },
       {
-        title: "Manage Committee",
-        href: "/division-admin/manage-committee",
-        icon: Shield,
+          title: "Account Settings",
+          href: "/division-admin/settings",
+          icon: Settings,
       },
     ];
-  } else if (isLobbyAdmin) {
+  } else if (showLobbySidebar) {
     navItems = [
+      { type: "label", title: "Administration" },
       {
-        title: "Dashboard",
+        title: "Lobby Dashboard",
         href: "/lobby-admin/dashboard",
         icon: LayoutDashboard,
       },
@@ -213,90 +270,90 @@ export function AppSidebar() {
         href: "/lobby-admin/activity",
         icon: Activity,
       },
+
+      { type: "label", title: "Administrative Hubs" },
       {
-        title: "Applications",
+        title: "Joining Hub",
         href: "/lobby-admin/applications",
         icon: FileText,
         submenu: [
-          { title: "All Applications", href: "/lobby-admin/applications" },
-          {
-            title: "Pending Review",
-            href: "/lobby-admin/applications/pending",
-          },
-          { title: "Approved", href: "/lobby-admin/applications/approved" },
-          { title: "Rejected", href: "/lobby-admin/applications/rejected" },
+          { title: "All Submissions", href: "/lobby-admin/applications" },
+          { title: "Pending Review", href: "/lobby-admin/applications/pending" },
+          { title: "Approved Archive", href: "/lobby-admin/applications/approved" },
+          { title: "Rejected List", href: "/lobby-admin/applications/rejected" },
+          { title: "Direct Enrollment", href: "/lobby-admin/members/add" },
         ],
       },
       {
-        title: "Manage Transfer Requests",
+        title: "Transfer Requests",
         href: "/lobby-admin/manage-transfer-requests",
         icon: FileText,
+        submenu: [
+          { title: "Pending Review", href: "/lobby-admin/manage-transfer-requests" },
+          { title: "Transfer History", href: "/lobby-admin/manage-transfer-requests?status=history" },
+        ],
       },
       {
-        title: "Members",
+        title: "Member Registry",
         href: "/lobby-admin/members",
         icon: Users,
         submenu: [
-          { title: "All Members", href: "/lobby-admin/members" },
-          {
-            title: "Verification Requests",
-            href: "/lobby-admin/members/requests",
-          },
-          { title: "Add Member", href: "/lobby-admin/members/add" },
+          { title: "Active Member List", href: "/lobby-admin/members" },
+          { title: "Detail Update Request", href: "/lobby-admin/verifications" },
+          { title: "Reset Passwords", href: "/lobby-admin/reset-member-password" },
         ],
       },
+
+      { type: "label", title: "Financial Lifecycle" },
       {
-        title: "Verifications",
-        href: "/lobby-admin/verifications",
-        icon: Shield,
-      },
-      {
-        title: "Collection Coordinators",
+        title: "Coordinator Desk",
         href: "/lobby-admin/assign-collection-coordinator",
         icon: Users,
         submenu: [
-          {
-            title: "Assign Role",
-            href: "/lobby-admin/assign-collection-coordinator",
-          },
-          {
-            title: "Assign Members",
-            href: "/lobby-admin/assign-member-to-collection-coordinator",
-          },
+          { title: "Role Assignment", href: "/lobby-admin/assign-collection-coordinator" },
+          { title: "Member Mapping", href: "/lobby-admin/assign-member-to-collection-coordinator" },
         ],
       },
       {
-        title: "Financial Requests",
+        title: "Aid Verification Hub",
         href: "/lobby-admin/financial-requests-forms",
         icon: BadgeIndianRupee,
       },
       {
-        title: "Wallet Management",
+        title: "Treasury Management",
         href: "/lobby-admin/wallet-management",
         icon: Wallet,
       },
       {
-        title: "Reset Password",
-        href: "/lobby-admin/reset-member-password",
-        icon: Lock,
+        title: "Collection Oversight",
+        href: "/lobby-admin/collection-monitoring",
+        icon: Activity,
       },
+
+      { type: "label", title: "Global Hub" },
       {
         title: "Announcements",
         href: "/lobby-admin/announcements",
         icon: Bell,
         submenu: [
-          { title: "Create", href: "/lobby-admin/announcements" },
-          { title: "All Announcements", href: "/lobby-admin/all-announcements" },
+          { title: "Broadcast New", href: "/lobby-admin/announcements" },
+          { title: "Inbox Archive", href: "/lobby-admin/all-announcements" },
         ],
       },
       {
-        title: "Reports",
+        title: "Analytical Reports",
         href: "/lobby-admin/reports",
         icon: BarChart3,
       },
+      {
+        title: "Account Settings",
+        href: "/lobby-admin/settings",
+        icon: Settings,
+      },
     ];
-  } else if (isCollectionMember) {
+  } else if (showCollectionSidebar) {
     navItems = [
+      { type: "label", title: "Operations" },
       {
         title: "Dashboard",
         href: "/collection-admin/dashboard",
@@ -307,23 +364,45 @@ export function AppSidebar() {
         href: "/collection-admin/activity",
         icon: Activity,
       },
+
+      { type: "label", title: "Financial Desk" },
       {
         title: "Coordinator Wallet",
         href: "/collection-admin/coordinator-wallet",
         icon: Wallet,
         submenu: [
           { title: "Wallet Overview", href: "/collection-admin/coordinator-wallet?tab=overview" },
-          { title: "Verify Payments", href: "/collection-admin/coordinator-wallet?tab=pending" },
-          { title: "Verification History", href: "/collection-admin/coordinator-wallet?tab=history" },
           { title: "Payment Info Details", href: "/collection-admin/coordinator-wallet?tab=payments" },
         ],
       },
       {
-        title: "Beneficiary",
+        title: "Contribution Records",
+        href: "/collection-admin/payments",
+        icon: BadgeIndianRupee,
+      },
+
+      { type: "label", title: "Field Assets" },
+      {
+        title: "Member Registry",
+        href: "/collection-admin/assigned-members?mode=registry",
+        icon: Users,
+      },
+      {
+        title: "Ongoing Update",
+        href: "/collection-admin/assigned-members?mode=collection",
+        icon: Activity,
+      },
+      {
+        title: "Financial Aid Requests",
+        href: "/collection-admin/aid-requests",
+        icon: FileText,
+      },
+      {
+        title: "Beneficiary Central",
         icon: BadgeIndianRupee,
         submenu: [
           {
-            title: "Active Beneficiaries",
+            title: "Global Beneficiaries",
             href: "/collection-admin/collections",
           },
           {
@@ -338,34 +417,83 @@ export function AppSidebar() {
             title: "Year-wise History",
             href: "/member/collection-history/yearly",
           },
+        ],
+      },
+
+      { type: "label", title: "Security & Control" },
+      {
+        title: "Audit & Verification",
+        icon: Shield,
+        submenu: [
           {
-            title: "Beneficiary List",
-            href: "/member/beneficiary-list",
+            title: "Verify Manual Proofs",
+            href: "/collection-admin/coordinator-wallet?tab=pending",
+          },
+          {
+            title: "Verification Ledger",
+            href: "/collection-admin/coordinator-wallet?tab=history",
           },
         ],
       },
       {
-        title: "Assigned Members",
-        href: "/collection-admin/assigned-members",
+        title: "Announcements",
+        href: "/collection-admin/dashboard?action=broadcast",
+        icon: Bell,
+      },
+      {
+        title: "Account Settings",
+        href: "/collection-admin/settings",
+        icon: Settings,
+      },
+    ];
+  } else if (showMasterSidebar) {
+    navItems = [
+      { type: "label", title: "Strategic Oversight" },
+      {
+        title: "Command Center",
+        href: "/master-admin/dashboard",
+        icon: LayoutDashboard,
+      },
+      {
+        title: "System Activity Log",
+        href: "/master-admin/activity",
+        icon: Activity,
+      },
+
+      { type: "label", title: "Financial Treasury" },
+      {
+        title: "Platform Wallets",
+        href: "/master-admin/wallet-management",
+        icon: Wallet,
+      },
+      {
+        title: "Platform Contributions",
+        href: "/master-admin/payments",
+        icon: BadgeIndianRupee,
+      },
+
+      { type: "label", title: "Organizational Core" },
+      {
+        title: "Member Registry",
+        href: "/master-admin/member-registry",
         icon: Users,
       },
       {
-        title: "Contribution Records",
-        href: "/collection-admin/payments",
-        icon: BadgeIndianRupee,
+        title: "Organizational Structure",
+        href: "/master-admin/manage-zones-divisions-hqs",
+        icon: Building,
       },
       {
-        title: "Announcements",
-        href: "/collection-admin/all-announcements",
-        icon: Bell,
+        title: "Departments & Roles",
+        href: "/master-admin/manage-designations",
+        icon: GitBranch,
       },
-    ];
-  } else if (isMasterAdmin) {
-    navItems = [
+
+      { type: "label", title: "Security & Governance" },
       {
-        title: "Dashboard",
-        href: "/master-admin/dashboard",
-        icon: LayoutDashboard,
+        title: "System Administrators",
+        href: "/master-admin/admin-management",
+        icon: ShieldAlert,
       },
       {
         title: "Impersonation Matrix",
@@ -373,81 +501,175 @@ export function AppSidebar() {
         icon: Shield,
       },
       {
-        title: "Railways Member Registry",
-        href: "/master-admin/member-registry",
+        title: "Emergency Control",
+        href: "/master-admin/emergency-control",
+        icon: ShieldAlert,
+      },
+      {
+        title: "Membership Rules",
+        href: "/master-admin/membership-rules",
         icon: Users,
+      },
+
+      { type: "label", title: "Preferences" },
+      {
+        title: "Account Settings",
+        href: "/master-admin/settings",
+        icon: Settings,
+      },
+    ];
+  } else if (showCommitteeSidebar) {
+    navItems = [
+      { type: "label", title: "Review Hub" },
+      {
+        title: "Dashboard",
+        href: "/committee/dashboard",
+        icon: LayoutDashboard,
+      },
+      {
+        title: "Audit & Review",
+        href: "/committee/verify",
+        icon: Shield,
       },
       {
         title: "Activity Log",
-        href: "/master-admin/activity",
+        href: "/committee/activity",
         icon: Activity,
       },
+
+      { type: "label", title: "Governance" },
       {
-        title: "Manage Zones, Division & HQ",
-        href: "/master-admin/manage-zones-divisions-hqs",
+        title: "Account Settings",
+        href: "/committee/settings",
+        icon: Settings,
+      },
+      {
+         title: "My Role Info",
+         href: "/committee/myprofile",
+         icon: Shield,
+      },
+      {
+         title: "Platform Rules",
+         href: "/committee/rules",
+         icon: Lock,
+      }
+    ];
+  } else if (showCentralCommitteeSidebar) {
+    navItems = [
+      { type: "label", title: "Global Control" },
+      {
+        title: "Central Dashboard",
+        href: "/central-committee/dashboard",
+        icon: LayoutDashboard,
+      },
+      {
+        title: "System Activity",
+        href: "/central-committee/activity",
+        icon: Activity,
+      },
+
+      { type: "label", title: "Governance" },
+      {
+        title: "Account Settings",
+        href: "/central-committee/settings",
+        icon: Settings,
+      },
+      {
+         title: "Platform Rules",
+         href: "/central-committee/rules",
+         icon: Lock,
+      }
+    ];
+  } else if (showZoneSidebar) {
+    navItems = [
+      { type: "label", title: "Strategic Oversight" },
+      {
+        title: "Dashboard",
+        href: "/zone-admin/dashboard",
+        icon: LayoutDashboard,
+      },
+      {
+        title: "Division Hub",
+        href: "/zone-admin/divisions",
         icon: Building,
       },
+      
+      { type: "label", title: "Monitoring Hub" },
       {
-        title: "Contribution Records",
-        href: "/master-admin/payments",
-        icon: BadgeIndianRupee,
+        title: "Zone Members",
+        href: "/zone-admin/members",
+        icon: Users,
       },
       {
-        title: "Manage Designations",
-        href: "/master-admin/manage-designations",
-        icon: Users,
+        title: "Help Requests",
+        href: "/zone-admin/help-requests",
+        icon: FileText,
+      },
+      {
+        title: "Active Collections",
+        href: "/zone-admin/collections",
+        icon: Wallet,
+      },
+
+      { type: "label", title: "Communications" },
+      {
+        title: "Broadcast Center",
+        href: "/zone-admin/notifications",
+        icon: Bell,
+      },
+
+      { type: "label", title: "Analytics" },
+      {
+        title: "Audit Reports",
+        href: "/zone-admin/reports",
+        icon: BarChart3,
+      },
+
+      { type: "label", title: "System" },
+      {
+        title: "Account Settings",
+        href: "/zone-admin/settings",
+        icon: Settings,
       },
     ];
   } else {
     navItems = [
+      { type: "label", title: "Personal Hub" },
       {
         title: "Dashboard",
         href: "/member/dashboard",
         icon: LayoutDashboard,
       },
       {
-        title: "My Applications",
-        href: "/member/my-applications",
-        icon: FileText,
+        title: "Announcements",
+        href: "/member/all-announcements",
+        icon: Bell,
       },
       {
-        title: "My Wallet",
+        title: "Profile Settings",
+        href: "/member/settings",
+        icon: Settings,
+      },
+
+      { type: "label", title: "My Finances" },
+      {
+        title: "My Wallet & Ledger",
         href: "/member/wallet",
         icon: Wallet,
       },
       {
-        title: "My Benefits",
-        href: "/member/my-benefits",
-        icon: Gift,
-      },
-      {
-        title: "My Coordinators",
-        href: "/member/my-coordinators",
-        icon: Users,
-      },
-      {
-        title: "Transfer Requests",
-        icon: FileText,
-        submenu: [
-          {
-            title: "Transfer Request Form",
-            href: "/member/transfer-request",
-            icon: FileText,
-          },
-          {
-            title: "Transfer History",
-            href: "/member/transfer-history",
-          },
-        ],
-      },
-      {
-        title: "Contributions",
+        title: "My Contributions",
         href: "/member/payments",
         icon: BadgeIndianRupee,
       },
       {
-        title: "Beneficiary",
-        icon: Wallet,
+        title: "Received Benefits",
+        href: "/member/my-benefits",
+        icon: Gift,
+      },
+      {
+        title: "Beneficiary Ledger",
+        icon: BarChart3,
         submenu: [
           {
             title: "Current Beneficiary",
@@ -468,55 +690,61 @@ export function AppSidebar() {
           {
             title: "Beneficiary List",
             href: "/member/beneficiary-list",
-            icon: Users,
           },
         ],
       },
+
+      { type: "label", title: "SFA Services" },
       {
-        title: "Financial Aid Request",
+        title: "Application Tracker",
+        href: "/member/my-applications",
         icon: FileText,
+      },
+      {
+        title: "Financial Aid Requests",
+        icon: CreditCard,
         submenu: [
           {
-            title: "Financial Aid Request Form",
+            title: "Submit New Request",
             href: "/member/financial-aid-request",
-            icon: FileText,
           },
           {
-            title: "Financial Aid Request History",
+            title: "Request History",
             href: "/member/financial-aid-request-history",
           },
         ],
       },
       {
-        title: "Announcements",
-        href: "/member/all-announcements",
-        icon: Bell,
+        title: "Transfer Requests",
+        icon: GitBranch,
+        submenu: [
+          {
+            title: "Submit New Request",
+            href: "/member/transfer-request",
+          },
+          {
+            title: "Transfer History",
+            href: "/member/transfer-history",
+          },
+        ],
       },
       {
-        title: "History",
+        title: "My Coordinators",
+        href: "/member/my-coordinators",
+        icon: Users,
+      },
+      {
+        title: "Activity Timeline",
         href: "/member/history",
-        icon: Bot,
-      },
-      {
-        title: "Settings",
-        href: "/member/settings",
-        icon: Settings,
+        icon: Activity,
       },
     ];
   }
 
-  // Debug/Failsafe: If no role identified or to force appearance
-  if (navItems.length === 0 || isMasterAdmin) {
-    if (!navItems.find(i => i.title === "Railways Member Registry")) {
-        navItems.unshift({
-          title: "Railways Member Registry (New)",
-          href: "/master-admin/member-registry",
-          icon: Users,
-        });
-    }
+  // Debug/Failsafe: If no role identified
+  if (navItems.length === 0) {
+    // Empty failsafe to prevent crash
   }
-
-  const user = useSelector((state) => state.user.data);
 
   return (
     <Sidebar collapsible="icon">

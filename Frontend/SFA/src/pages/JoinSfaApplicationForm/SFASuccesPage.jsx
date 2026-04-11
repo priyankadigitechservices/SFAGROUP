@@ -84,7 +84,7 @@ export default function SFASuccessPage() {
             </p>
           </div>
           <p className="text-sm text-gray-500">
-            The Lobby Admin will verify your documents and process your
+            The HQ Admin will verify your documents and process your
             application. You will receive updates via email and on your
             dashboard.
           </p>

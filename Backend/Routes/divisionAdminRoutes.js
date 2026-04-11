@@ -29,15 +29,32 @@ const {
   generateSfaId,
   bypassLegacyHistoryBulk,
   changePassword,
-  getCollectionContributions
+  getCollectionContributions,
+  initiateManualHelpRequest,
+  initiateBulkManualRequests,
+  getDivisionRegistry,
+  finalizeCollection,
+  manualMemberCreation,
+  getPastMembers,
+  markMemberAsDeceased
 } = require("../Controller/divisionAdminController");
 
 const {
+  getDivisionAdminAllFinancialRequests,
   getDivisionAdminApprovedRequests,
   initiateCollection,
   initiateBulkCollection,
-  verifyFinancialRequestByDivisionAdmin
+  verifyFinancialRequestByDivisionAdmin,
+  divisionAdminReviewHelpRequest
 } = require("../Controller/financialRequestController");
+
+function verifyDivisionOrCoordinator(req, res, next) {
+  const role = req.user?.currentRole;
+  if (role === "Division Admin" || role === "Collection Admin") {
+    return next();
+  }
+  return res.status(403).json({ message: "Access denied: Division or Collection Admin only" });
+}
 
 const {
   getDivisionUsers,
@@ -97,6 +114,13 @@ divisionAdminRouter.get(
   verifyAccessToken,
   verifyDivisionAdmin,
   getAllMembers
+);
+
+divisionAdminRouter.get(
+  "/registry",
+  verifyAccessToken,
+  verifyDivisionAdmin,
+  getDivisionRegistry
 );
 
 divisionAdminRouter.patch(
@@ -165,10 +189,12 @@ divisionAdminRouter.put("/update-profile-photo", verifyAccessToken, verifyDivisi
 
 
 divisionAdminRouter.get("/collection/division-members", verifyAccessToken, verifyDivisionAdmin, getDivisionMembers);
-divisionAdminRouter.get("/financial-requests/approved", verifyAccessToken, verifyDivisionAdmin, getDivisionAdminApprovedRequests);
+divisionAdminRouter.get("/financial-requests", verifyAccessToken, verifyDivisionAdmin, getDivisionAdminAllFinancialRequests);
+divisionAdminRouter.get("/financial-requests/approved", verifyAccessToken, verifyDivisionOrCoordinator, getDivisionAdminApprovedRequests);
 divisionAdminRouter.post("/initiate-collection", verifyAccessToken, verifyDivisionAdmin, initiateCollection);
 divisionAdminRouter.post("/initiate-bulk-collection", verifyAccessToken, verifyDivisionAdmin, initiateBulkCollection);
 divisionAdminRouter.post("/financial-request/:requestId/verify", verifyAccessToken, verifyDivisionAdmin, verifyFinancialRequestByDivisionAdmin);
+divisionAdminRouter.post("/financial-request/:requestId/review", verifyAccessToken, verifyDivisionAdmin, divisionAdminReviewHelpRequest);
 divisionAdminRouter.get("/collection/all", verifyAccessToken, verifyDivisionAdmin, getCollections);
 divisionAdminRouter.get("/collection/:collectionId/contributions", verifyAccessToken, verifyDivisionAdmin, getCollectionContributions);
 divisionAdminRouter.post("/collection/edit-amount", verifyAccessToken, verifyDivisionAdmin, editAmount);
@@ -180,7 +206,7 @@ divisionAdminRouter.get("/form-details/:formId/legacy-check", verifyAccessToken,
 divisionAdminRouter.post("/legacy-bypass-bulk", verifyAccessToken, verifyDivisionAdmin, bypassLegacyHistoryBulk);
 divisionAdminRouter.post("/change-password", verifyAccessToken, verifyDivisionAdmin, changePassword);
 
-// Committee Member Management Routes
+// General Committee Member Management Routes
 divisionAdminRouter.get("/division-users", verifyAccessToken, verifyDivisionAdmin, getDivisionUsers);
 divisionAdminRouter.get("/committee-members", verifyAccessToken, verifyDivisionAdmin, getCommitteeMembers);
 divisionAdminRouter.post("/assign-committee-member/:userId", verifyAccessToken, verifyDivisionAdmin, assignCommitteeMember);
@@ -192,5 +218,45 @@ divisionAdminRouter.get("/sister-requests/received", verifyAccessToken, verifyDi
 divisionAdminRouter.put("/sister-request/:requestId/respond", verifyAccessToken, verifyDivisionAdmin, respondToSisterRequest);
 divisionAdminRouter.get("/division/sisters", verifyAccessToken, verifyDivisionAdmin, getSisterDivisions);
 divisionAdminRouter.get("/divisions/all", verifyAccessToken, verifyDivisionAdmin, getAllDivisionsForSisterhood);
+
+divisionAdminRouter.post(
+  "/initiate-bulk-manual-requests",
+  verifyAccessToken,
+  verifyDivisionAdmin,
+  initiateBulkManualRequests
+);
+
+divisionAdminRouter.post(
+  "/collection/finalize",
+  verifyAccessToken,
+  verifyDivisionAdmin,
+  finalizeCollection
+);
+
+divisionAdminRouter.post(
+  "/manual-member",
+  verifyAccessToken,
+  verifyDivisionAdmin,
+  upload.fields([
+    { name: "hrmsScreenshot", maxCount: 1 },
+    { name: "chalakDalScreenshot", maxCount: 1 },
+  ]),
+  manualMemberCreation
+);
+
+divisionAdminRouter.get(
+  "/past-members",
+  verifyAccessToken,
+  verifyDivisionAdmin,
+  getPastMembers
+);
+
+divisionAdminRouter.post(
+  "/member/mark-deceased",
+  verifyAccessToken,
+  verifyDivisionAdmin,
+  upload.single("deathCertificate"),
+  markMemberAsDeceased
+);
 
 module.exports = divisionAdminRouter;

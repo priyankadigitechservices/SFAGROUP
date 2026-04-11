@@ -227,7 +227,7 @@ export default function ActiveCollections({ data, isLoading }) {
                       <div className="flex items-center gap-3 flex-1 min-w-0">
                         <Avatar className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600">
                           <AvatarFallback className="text-white font-semibold">
-                            {c.beneficiaryId?.name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+                            {(c.beneficiaryId?.name || "NA").split(" ").map((n) => n[0] || "").join("").toUpperCase().slice(0, 2)}
                           </AvatarFallback>
                         </Avatar>
                         <div className="flex-1 min-w-0">

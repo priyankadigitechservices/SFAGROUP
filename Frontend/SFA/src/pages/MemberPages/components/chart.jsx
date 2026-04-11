@@ -134,7 +134,7 @@ export function PaymentsChart() {
             <Tooltip
               formatter={(value, name) => [value, name === "totalAmount" ? "Total Amount" : "Count"]}
             />
-            <Bar dataKey="totalAmount" fill="var(--color-desktop)" radius={[8, 8, 0, 0]}>
+            <Bar dataKey="totalAmount" fill="var(--chart-1)" radius={[8, 8, 0, 0]}>
               <LabelList position="top" formatter={(val) => `₹${val}`} />
             </Bar>
           </BarChart>

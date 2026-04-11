@@ -330,10 +330,49 @@ const withdrawTransferRequest = async (req, res) => {
   }
 };
 
+const getAllTransferRequests = async (req, res) => {
+  try {
+    const { status } = req.query;
+    const query = {};
+    if (status && status !== "all") {
+      query.status = status;
+    }
+
+    const requests = await TransferRequest.find(query)
+      .populate("userId", "name email phone sfaId")
+      .populate("oldDesignation", "name")
+      .populate("oldDepartment", "name")
+      .populate("oldSubDepartment", "name")
+      .populate("oldZone", "name")
+      .populate("oldDivision", "name")
+      .populate("oldHQ", "name")
+      .populate("newDesignation", "name")
+      .populate("newDepartment", "name")
+      .populate("newSubDepartment", "name")
+      .populate("newZone", "name")
+      .populate("newDivision", "name")
+      .populate("newHQ", "name")
+      .populate("reviewer", "name email")
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      data: requests,
+    });
+  } catch (error) {
+    console.error("Error fetching all transfer requests:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while fetching transfer requests",
+    });
+  }
+};
+
 module.exports = {
   submitTransferRequest,
   getUserTransferRequests,
   getAllPendingTransferRequests,
+  getAllTransferRequests,
   approveTransferRequest,
   rejectTransferRequest,
   withdrawTransferRequest,

@@ -9,6 +9,7 @@ import { PersistGate } from "redux-persist/integration/react"; // import Persist
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { LanguageProvider } from "./contexts/LanguageContext";
+import { ThemeProvider } from "./contexts/ThemeContext";
 
 const queryClient = new QueryClient();
 
@@ -19,7 +20,9 @@ createRoot(document.getElementById("root")).render(
         {/* Wait for redux-persist to load before rendering the app */}
         <PersistGate loading={null} persistor={persistor}>
           <LanguageProvider>
-            <App />
+            <ThemeProvider>
+              <App />
+            </ThemeProvider>
             <ToastContainer 
               position="top-center"
               autoClose={1500}

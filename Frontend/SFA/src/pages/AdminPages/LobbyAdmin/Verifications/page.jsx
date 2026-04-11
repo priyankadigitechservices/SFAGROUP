@@ -29,66 +29,9 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function VerificationsPage() {
-  // Sample data - in a real app, this would come from your API or database
-  const verifications = [
-    {
-      id: "VER-2023-001",
-      applicant: "Rajesh Kumar",
-      type: "New Member",
-      status: "Verified",
-      date: "2023-05-10",
-      verifiedDate: "2023-05-12",
-      verifiedBy: "Anil Kapoor",
-      statusColor: "text-green-600",
-      statusBg: "bg-green-50",
-      statusIcon: CheckCircle,
-    },
-    {
-      id: "VER-2023-002",
-      applicant: "Priya Singh",
-      type: "Document Update",
-      status: "Pending",
-      date: "2023-05-15",
-      statusColor: "text-amber-600",
-      statusBg: "bg-amber-50",
-      statusIcon: Clock,
-    },
-    {
-      id: "VER-2023-003",
-      applicant: "Amit Sharma",
-      type: "New Member",
-      status: "Rejected",
-      date: "2023-05-12",
-      rejectedDate: "2023-05-14",
-      rejectedBy: "Anil Kapoor",
-      reason: "Incomplete documentation",
-      statusColor: "text-red-600",
-      statusBg: "bg-red-50",
-      statusIcon: AlertTriangle,
-    },
-    {
-      id: "VER-2023-004",
-      applicant: "Sunita Patel",
-      type: "Document Update",
-      status: "Verified",
-      date: "2023-05-08",
-      verifiedDate: "2023-05-09",
-      verifiedBy: "Anil Kapoor",
-      statusColor: "text-green-600",
-      statusBg: "bg-green-50",
-      statusIcon: CheckCircle,
-    },
-    {
-      id: "VER-2023-005",
-      applicant: "Vikram Malhotra",
-      type: "New Member",
-      status: "Pending",
-      date: "2023-05-16",
-      statusColor: "text-amber-600",
-      statusBg: "bg-amber-50",
-      statusIcon: Clock,
-    },
-  ];
+  // TODO: Implement backend integration for verification requests
+  // Previously contained hardcoded sample UI data which caused confusion
+  const verifications = [];
 
   const pendingVerifications = verifications.filter(
     (ver) => ver.status === "Pending"
@@ -125,7 +68,7 @@ export default function VerificationsPage() {
                     <SelectValue placeholder="All Types" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="all">All Requests</SelectItem>
                     <SelectItem value="new">New Member</SelectItem>
                     <SelectItem value="document">Document Update</SelectItem>
                   </SelectContent>
@@ -163,12 +106,12 @@ export default function VerificationsPage() {
         {/* Verifications Tabs */}
         <Tabs defaultValue="all" className="space-y-4">
           <TabsList>
-            <TabsTrigger value="all">All Verifications</TabsTrigger>
+            <TabsTrigger value="all">All Request Hub</TabsTrigger>
             <TabsTrigger value="pending">
               Pending ({pendingVerifications.length})
             </TabsTrigger>
             <TabsTrigger value="verified">
-              Verified ({verifiedVerifications.length})
+              Processed ({verifiedVerifications.length})
             </TabsTrigger>
             <TabsTrigger value="rejected">
               Rejected ({rejectedVerifications.length})
@@ -211,9 +154,9 @@ function VerificationList({ verifications }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Verifications</CardTitle>
+        <CardTitle>Member Detail Update Requests</CardTitle>
         <CardDescription>
-          A list of all verification requests and their current status
+          A list of all profile/identity update requests and their current status
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -258,9 +201,9 @@ function VerificationList({ verifications }) {
                   <td className="p-2 pr-0 text-right">
                     <Button variant="outline" size="sm" asChild>
                       <Link
-                        href={`/lobby-admin/verifications/${verification.id}`}
+                        href={`/lobby-admin/detail-update-request/${verification.id}`}
                       >
-                        View Details
+                        Inspect Update
                       </Link>
                     </Button>
                   </td>

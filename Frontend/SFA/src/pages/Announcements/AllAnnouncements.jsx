@@ -32,7 +32,10 @@ export default function AllAnnouncements() {
           announcements.map((a) => (
             <div key={a.id} className="border rounded p-4">
               <h3 className="font-semibold text-lg">{a.title}</h3>
-              <p className="text-sm text-gray-600 mt-1">{a.content}</p>
+              <div 
+                className="text-sm text-gray-600 mt-1 prose prose-sm max-w-none" 
+                dangerouslySetInnerHTML={{ __html: a.content }}
+              />
               <div className="flex justify-between items-center mt-3">
                 <span className="text-xs text-gray-500">
                   {new Date(a.date).toLocaleString()}

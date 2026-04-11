@@ -1,14 +1,17 @@
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Upload, FileText, X, AlertCircle } from "lucide-react";
+import { FileUp, FileCheck, Trash2, AlertCircle, Info, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { COMMON_MANDATORY_DOCUMENTS } from "../utils/caseTypeConfig";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function CommonMandatoryDocuments({ 
   documents, 
   onChange,
-  errors 
+  errors,
+  isCompact = false
 }) {
   const handleFileUpload = (category, file) => {
     if (file && file.size > 5 * 1024 * 1024) {
@@ -22,123 +25,139 @@ export default function CommonMandatoryDocuments({
     onChange(category, null);
   };
 
-  return (
-    <Card className="p-6 bg-white border-2 border-blue-200">
-      <div className="space-y-6">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-900">
-            Common Mandatory Documents
-            <span className="ml-2 text-gray-600 font-normal">
-              (सामान्य अनिवार्य दस्तावेज़)
+  const content = (
+    <div className="space-y-6 relative z-10">
+      {!isCompact && (
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <h3 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+            Universal Mandatory Documents
+            <span className="text-slate-200 font-bold hidden md:inline">|</span>
+            <span className="text-slate-400 font-bold uppercase tracking-widest text-[10px]">
+               Audit Requirements
             </span>
           </h3>
-          <p className="text-sm text-gray-600 mt-1">
-            These documents are required for all case types
-          </p>
-          <p className="text-xs text-blue-700 bg-blue-50 p-2 rounded mt-2 border border-blue-200">
-            ℹ️ These documents must be uploaded for every application
-          </p>
         </div>
+      )}
 
-        <div className="space-y-4">
-          {COMMON_MANDATORY_DOCUMENTS.map((doc) => {
-            const file = documents[doc.category];
-            const error = errors?.[doc.category];
+      {isCompact && (
+        <div className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-100 rounded-2xl mb-4">
+           <ShieldCheck className="w-4 h-4 text-slate-400" />
+           <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest">
+              Universal Audit Components • System Mandatory
+           </p>
+        </div>
+      )}
 
-            return (
-              <div key={doc.category} className="space-y-2">
-                <Label className="flex items-start gap-2">
-                  <span className="font-medium text-gray-900">
-                    {doc.name.en}
-                    {doc.isRequired && <span className="text-red-500 ml-1">*</span>}
-                  </span>
-                </Label>
-                <p className="text-sm text-gray-600">{doc.name.hi}</p>
-                {doc.helpText && (
-                  <p className="text-xs text-gray-500 italic">
-                    {doc.helpText.en} | {doc.helpText.hi}
-                  </p>
-                )}
+      <div className={cn(
+        "grid gap-4",
+        isCompact ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"
+      )}>
+        {COMMON_MANDATORY_DOCUMENTS.map((doc, idx) => {
+          const file = documents[doc.category];
+          const error = errors?.[doc.category];
 
-                <div className="flex items-center gap-3">
-                  <div className="flex-1">
-                    <Label
-                      htmlFor={`common-file-${doc.category}`}
-                      className={`
-                        flex items-center justify-center gap-2 px-4 py-3 
-                        border-2 border-dashed rounded-lg cursor-pointer
-                        transition-all
-                        ${file 
-                          ? "border-green-500 bg-green-50" 
-                          : error 
-                          ? "border-red-500 bg-red-50"
-                          : "border-gray-300 hover:border-blue-500 hover:bg-blue-50"
-                        }
-                      `}
-                    >
-                      <Upload className="h-5 w-5" />
-                      <span className="text-sm font-medium">
-                        {file ? file.name : "Click to upload"}
-                      </span>
-                      <Input
-                        id={`common-file-${doc.category}`}
-                        type="file"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        className="hidden"
-                        onChange={(e) => handleFileUpload(doc.category, e.target.files[0])}
-                      />
-                    </Label>
-                  </div>
+          return (
+            <motion.div 
+              key={doc.category} 
+              initial={isCompact ? { opacity: 0, scale: 0.98 } : { opacity: 0, x: -20 }}
+              animate={{ opacity: 1, scale: 1, x: 0 }}
+              transition={{ delay: idx * 0.05 }}
+              className={cn(
+                  "p-4 rounded-2xl border transition-all duration-300",
+                  file ? "bg-emerald-50/30 border-emerald-100" : "bg-white border-slate-100 hover:border-indigo-200 shadow-sm"
+              )}
+            >
+              <div className="flex items-center justify-between gap-4">
+                 <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 overflow-hidden">
+                       <span className="text-[11px] font-black text-slate-800 uppercase tracking-tight leading-normal">
+                         {doc.name.en}
+                       </span>
+                       {doc.isRequired && <span className="text-rose-500 font-black text-[10px]">*</span>}
+                    </div>
+                    <p className="text-[9px] font-bold text-slate-400 mt-1 uppercase tracking-widest leading-normal">
+                       {doc.name.hi}
+                    </p>
+                 </div>
 
-                  {file && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleRemoveFile(doc.category)}
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                    >
-                      <X className="h-5 w-5" />
-                    </Button>
-                  )}
-                </div>
-
-                {error && (
-                  <p className="text-sm text-red-600 flex items-center gap-1">
-                    <AlertCircle className="h-4 w-4" />
-                    {error}
-                  </p>
-                )}
-
-                {file && (
-                  <div className="flex items-center gap-2 text-sm text-green-700 bg-green-50 p-2 rounded">
-                    <FileText className="h-4 w-4" />
-                    <span>{file.name}</span>
-                    <span className="text-xs text-gray-500">
-                      ({(file.size / 1024).toFixed(2)} KB)
-                    </span>
-                  </div>
-                )}
+                 <div className="flex-shrink-0">
+                    <AnimatePresence mode="wait">
+                       {!file ? (
+                        <motion.div key="upload" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                           <Label
+                             htmlFor={`common-file-${doc.category}`}
+                             className={cn(
+                               "flex items-center justify-center h-10 px-4 rounded-xl cursor-pointer transition-all border",
+                               error ? "bg-rose-50 border-rose-200 text-rose-600" : "bg-white border-slate-200 hover:border-indigo-500 text-slate-500 hover:text-indigo-600 shadow-sm"
+                             )}
+                           >
+                             <FileUp className="h-4 w-4 mr-2" />
+                             <span className="text-[9px] font-black uppercase tracking-widest whitespace-nowrap">
+                               Upload
+                             </span>
+                             <Input
+                               id={`common-file-${doc.category}`}
+                               type="file"
+                               accept=".pdf,.jpg,.jpeg,.png"
+                               className="hidden"
+                               onChange={(e) => handleFileUpload(doc.category, e.target.files[0])}
+                             />
+                           </Label>
+                        </motion.div>
+                       ) : (
+                         <motion.div 
+                            key="result"
+                            initial={{ opacity: 0, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            className="flex items-center gap-2"
+                         >
+                            <div className="flex items-center gap-2 max-w-[150px] bg-white px-3 py-1.5 rounded-lg border border-emerald-100 shadow-inner">
+                               <FileCheck className="h-3 w-3 text-emerald-500" />
+                               <span className="text-[9px] font-black text-slate-700 truncate">{file.name}</span>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleRemoveFile(doc.category)}
+                              className="w-8 h-8 text-slate-300 hover:text-rose-600 hover:bg-rose-50 rounded-lg p-0"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                         </motion.div>
+                       )}
+                    </AnimatePresence>
+                 </div>
               </div>
-            );
-          })}
-        </div>
 
-        <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
-          <h4 className="font-semibold text-gray-900 mb-2">
-            Online Signed Self-Declaration
-            <span className="ml-2 text-gray-600 font-normal text-sm">
-              (ऑनलाइन हस्ताक्षरित स्व-घोषणा)
-            </span>
-          </h4>
-          <p className="text-sm text-gray-600">
-            By submitting this form, I declare that all the information provided is true and correct to the best of my knowledge.
-          </p>
-          <p className="text-sm text-gray-600 mt-1">
-            मैं घोषणा करता/करती हूँ कि प्रदान की गई सभी जानकारी मेरी जानकारी के अनुसार सत्य और सही है।
-          </p>
-        </div>
+              {error && (
+                <motion.div 
+                   initial={{ opacity: 0, height: 0 }}
+                   animate={{ opacity: 1, height: 'auto' }}
+                   className="mt-2 flex items-center gap-1 text-rose-600"
+                >
+                  <AlertCircle className="h-3 w-3" />
+                  <span className="text-[8px] font-black uppercase tracking-widest">{error}</span>
+                </motion.div>
+              )}
+            </motion.div>
+          );
+        })}
       </div>
+
+      <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 text-center">
+         <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] italic">
+            Institutional Verification Ledger: All universal records are cross-checked with the Divisional Database.
+         </p>
+      </div>
+    </div>
+  );
+
+  if (isCompact) return content;
+
+  return (
+    <Card className="p-8 bg-white border-2 border-indigo-100 rounded-[2.5rem] overflow-hidden shadow-xl shadow-indigo-50/20">
+      {content}
     </Card>
   );
 }

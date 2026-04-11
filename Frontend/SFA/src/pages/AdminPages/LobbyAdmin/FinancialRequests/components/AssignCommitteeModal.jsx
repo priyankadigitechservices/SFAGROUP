@@ -34,9 +34,9 @@ export default function AssignCommitteeModal({ open, onClose, request, onSuccess
       const response = await axiosInstance.get("/hq-admin/committee-members");
       setCommitteeMembers(response.data.data || []);
     } catch (error) {
-      console.error("Error fetching committee members:", error);
-      toast.error("Failed to load committee members");
-      setError("Could not load committee members. Please try again.");
+      console.error("Error fetching general committee members:", error);
+      toast.error("Failed to load general committee members");
+      setError("Could not load general committee members. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -61,12 +61,12 @@ export default function AssignCommitteeModal({ open, onClose, request, onSuccess
 
   const handleSubmit = async () => {
     if (selectedMembers.length === 0) {
-      setError("Please select at least one committee member");
+      setError("Please select at least one general committee member");
       return;
     }
 
     if (selectedMembers.length < 3) {
-      setError("Please select at least 3 committee members for proper review");
+      setError("Please select at least 3 general committee members for proper review");
       return;
     }
 
@@ -84,7 +84,7 @@ export default function AssignCommitteeModal({ open, onClose, request, onSuccess
     } catch (error) {
       console.error("Assignment error:", error);
       toast.error(
-        error.response?.data?.message || "Failed to assign committee members"
+        error.response?.data?.message || "Failed to assign general committee members"
       );
     } finally {
       setSubmitting(false);
@@ -108,7 +108,7 @@ export default function AssignCommitteeModal({ open, onClose, request, onSuccess
             Assign Committee Members
           </DialogTitle>
           <DialogDescription>
-            Select committee members to review this financial aid request
+            Select general committee members to review this financial aid request
           </DialogDescription>
         </DialogHeader>
 
@@ -162,12 +162,12 @@ export default function AssignCommitteeModal({ open, onClose, request, onSuccess
           {loading ? (
             <div className="text-center py-8">
               <Loader2 className="h-8 w-8 animate-spin text-blue-600 mx-auto mb-4" />
-              <p className="text-gray-600">Loading committee members...</p>
+              <p className="text-gray-600">Loading general committee members...</p>
             </div>
           ) : committeeMembers.length === 0 ? (
             <div className="text-center py-8">
               <Users className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-              <p className="text-gray-600">No committee members available</p>
+              <p className="text-gray-600">No general committee members available</p>
             </div>
           ) : (
             <div className="space-y-2">

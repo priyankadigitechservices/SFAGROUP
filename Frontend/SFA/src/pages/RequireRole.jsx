@@ -10,7 +10,12 @@ export default function RequireRole({ allowedRoles }) {
     return <Navigate to="/login" replace />;
   }
 
-  return allowedRoles.includes(currentRole) ? (
+  const isAuthorized = allowedRoles.some(role => 
+    role === currentRole || 
+    (role === "General Committee Member" && currentRole === "Committee Member")
+  );
+
+  return isAuthorized ? (
     <Outlet />
   ) : (
     <Navigate to="/unauthorized" replace />

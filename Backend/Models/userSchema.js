@@ -41,7 +41,7 @@ const userSchema = mongoose.Schema(
         "HQ Admin",
         "Collection Admin",
         "Member",
-        "Committee Member",
+        "General Committee Member",
         "Central Committee Member",
       ],
       default: ["Member"],
@@ -84,7 +84,7 @@ const userSchema = mongoose.Schema(
     },
     membershipStatus: {
       type: String,
-      enum: ["suspended", "pending", "approved", "rejected", "withdrawn", "none"],
+      enum: ["suspended", "pending", "approved", "rejected", "withdrawn", "deceased", "none"],
       default: "pending",
     },
 
@@ -108,6 +108,13 @@ const userSchema = mongoose.Schema(
         updatedAt: { type: Date, default: Date.now },
       },
     ],
+    notificationPreferences: {
+      emailNotifications: { type: Boolean, default: true },
+      inAppNotifications: { type: Boolean, default: true },
+      announcements: { type: Boolean, default: true },
+      paymentReminders: { type: Boolean, default: true },
+      approvalUpdates: { type: Boolean, default: true },
+    },
   },
   {
     timestamps: true,

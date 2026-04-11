@@ -45,6 +45,8 @@ import { toast } from "react-toastify";
 const TransferRequestHistory = () => {
   const queryClient = useQueryClient();
   const [withdrawDialogOpen, setWithdrawDialogOpen] = useState(false);
+  const [proofViewerOpen, setProofViewerOpen] = useState(false);
+  const [selectedProofUrl, setSelectedProofUrl] = useState("");
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [withdrawalNote, setWithdrawalNote] = useState("");
   const [expandedRow, setExpandedRow] = useState(null);
@@ -288,16 +290,13 @@ const TransferRequestHistory = () => {
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    asChild
+                                    onClick={() => {
+                                      setSelectedProofUrl(request.proofUrl);
+                                      setProofViewerOpen(true);
+                                    }}
                                   >
-                                    <a
-                                      href={request.proofUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                    >
-                                      <Eye className="h-3.5 w-3.5 mr-1" />
-                                      Proof
-                                    </a>
+                                    <Eye className="h-3.5 w-3.5 mr-1" />
+                                    Proof
                                   </Button>
                                 )}
                               </div>
@@ -484,6 +483,25 @@ const TransferRequestHistory = () => {
               )}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Proof Viewer Dialog */}
+      <Dialog open={proofViewerOpen} onOpenChange={setProofViewerOpen}>
+        <DialogContent className="max-w-4xl p-0 overflow-hidden bg-white/95 backdrop-blur-md border-none shadow-2xl rounded-3xl">
+          <DialogHeader className="p-6 border-b bg-white/80 absolute top-0 w-full z-10 backdrop-blur-md">
+            <DialogTitle className="flex items-center gap-2">
+               <FileText className="w-5 h-5 text-blue-600" />
+               Transfer Proof Document
+            </DialogTitle>
+          </DialogHeader>
+          <div className="w-full h-[80vh] flex items-center justify-center bg-gray-100/50 pt-20">
+             {selectedProofUrl?.toLowerCase().endsWith('.pdf') ? (
+                <iframe src={selectedProofUrl} className="w-full h-full border-0" />
+             ) : (
+                <img src={selectedProofUrl} className="max-w-full max-h-full object-contain p-4 drop-shadow-sm" alt="Transfer Proof" />
+             )}
+          </div>
         </DialogContent>
       </Dialog>
     </div>

@@ -18,7 +18,7 @@ import {
   RefreshCw, Search, ChevronLeft, ChevronRight,
   ArrowUpRight, ArrowDownLeft, CheckCircle, XCircle,
   Clock, AlertTriangle, BarChart3, Send, IndianRupee,
-  Shield, Eye, RotateCcw,
+  Shield, Eye, RotateCcw, LayoutGrid, List,
 } from "lucide-react";
 
 // ─── Helpers ────────────────────────────────────────────────
@@ -44,27 +44,6 @@ const COLOR_CLASS = {
   purple:  "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
 };
 
-// ─── Stat Card ───────────────────────────────────────────────
-function StatCard({ label, value, sub, icon: Icon, gradient, delay = 0 }) {
-  return (
-    <div
-      className={`relative overflow-hidden rounded-2xl ${gradient} shadow-lg p-5 hover:shadow-xl transition-all hover:-translate-y-0.5`}
-      style={{ animation: `slideUp 0.5s ease-out ${delay}s both` }}
-    >
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-white/70 text-xs font-medium uppercase tracking-wider">{label}</p>
-          <p className="text-white text-2xl font-black mt-1">{value}</p>
-          {sub && <p className="text-white/60 text-xs mt-1">{sub}</p>}
-        </div>
-        <div className="bg-white/15 p-2.5 rounded-xl">
-          <Icon className="w-5 h-5 text-white" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ─── Adjustment Modal ────────────────────────────────────────
 function AdjustmentModal({ member, onClose, onSuccess }) {
   const [form, setForm] = useState({ direction: "credit", amount: "", description: "" });
@@ -85,46 +64,49 @@ function AdjustmentModal({ member, onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
-        <div className={`p-6 bg-gradient-to-r ${form.direction === "credit" ? "from-emerald-500 to-teal-600" : "from-rose-500 to-red-600"}`}>
-          <h2 className="text-xl font-bold text-white">Manual Wallet Adjustment</h2>
-          <p className="text-white/80 text-sm mt-1">{member.memberId?.name} — Current Balance: {fmt(member.balance)}</p>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
+      <div className="bg-white dark:bg-gray-900 rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-300">
+        <div className={`p-8 bg-gradient-to-br ${form.direction === "credit" ? "from-indigo-600 to-violet-700" : "from-rose-500 to-red-700"} text-white`}>
+          <div className="flex justify-between items-start">
+             <div>
+                <h2 className="text-2xl font-black">Manual Audit</h2>
+                <p className="text-white/80 text-sm mt-1">{member.memberId?.name}</p>
+             </div>
+             <div className="bg-white/20 p-2 rounded-xl backdrop-blur-md">
+                <RotateCcw className="w-5 h-5 text-white" />
+             </div>
+          </div>
         </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div className="grid grid-cols-2 gap-2">
+        <form onSubmit={handleSubmit} className="p-8 space-y-6">
+          <div className="grid grid-cols-2 gap-3 p-1 bg-gray-100 dark:bg-gray-800 rounded-2xl">
             {["credit", "debit"].map((d) => (
               <button key={d} type="button" onClick={() => setForm(f => ({ ...f, direction: d }))}
-                className={`py-2.5 rounded-xl text-sm font-bold capitalize transition-all ${form.direction === d
-                  ? d === "credit" ? "bg-emerald-500 text-white shadow-md" : "bg-rose-500 text-white shadow-md"
-                  : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400"}`}>
-                {d === "credit" ? "➕ Credit" : "➖ Debit"}
+                className={`py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${form.direction === d
+                  ? "bg-white dark:bg-gray-700 shadow-sm text-indigo-600 dark:text-indigo-400"
+                  : "text-gray-400"}`}>
+                {d}
               </button>
             ))}
           </div>
           <div>
-            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Amount (₹)</label>
+            <label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-2">Transaction Amount</label>
             <div className="relative">
-              <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <IndianRupee className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input type="number" min="1" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
-                placeholder="Enter amount"
-                className="w-full pl-9 pr-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+                placeholder="0.00"
+                className="w-full pl-10 pr-4 py-4 border border-gray-100 dark:border-gray-800 rounded-2xl text-lg font-black bg-gray-50 dark:bg-gray-800/50 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Reason / Description</label>
+            <label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-2">Audit Remarks</label>
             <input type="text" value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-              placeholder="Reason for adjustment"
-              className="w-full border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              placeholder="Reason for adjustment..."
+              className="w-full border border-gray-100 dark:border-gray-800 rounded-2xl px-4 py-4 text-sm bg-gray-50 dark:bg-gray-800/50 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-          <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-xl p-3 flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-            <p className="text-xs text-amber-700 dark:text-amber-400">All adjustments are logged and cannot be deleted. Only reversals are permitted.</p>
-          </div>
-          <div className="flex gap-3">
-            <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">Cancel</button>
-            <button type="submit" disabled={loading} className={`flex-1 py-2.5 rounded-xl text-white text-sm font-bold transition-all disabled:opacity-60 ${form.direction === "credit" ? "bg-emerald-500 hover:bg-emerald-600" : "bg-rose-500 hover:bg-rose-600"}`}>
-              {loading ? "Applying…" : "Apply Adjustment"}
+          <div className="flex gap-3 pt-2">
+            <button type="button" onClick={onClose} className="flex-1 py-4 text-sm font-black text-gray-400 hover:text-gray-600 transition-colors uppercase tracking-widest">Discard</button>
+            <button type="submit" disabled={loading} className={`flex-1 py-4 rounded-2xl text-white text-xs font-black uppercase tracking-widest transition-all shadow-xl shadow-gray-200 dark:shadow-none hover:scale-105 ${form.direction === "credit" ? "bg-indigo-600" : "bg-rose-500"}`}>
+              {loading ? "Processing..." : "Commit Change"}
             </button>
           </div>
         </form>
@@ -144,7 +126,7 @@ function SettlementActionModal({ settlement, action, onClose, onSuccess }) {
     try {
       if (action === "approve") {
         await approveSettlement(settlement._id, remarks);
-        toast.success("Settlement approved and completed!");
+        toast.success("Settlement approved!");
       } else {
         await rejectSettlement(settlement._id, remarks);
         toast.warning("Settlement rejected.");
@@ -157,35 +139,34 @@ function SettlementActionModal({ settlement, action, onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
-        <div className={`p-6 bg-gradient-to-r ${action === "approve" ? "from-emerald-500 to-teal-600" : "from-rose-500 to-red-600"}`}>
-          <h2 className="text-xl font-bold text-white">{action === "approve" ? "✅ Approve Settlement" : "❌ Reject Settlement"}</h2>
-          <p className="text-white/80 text-sm mt-1">Member: {settlement.memberId?.name}</p>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
+      <div className="bg-white dark:bg-gray-900 rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-300">
+        <div className={`p-8 bg-gradient-to-br ${action === "approve" ? "from-emerald-500 to-teal-700" : "from-rose-500 to-red-700"} text-white`}>
+          <h2 className="text-2xl font-black">{action === "approve" ? "Approve Settlement" : "Reject Settlement"}</h2>
+          <p className="text-white/80 text-sm mt-1">{settlement.memberId?.name}</p>
         </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div className="bg-gray-50 dark:bg-gray-800 rounded-2xl p-4 space-y-2 text-sm">
-            <div className="flex justify-between"><span className="text-gray-500">Option:</span><span className="font-semibold text-gray-800 dark:text-gray-200 capitalize">{settlement.settlementOption?.replace(/_/g, " ")}</span></div>
-            <div className="flex justify-between"><span className="text-gray-500">Amount:</span><span className="font-bold text-indigo-600">{fmt(settlement.walletAmountAtTransfer)}</span></div>
-            <div className="flex justify-between"><span className="text-gray-500">Old Coordinator:</span><span className="font-semibold text-gray-800 dark:text-gray-200">{settlement.oldCoordinatorId?.name}</span></div>
-            {settlement.newCoordinatorId && <div className="flex justify-between"><span className="text-gray-500">New Coordinator:</span><span className="font-semibold text-gray-800 dark:text-gray-200">{settlement.newCoordinatorId?.name}</span></div>}
+        <form onSubmit={handleSubmit} className="p-8 space-y-6">
+          <div className="p-4 bg-gray-50 dark:bg-gray-800 rounded-2xl space-y-3">
+             <div className="flex justify-between items-center text-xs">
+                <span className="font-black text-gray-400 uppercase tracking-widest">Amount</span>
+                <span className="font-black text-indigo-600 dark:text-indigo-400 text-lg">{fmt(settlement.walletAmountAtTransfer)}</span>
+             </div>
+             <div className="h-px bg-gray-200 dark:bg-gray-700" />
+             <div className="flex justify-between items-center text-xs">
+                <span className="font-black text-gray-400 uppercase tracking-widest">Member</span>
+                <span className="font-bold text-gray-700 dark:text-gray-200">{settlement.memberId?.name}</span>
+             </div>
           </div>
-          {settlement.proofDocument && (
-            <a href={settlement.proofDocument} target="_blank" rel="noreferrer"
-              className="flex items-center gap-2 text-blue-600 dark:text-blue-400 text-sm hover:underline">
-              <Eye className="w-4 h-4" /> View Uploaded Proof
-            </a>
-          )}
           <div>
-            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Remarks</label>
+            <label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-2">Final Review Remarks</label>
             <textarea value={remarks} onChange={e => setRemarks(e.target.value)} rows={3}
-              placeholder="Optional remarks..."
-              className="w-full border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none" />
+              placeholder="Audit notes..."
+              className="w-full border border-gray-100 dark:border-gray-800 rounded-2xl px-4 py-4 text-sm bg-gray-50 dark:bg-gray-800/50 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none" />
           </div>
           <div className="flex gap-3">
-            <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">Cancel</button>
-            <button type="submit" disabled={loading} className={`flex-1 py-2.5 rounded-xl text-white text-sm font-bold transition-all disabled:opacity-60 ${action === "approve" ? "bg-emerald-500 hover:bg-emerald-600" : "bg-rose-500 hover:bg-rose-600"}`}>
-              {loading ? "Processing…" : action === "approve" ? "Approve & Complete" : "Reject"}
+            <button type="button" onClick={onClose} className="flex-1 py-4 text-xs font-black text-gray-400 uppercase tracking-widest">Discard</button>
+            <button type="submit" disabled={loading} className={`flex-1 py-4 rounded-2xl text-white text-xs font-black uppercase tracking-widest transition-all ${action === "approve" ? "bg-emerald-600" : "bg-rose-600"}`}>
+              {loading ? "..." : action === "approve" ? "Finalize" : "Reject"}
             </button>
           </div>
         </form>
@@ -193,14 +174,6 @@ function SettlementActionModal({ settlement, action, onClose, onSuccess }) {
     </div>
   );
 }
-
-// ─── TABS ────────────────────────────────────────────────────
-const TABS = [
-  { key: "overview",      label: "Overview",       icon: BarChart3 },
-  { key: "members",       label: "Member Wallets",  icon: Users },
-  { key: "coordinators",  label: "Coordinator Wallets", icon: Building2 },
-  { key: "settlements",   label: "HQ Settlements",  icon: Send },
-];
 
 // ════════════════════════════════════════════════════════════
 // MAIN COMPONENT
@@ -210,25 +183,27 @@ export default function AdminWalletDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [memberSearch, setMemberSearch]  = useState("");
   const [memberPage,   setMemberPage]    = useState(1);
+  const [memberViewMode, setMemberViewMode] = useState("list"); 
   const [coordSearch,  setCoordSearch]   = useState("");
   const [coordPage,    setCoordPage]     = useState(1);
+  const [coordViewMode, setCoordViewMode] = useState("list");   
   const [settlementStatus, setSettlementStatus] = useState("");
   const [adjustTarget, setAdjustTarget]  = useState(null);
-  const [settlementAction, setSettlementAction] = useState(null); // { settlement, action }
+  const [settlementAction, setSettlementAction] = useState(null); 
 
   const limit = 10;
 
   // ── Queries ──
   const statsQ = useQuery({ queryKey: ["walletStats"],    queryFn: adminGetWalletStats,    staleTime: 30_000 });
   const membersQ = useQuery({
-    queryKey: ["adminMemberWallets", memberPage],
-    queryFn: () => adminGetAllMemberWallets({ page: memberPage, limit }),
+    queryKey: ["adminMemberWallets", memberPage, memberSearch],
+    queryFn: () => adminGetAllMemberWallets({ page: memberPage, limit, search: memberSearch }),
     staleTime: 30_000,
     enabled: activeTab === "members",
   });
   const coordsQ = useQuery({
-    queryKey: ["adminCoordWallets", coordPage],
-    queryFn: () => adminGetAllCoordinatorWallets({ page: coordPage, limit }),
+    queryKey: ["adminCoordWallets", coordPage, coordSearch],
+    queryFn: () => adminGetAllCoordinatorWallets({ page: coordPage, limit, search: coordSearch }),
     staleTime: 30_000,
     enabled: activeTab === "coordinators",
   });
@@ -252,309 +227,358 @@ export default function AdminWalletDashboard() {
   const coordsPag    = coordsQ.data?.data?.pagination;
   const settlements  = settlementsQ.data?.data?.settlements || [];
 
-  // filtered locally
-  const filteredMembers = members.filter(m =>
-    !memberSearch ||
-    m.memberId?.name?.toLowerCase().includes(memberSearch.toLowerCase()) ||
-    m.memberId?.sfaId?.toLowerCase().includes(memberSearch.toLowerCase())
-  );
-  const filteredCoords = coords.filter(c =>
-    !coordSearch ||
-    c.coordinatorId?.name?.toLowerCase().includes(coordSearch.toLowerCase()) ||
-    c.coordinatorId?.sfaId?.toLowerCase().includes(coordSearch.toLowerCase())
-  );
+  const handleMemberSearch = (val) => { setMemberSearch(val); setMemberPage(1); };
+  const handleCoordSearch = (val) => { setCoordSearch(val); setCoordPage(1); };
 
   return (
-    <div className="max-w-6xl mx-auto p-4 space-y-6 pb-12">
-      <style>{`
-        @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
-        @keyframes fadeIn  { from{opacity:0} to{opacity:1} }
-      `}</style>
-
-      {/* ── Header ── */}
-      <div style={{ animation: "slideUp 0.5s ease-out both" }} className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <Wallet className="w-7 h-7 text-indigo-600" /> Wallet Management
-          </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Full transparency — member & coordinator financial ledger</p>
+    <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-8 pb-32 animate-in fade-in duration-700">
+      
+      {/* ─── Premium Header ─── */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-gray-100 dark:border-gray-800 pb-8">
+        <div className="space-y-2">
+          <div className="flex items-center gap-3">
+             <div className="p-3 bg-indigo-600 rounded-[1.25rem] shadow-xl shadow-indigo-100 dark:shadow-none">
+                <Wallet className="w-8 h-8 text-white" />
+             </div>
+             <h1 className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white tracking-tight">Wallet Management</h1>
+          </div>
+          <p className="text-gray-500 dark:text-gray-400 font-medium ml-1">Universal audit and management of Member & Coordinator wallet streams.</p>
         </div>
-        <button onClick={invalidate} className="p-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
-          <RefreshCw className="w-4 h-4 text-gray-600 dark:text-gray-400" />
-        </button>
+        
+        {/* Tab Control */}
+        <div className="flex p-1.5 bg-gray-50 dark:bg-gray-800/50 rounded-[1.5rem] border border-gray-100 dark:border-gray-800">
+          {[
+            { id: "overview", label: "Dashboard", icon: BarChart3 },
+            { id: "members", label: "Member Ledger", icon: Users },
+            { id: "coordinators", label: "Coordinators", icon: Building2 },
+            { id: "settlements", label: "Settlements", icon: Send },
+          ].map(t => (
+            <button key={t.id} onClick={() => setActiveTab(t.id)}
+              className={`flex items-center gap-2 px-6 py-3 rounded-[1.25rem] text-[11px] uppercase tracking-widest font-black transition-all duration-300 ${activeTab === t.id ? "bg-white dark:bg-gray-700 shadow-md text-indigo-600 dark:text-indigo-400" : "text-gray-400 hover:text-gray-600"}`}>
+              <t.icon className={`w-4 h-4 ${activeTab === t.id ? "text-indigo-600" : "text-gray-400"}`} />
+              <span className="hidden sm:inline">{t.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* ── Tabs ── */}
-      <div className="flex gap-2 flex-wrap" style={{ animation: "slideUp 0.5s ease-out 0.1s both" }}>
-        {TABS.map((t) => (
-          <button key={t.key} onClick={() => setActiveTab(t.key)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 ${
-              activeTab === t.key
-                ? "bg-indigo-600 text-white shadow-lg shadow-indigo-200 dark:shadow-indigo-900/50"
-                : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700 hover:border-indigo-300"
-            }`}>
-            <t.icon className="w-4 h-4" /> {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* ══════════ OVERVIEW TAB ══════════ */}
+      {/* ─── Dashboard Tab ─── */}
       {activeTab === "overview" && (
-        <div className="space-y-6" style={{ animation: "fadeIn 0.4s ease-out both" }}>
-          {statsQ.isLoading ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{[...Array(8)].map((_, i) => <Skeleton key={i} height={100} borderRadius="1rem" />)}</div>
-          ) : (
-            <>
-              <div>
-                <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2"><Users className="w-4 h-4" /> Member Wallets</h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  <StatCard label="Total Balance" value={fmt(stats?.members?.totalMemberWalletBalance)} gradient="bg-gradient-to-br from-indigo-600 to-purple-700" icon={Wallet} delay={0} />
-                  <StatCard label="Total Deposited" value={fmt(stats?.members?.totalDeposited)} gradient="bg-gradient-to-br from-emerald-500 to-teal-600" icon={TrendingUp} delay={0.05} />
-                  <StatCard label="Total Deducted" value={fmt(stats?.members?.totalDeducted)} gradient="bg-gradient-to-br from-rose-500 to-red-600" icon={TrendingDown} delay={0.1} />
-                  <StatCard label="Active Wallets" value={stats?.members?.activeWallets || 0} gradient="bg-gradient-to-br from-blue-500 to-indigo-600" icon={Users} delay={0.15} />
-                </div>
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2"><Building2 className="w-4 h-4" /> Coordinator Wallets</h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  <StatCard label="Total Held" value={fmt(stats?.coordinators?.totalCoordinatorWalletBalance)} gradient="bg-gradient-to-br from-violet-600 to-fuchsia-700" icon={Shield} delay={0.2} />
-                  <StatCard label="Total Collected" value={fmt(stats?.coordinators?.totalCollected)} gradient="bg-gradient-to-br from-teal-500 to-cyan-600" icon={TrendingUp} delay={0.25} />
-                  <StatCard label="Transferred to Bank" value={fmt(stats?.coordinators?.totalTransferred)} gradient="bg-gradient-to-br from-slate-500 to-gray-600" icon={Send} delay={0.3} />
-                  <StatCard label="Pending Settlements" value={stats?.pendingSettlements || 0}
-                    gradient={stats?.pendingSettlements > 0 ? "bg-gradient-to-br from-amber-500 to-orange-600" : "bg-gradient-to-br from-gray-400 to-gray-500"}
-                    icon={Clock} delay={0.35}
-                    sub={stats?.pendingSettlements > 0 ? "Require attention" : "All clear"} />
-                </div>
-              </div>
-
-              {/* Info box */}
-              <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/50 rounded-2xl p-5 flex items-start gap-4">
-                <Shield className="w-6 h-6 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="font-bold text-blue-800 dark:text-blue-300">Safety Rules Active</h4>
-                  <ul className="mt-2 space-y-1 text-sm text-blue-700 dark:text-blue-400">
-                    <li>• No transaction deletion is allowed — only reversals are permitted</li>
-                    <li>• All transfers and refunds require proof documents</li>
-                    <li>• Monthly reconciliation is required</li>
-                    <li>• System logs approval authority for every action</li>
-                  </ul>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {/* ══════════ MEMBER WALLETS TAB ══════════ */}
-      {activeTab === "members" && (
-        <div className="space-y-4" style={{ animation: "fadeIn 0.4s ease-out both" }}>
-          <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input type="text" value={memberSearch} onChange={e => setMemberSearch(e.target.value)}
-              placeholder="Search by name or SFA ID…"
-              className="w-full pl-10 pr-4 py-3 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-
-          {membersQ.isLoading ? (
-            <div className="space-y-3">{[...Array(5)].map((_, i) => <Skeleton key={i} height={80} borderRadius="1rem" />)}</div>
-          ) : (
-            <>
-              <div className="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-100 dark:border-gray-800 overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-gray-50 dark:bg-gray-800">
-                      <tr>
-                        {["Member", "SFA ID", "Coordinator", "Deposited", "Deducted", "Balance", "Status", "Action"].map(h => (
-                          <th key={h} className="text-left px-4 py-3 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                      {filteredMembers.length === 0 ? (
-                        <tr><td colSpan={8} className="text-center py-12 text-gray-400 dark:text-gray-600">No member wallets found</td></tr>
-                      ) : filteredMembers.map((mw, i) => (
-                        <tr key={mw._id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
-                          style={{ animation: `fadeIn 0.3s ease-out ${i * 0.03}s both` }}>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                                {mw.memberId?.name?.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2) || "NA"}
-                              </div>
-                              <span className="font-semibold text-gray-800 dark:text-gray-100 whitespace-nowrap">{mw.memberId?.name || "—"}</span>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 font-mono text-gray-600 dark:text-gray-400 text-xs">{mw.memberId?.sfaId || "—"}</td>
-                          <td className="px-4 py-3 text-gray-600 dark:text-gray-400 whitespace-nowrap">{mw.coordinatorId?.name || "—"}</td>
-                          <td className="px-4 py-3 font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">{fmt(mw.totalDeposited)}</td>
-                          <td className="px-4 py-3 font-semibold text-rose-600 dark:text-rose-400 whitespace-nowrap">{fmt(mw.totalDeducted)}</td>
-                          <td className="px-4 py-3">
-                            <span className={`font-black text-sm ${mw.balance > 0 ? "text-indigo-600 dark:text-indigo-400" : "text-gray-400"}`}>{fmt(mw.balance)}</span>
-                          </td>
-                          <td className="px-4 py-3">
-                            {mw.isLocked
-                              ? <span className="px-2 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">🔒 Locked</span>
-                              : <span className="px-2 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">Active</span>}
-                          </td>
-                          <td className="px-4 py-3">
-                            <button onClick={() => setAdjustTarget(mw)}
-                              className="px-3 py-1.5 text-xs font-semibold bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors">
-                              Adjust
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-              {/* Pagination */}
-              {membersPag && membersPag.pages > 1 && (
-                <div className="flex items-center justify-between">
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Showing {members.length} of {membersPag.total}</p>
-                  <div className="flex gap-2">
-                    <button onClick={() => setMemberPage(p => Math.max(1, p - 1))} disabled={memberPage === 1}
-                      className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 disabled:opacity-40 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <span className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300">{memberPage}/{membersPag.pages}</span>
-                    <button onClick={() => setMemberPage(p => Math.min(membersPag.pages, p + 1))} disabled={memberPage === membersPag.pages}
-                      className="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 disabled:opacity-40 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
-
-      {/* ══════════ COORDINATOR WALLETS TAB ══════════ */}
-      {activeTab === "coordinators" && (
-        <div className="space-y-4" style={{ animation: "fadeIn 0.4s ease-out both" }}>
-          <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <input type="text" value={coordSearch} onChange={e => setCoordSearch(e.target.value)}
-              placeholder="Search coordinator by name or SFA ID…"
-              className="w-full pl-10 pr-4 py-3 border border-gray-200 dark:border-gray-700 rounded-2xl text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          </div>
-          {coordsQ.isLoading ? (
-            <div className="space-y-3">{[...Array(4)].map((_, i) => <Skeleton key={i} height={100} borderRadius="1rem" />)}</div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredCoords.length === 0 ? (
-                <div className="col-span-2 text-center py-16 text-gray-400 dark:text-gray-600">
-                  <Building2 className="w-12 h-12 mx-auto mb-3 opacity-30" /><p>No coordinator wallets found</p>
-                </div>
-              ) : filteredCoords.map((cw, i) => (
-                <div key={cw._id} className="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-100 dark:border-gray-800 p-5 hover:shadow-lg transition-all"
-                  style={{ animation: `fadeIn 0.4s ease-out ${i * 0.05}s both` }}>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-600 to-indigo-700 flex items-center justify-center text-white font-bold text-sm">
-                        {cw.coordinatorId?.name?.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2) || "C"}
-                      </div>
-                      <div>
-                        <p className="font-bold text-gray-900 dark:text-white">{cw.coordinatorId?.name || "—"}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{cw.hqId?.name || "—"}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs text-gray-400">Balance</p>
-                      <p className="text-xl font-black text-indigo-600 dark:text-indigo-400">{fmt(cw.balance)}</p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { label: "Collected", value: fmt(cw.totalCollected), color: "text-emerald-600 dark:text-emerald-400" },
-                      { label: "Transferred", value: fmt(cw.totalTransferred), color: "text-blue-600 dark:text-blue-400" },
-                      { label: "Refunded", value: fmt(cw.totalRefunded), color: "text-rose-600 dark:text-rose-400" },
-                    ].map(s => (
-                      <div key={s.label} className="bg-gray-50 dark:bg-gray-800 rounded-xl p-2.5 text-center">
-                        <p className="text-[10px] text-gray-400 uppercase tracking-wide">{s.label}</p>
-                        <p className={`font-bold text-sm mt-0.5 ${s.color}`}>{s.value}</p>
-                      </div>
-                    ))}
-                  </div>
+        <div className="space-y-8 animate-in slide-in-from-bottom-4 duration-500">
+           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[
+                { label: "Total Liquidity", val: stats?.members?.totalMemberWalletBalance, icon: Wallet, col: "from-indigo-600 to-violet-700", shadow: "shadow-indigo-100" },
+                { label: "Lifetime Deposits", val: stats?.members?.totalDeposited, icon: TrendingUp, col: "from-emerald-500 to-teal-700", shadow: "shadow-emerald-100" },
+                { label: "Lifetime Deductions", val: stats?.members?.totalDeducted, icon: TrendingDown, col: "from-rose-500 to-pink-700", shadow: "shadow-rose-100" },
+                { label: "Active Nodes", val: stats?.members?.activeWallets, icon: Shield, col: "from-blue-500 to-indigo-600", shadow: "shadow-blue-100", raw: true },
+              ].map(s => (
+                <div key={s.label} className="relative overflow-hidden bg-white dark:bg-gray-900 p-8 rounded-[2.5rem] border border-gray-50 dark:border-gray-800 shadow-sm hover:shadow-2xl transition-all duration-500 group">
+                   <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${s.col} opacity-[0.03] rounded-bl-full group-hover:opacity-[0.08] transition-all`} />
+                   <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${s.col} flex items-center justify-center text-white shadow-lg mb-6`}>
+                      <s.icon className="w-6 h-6" />
+                   </div>
+                   <p className="text-[10px] text-gray-400 uppercase font-black tracking-[0.2em] mb-1">{s.label}</p>
+                   <h3 className="text-3xl font-black text-gray-900 dark:text-white tabular-nums">{s.raw ? s.val : fmt(s.val)}</h3>
                 </div>
               ))}
-            </div>
-          )}
+           </div>
+
+           {/* Banner Section */}
+           <div className="bg-gray-900 dark:bg-indigo-950 rounded-[3rem] p-10 md:p-12 text-white relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-indigo-500/10 to-transparent pointer-events-none" />
+              <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-10">
+                 <div className="space-y-4 max-w-xl text-center md:text-left">
+                    <h2 className="text-3xl md:text-4xl font-black leading-tight italic">Financial Integrity & Digital Auditing</h2>
+                    <p className="text-indigo-100/60 leading-relaxed font-medium">All member contributions and coordinator collections are immutable and logged. Process settlements with care.</p>
+                    <div className="flex flex-wrap justify-center md:justify-start gap-4 pt-4">
+                       <div className="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full border border-white/10 backdrop-blur-md">
+                          <CheckCircle className="w-4 h-4 text-emerald-400" />
+                          <span className="text-xs font-bold uppercase tracking-widest">Auto-Verify</span>
+                       </div>
+                       <div className="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full border border-white/10 backdrop-blur-md">
+                          <Shield className="w-4 h-4 text-blue-400" />
+                          <span className="text-xs font-black uppercase tracking-widest">SSL Encrypted</span>
+                       </div>
+                    </div>
+                 </div>
+                 <div className="flex-shrink-0 grid grid-cols-2 gap-4">
+                    <button onClick={() => setActiveTab("settlements")} className="bg-white text-gray-900 px-8 py-5 rounded-[2rem] font-black text-xs uppercase tracking-widest hover:scale-105 transition-all shadow-2xl">Review Status</button>
+                    <button onClick={() => setActiveTab("members")} className="bg-indigo-600 text-white px-8 py-5 rounded-[2rem] font-black text-xs uppercase tracking-widest hover:scale-105 transition-all">Member List</button>
+                 </div>
+              </div>
+           </div>
         </div>
       )}
 
-      {/* ══════════ SETTLEMENTS TAB ══════════ */}
-      {activeTab === "settlements" && (
-        <div className="space-y-4" style={{ animation: "fadeIn 0.4s ease-out both" }}>
-          <div className="flex gap-2 flex-wrap">
-            {[
-              { key: "",               label: "All" },
-              { key: "pending",        label: "Pending" },
-              { key: "proof_uploaded", label: "Proof Uploaded" },
-              { key: "completed",      label: "Completed" },
-              { key: "rejected",       label: "Rejected" },
-            ].map(f => (
-              <button key={f.key} onClick={() => setSettlementStatus(f.key)}
-                className={`px-4 py-1.5 rounded-xl text-sm font-medium transition-colors ${settlementStatus === f.key ? "bg-indigo-600 text-white" : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"}`}>
-                {f.label}
-              </button>
-            ))}
-          </div>
+      {/* ─── Member Wallets Tab ─── */}
+      {activeTab === "members" && (
+        <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+           <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+              <div className="relative w-full max-w-md group">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-indigo-600 transition-colors" />
+                <input type="text" value={memberSearch} onChange={e => handleMemberSearch(e.target.value)}
+                  placeholder="Identify member profile..."
+                  className="w-full pl-12 pr-4 py-4 border border-gray-100 dark:border-gray-800 rounded-[1.5rem] bg-white dark:bg-gray-900 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-indigo-100 dark:focus:ring-indigo-900/20 shadow-sm" />
+              </div>
+              
+              <div className="flex p-1.5 bg-gray-50 dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-800">
+                <button onClick={() => setMemberViewMode("list")} className={`p-2.5 rounded-xl transition-all ${memberViewMode === "list" ? "bg-white dark:bg-gray-700 shadow-md text-indigo-600" : "text-gray-400"}`}>
+                  <List className="w-5 h-5" />
+                </button>
+                <button onClick={() => setMemberViewMode("grid")} className={`p-2.5 rounded-xl transition-all ${memberViewMode === "grid" ? "bg-white dark:bg-gray-700 shadow-md text-indigo-600" : "text-gray-400"}`}>
+                  <LayoutGrid className="w-5 h-5" />
+                </button>
+              </div>
+           </div>
 
-          {settlementsQ.isLoading ? (
-            <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} height={140} borderRadius="1rem" />)}</div>
-          ) : settlements.length === 0 ? (
-            <div className="text-center py-20 text-gray-400 dark:text-gray-600">
-              <Send className="w-12 h-12 mx-auto mb-3 opacity-30" /><p>No settlements found</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {settlements.map((s, i) => {
-                const sc = STATUS_CONFIG[s.status] || STATUS_CONFIG.pending;
-                const colorCls = COLOR_CLASS[sc.color];
-                return (
-                  <div key={s._id}
-                    className="bg-white dark:bg-gray-900 rounded-2xl shadow border border-gray-100 dark:border-gray-800 p-5 hover:shadow-lg transition-all"
-                    style={{ animation: `fadeIn 0.4s ease-out ${i * 0.04}s both` }}>
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${colorCls}`}>{sc.label}</span>
-                          <span className="text-xs text-gray-400 dark:text-gray-500">{fmtDate(s.createdAt)}</span>
-                        </div>
-                        <p className="font-bold text-gray-900 dark:text-white">
-                          {s.memberId?.name} — <span className="text-indigo-600 dark:text-indigo-400">{fmt(s.walletAmountAtTransfer)}</span>
-                        </p>
-                        <div className="text-sm text-gray-600 dark:text-gray-400 space-y-0.5">
-                          <p>Option: <span className="font-semibold capitalize">{s.settlementOption?.replace(/_/g, " ")}</span></p>
-                          <p>Old Coord: <span className="font-semibold">{s.oldCoordinatorId?.name || "—"}</span></p>
-                          {s.newCoordinatorId && <p>New Coord: <span className="font-semibold">{s.newCoordinatorId?.name}</span></p>}
-                        </div>
-                      </div>
-                      {["pending", "proof_uploaded"].includes(s.status) && (
-                        <div className="flex gap-2 flex-shrink-0">
-                          <button onClick={() => setSettlementAction({ settlement: s, action: "approve" })}
-                            className="flex items-center gap-1.5 px-4 py-2 text-sm font-bold bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 transition-colors">
-                            <CheckCircle className="w-4 h-4" /> Approve
-                          </button>
-                          <button onClick={() => setSettlementAction({ settlement: s, action: "reject" })}
-                            className="flex items-center gap-1.5 px-4 py-2 text-sm font-bold bg-rose-500 text-white rounded-xl hover:bg-rose-600 transition-colors">
-                            <XCircle className="w-4 h-4" /> Reject
-                          </button>
-                        </div>
-                      )}
-                      {s.proofDocument && (
-                        <a href={s.proofDocument} target="_blank" rel="noreferrer"
-                          className="flex items-center gap-1 text-blue-600 dark:text-blue-400 text-sm hover:underline flex-shrink-0">
-                          <Eye className="w-4 h-4" /> View Proof
-                        </a>
-                      )}
+           {membersQ.isLoading ? (
+             <div className="space-y-4">{[...Array(5)].map((_, i) => <Skeleton key={i} height={80} borderRadius="2rem" />)}</div>
+           ) : memberViewMode === "grid" ? (
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {members.map((mw, i) => (
+                  <div key={mw.memberId?._id} className="bg-white dark:bg-gray-900 p-6 rounded-[2.5rem] border border-gray-50 dark:border-gray-800 shadow-sm hover:shadow-2xl transition-all group overflow-hidden relative">
+                    <div className="flex items-center gap-4 mb-6 relative z-10">
+                       <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-lg font-black shadow-lg">
+                          {mw.memberId?.name?.[0].toUpperCase()}
+                       </div>
+                       <div className="min-w-0">
+                          <h4 className="font-black text-gray-900 dark:text-white truncate text-lg pr-4">{mw.memberId?.name}</h4>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">{mw.memberId?.sfaId}</p>
+                       </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4 mb-6">
+                       <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-3xl text-center">
+                          <p className="text-[9px] font-black uppercase text-gray-400 tracking-widest mb-1">Available</p>
+                          <p className="text-lg font-black text-indigo-600 dark:text-indigo-400 tabular-nums">{fmt(mw.balance)}</p>
+                       </div>
+                       <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-3xl text-center">
+                          <p className="text-[9px] font-black uppercase text-gray-400 tracking-widest mb-1">Deposited</p>
+                          <p className="text-lg font-black text-emerald-600 dark:text-emerald-500 tabular-nums">{fmt(mw.totalDeposited)}</p>
+                       </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-4 border-t border-gray-50 dark:border-gray-800">
+                       <div className="min-w-0">
+                          <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Collector</p>
+                          <p className="text-xs font-bold text-gray-600 dark:text-gray-400 truncate pr-2">{mw.coordinatorId?.name || "Unassigned"}</p>
+                       </div>
+                       <button onClick={() => setAdjustTarget(mw)} className="p-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-2xl hover:scale-110 active:scale-95 transition-all">
+                          <RotateCcw className="w-4 h-4" />
+                       </button>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                ))}
+             </div>
+           ) : (
+             <div className="bg-white dark:bg-gray-900 rounded-[2.5rem] shadow-xl shadow-gray-200/40 dark:shadow-none border border-gray-50 dark:border-gray-800 overflow-hidden">
+                <div className="overflow-x-auto">
+                   <table className="w-full text-sm">
+                      <thead className="bg-gray-50 dark:bg-gray-800/50">
+                        <tr>
+                           {["Member Name", "SFA ID", "Coordinator", "Deposited", "Balance", "Status", ""].map(h => (
+                             <th key={h} className="text-left px-8 py-5 text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 dark:text-gray-500">{h}</th>
+                           ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+                        {members.map(mw => (
+                          <tr key={mw.memberId?._id} className="group hover:bg-indigo-50/20 dark:hover:bg-indigo-900/10 transition-colors">
+                             <td className="px-8 py-5">
+                                <div className="flex items-center gap-4 text-gray-900 dark:text-gray-100 font-black">
+                                   <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs">
+                                      {mw.memberId?.name?.[0].toUpperCase()}
+                                   </div>
+                                   {mw.memberId?.name}
+                                </div>
+                             </td>
+                             <td className="px-8 py-5 font-mono text-[11px] font-black text-gray-400 uppercase">{mw.memberId?.sfaId}</td>
+                             <td className="px-8 py-5 text-gray-500 dark:text-gray-400 font-bold text-xs">{mw.coordinatorId?.name || "—"}</td>
+                             <td className="px-8 py-5 font-black text-emerald-600 dark:text-emerald-500">{fmt(mw.totalDeposited)}</td>
+                             <td className="px-8 py-5">
+                                <span className="font-black text-lg text-indigo-600 dark:text-indigo-400 tabular-nums">{fmt(mw.balance)}</span>
+                             </td>
+                             <td className="px-8 py-5">
+                                {mw.isLocked ? (
+                                  <span className="flex items-center gap-1.5 text-amber-500 font-black text-[10px] uppercase tracking-widest"><Shield className="w-3.5 h-3.5" /> Locked</span>
+                                ) : (
+                                  <span className="flex items-center gap-1.5 text-emerald-500 font-black text-[10px] uppercase tracking-widest"><CheckCircle className="w-3.5 h-3.5" /> Synchronized</span>
+                                )}
+                             </td>
+                             <td className="px-8 py-5 text-right">
+                                <button onClick={() => setAdjustTarget(mw)} className="p-2 text-gray-400 hover:text-indigo-600 transition-colors">
+                                   <RotateCcw className="w-4 h-4" />
+                                </button>
+                             </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                   </table>
+                </div>
+             </div>
+           )}
+           
+           {/* Pagination */}
+           {membersPag && membersPag.pages > 1 && (
+              <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-widest text-gray-400 px-4">
+                 <span>Batch {membersPag.page} of {membersPag.pages}</span>
+                 <div className="flex gap-2">
+                    <button onClick={() => setMemberPage(p => Math.max(1, p - 1))} disabled={memberPage === 1} className="w-10 h-10 flex items-center justify-center bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl disabled:opacity-30"><ChevronLeft className="w-4 h-4" /></button>
+                    <button onClick={() => setMemberPage(p => Math.min(membersPag.pages, p + 1))} disabled={memberPage === membersPag.pages} className="w-10 h-10 flex items-center justify-center bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl disabled:opacity-30"><ChevronRight className="w-4 h-4" /></button>
+                 </div>
+              </div>
+           )}
+        </div>
+      )}
+
+      {/* ─── Coordinator Tab ─── */}
+      {activeTab === "coordinators" && (
+        <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
+           <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+              <div className="relative w-full max-w-md group">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input type="text" value={coordSearch} onChange={e => handleCoordSearch(e.target.value)}
+                  placeholder="Audit coordinator streams..."
+                  className="w-full pl-12 pr-4 py-4 border border-gray-100 dark:border-gray-800 rounded-[1.5rem] bg-white dark:bg-gray-900 text-sm font-bold focus:outline-none focus:ring-4 focus:ring-indigo-100 dark:focus:ring-indigo-900/20 shadow-sm" />
+              </div>
+              <div className="flex p-1.5 bg-gray-50 dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-800">
+                <button onClick={() => setCoordViewMode("list")} className={`p-2.5 rounded-xl ${coordViewMode === "list" ? "bg-white dark:bg-gray-700 shadow-md text-indigo-600" : "text-gray-400"}`}><List className="w-5 h-5" /></button>
+                <button onClick={() => setCoordViewMode("grid")} className={`p-2.5 rounded-xl ${coordViewMode === "grid" ? "bg-white dark:bg-gray-700 shadow-md text-indigo-600" : "text-gray-400"}`}><LayoutGrid className="w-5 h-5" /></button>
+              </div>
+           </div>
+
+           {coordsQ.isLoading ? <Skeleton height={300} borderRadius="2.5rem" /> : coordViewMode === "grid" ? (
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {coords.map(cw => (
+                  <div key={cw.coordinatorId?._id} className="bg-white dark:bg-gray-900 p-8 rounded-[3rem] border border-gray-50 dark:border-gray-800 shadow-sm hover:shadow-2xl transition-all group overflow-hidden">
+                    <div className="flex items-center gap-4 mb-8">
+                       <div className="w-14 h-14 rounded-[1.25rem] bg-gray-900 dark:bg-indigo-600 flex items-center justify-center text-white text-lg font-black shadow-lg">
+                          {cw.coordinatorId?.name?.[0].toUpperCase()}
+                       </div>
+                       <div className="min-w-0">
+                          <h4 className="font-black text-gray-900 dark:text-white truncate text-lg pr-4">{cw.coordinatorId?.name}</h4>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 font-mono">@{cw.hqId?.name}</p>
+                       </div>
+                    </div>
+                    <div className="bg-indigo-600 dark:bg-indigo-500 rounded-[2rem] p-8 text-white mb-6 shadow-2xl shadow-indigo-100 dark:shadow-none relative overflow-hidden ring-4 ring-indigo-50 dark:ring-0">
+                       <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full -translate-y-8 translate-x-8" />
+                       <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-100 opacity-60 mb-2">Portfolio Liquidity</p>
+                       <h3 className="text-3xl font-black tabular-nums tracking-tight">{fmt(cw.balance)}</h3>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                       <div className="space-y-1">
+                          <p className="text-[9px] font-black uppercase text-gray-400 tracking-[0.15em] leading-none">Gross Collection</p>
+                          <p className="text-base font-black text-gray-900 dark:text-white tabular-nums">{fmt(cw.totalCollected)}</p>
+                       </div>
+                       <div className="space-y-1 text-right">
+                          <p className="text-[9px] font-black uppercase text-gray-400 tracking-[0.15em] leading-none text-emerald-500">Synchronization</p>
+                          <p className="text-base font-black text-emerald-600 tabular-nums">{fmt(cw.totalTransferred)}</p>
+                       </div>
+                    </div>
+                  </div>
+                ))}
+             </div>
+           ) : (
+             <div className="bg-white dark:bg-gray-900 rounded-[2.5rem] shadow-xl border border-gray-50 dark:border-gray-800 overflow-hidden">
+                <table className="w-full text-sm">
+                   <thead className="bg-gray-50/50">
+                      <tr>
+                        {["Coordinator Name", "Lobby / HQ", "Total Collected", "Bank Stream", "Balance", ""].map(h => (
+                           <th key={h} className="text-left px-8 py-5 text-[10px] font-black uppercase tracking-widest text-gray-400">{h}</th>
+                        ))}
+                      </tr>
+                   </thead>
+                   <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                      {coords.map(cw => (
+                        <tr key={cw._id} className="hover:bg-indigo-50/10 transition-colors">
+                           <td className="px-8 py-5 flex items-center gap-3 font-black text-gray-900 dark:text-gray-100">
+                              <div className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-xs">{cw.coordinatorId?.name?.[0]}</div>
+                              {cw.coordinatorId?.name}
+                           </td>
+                           <td className="px-8 py-5 text-gray-400 font-bold text-[10px] uppercase tracking-widest leading-none">{cw.hqId?.name}</td>
+                           <td className="px-8 py-5 font-black text-gray-700 dark:text-gray-300">{fmt(cw.totalCollected)}</td>
+                           <td className="px-8 py-5 font-black text-emerald-600">{fmt(cw.totalTransferred)}</td>
+                           <td className="px-8 py-5 font-black text-indigo-600 text-lg">{fmt(cw.balance)}</td>
+                           <td className="px-8 py-5 text-right"><Eye className="w-4 h-4 text-gray-300" /></td>
+                        </tr>
+                      ))}
+                   </tbody>
+                </table>
+             </div>
+           )}
+        </div>
+      )}
+
+      {/* ─── Settlements Tab ─── */}
+      {activeTab === "settlements" && (
+        <div className="space-y-8 animate-in slide-in-from-bottom-4 duration-500">
+           <div className="flex gap-2 flex-wrap">
+             {[
+               { key: "",               label: "All Records" },
+               { key: "pending",        label: "Initiated" },
+               { key: "proof_uploaded", label: "Verifications" },
+               { key: "completed",      label: "Approved" },
+               { key: "rejected",       label: "Rejected" },
+             ].map(f => (
+               <button key={f.key} onClick={() => setSettlementStatus(f.key)}
+                 className={`px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${settlementStatus === f.key ? "bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-xl" : "bg-gray-50 dark:bg-gray-800 text-gray-400 hover:bg-gray-100"}`}>
+                 {f.label}
+               </button>
+             ))}
+           </div>
+
+           {settlementsQ.isLoading ? <Skeleton height={150} count={3} borderRadius="2.5rem" /> : settlements.length === 0 ? (
+             <div className="p-20 text-center border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-[3rem]">
+                <Send className="w-16 h-16 text-gray-200 mx-auto mb-4" />
+                <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-xs">Awaiting Activity Streams</p>
+             </div>
+           ) : (
+             <div className="grid grid-cols-1 gap-6">
+                {settlements.map(s => {
+                  const sc = STATUS_CONFIG[s.status] || STATUS_CONFIG.pending;
+                  const colorCls = COLOR_CLASS[sc.color];
+                  return (
+                    <div key={s._id} className="bg-white dark:bg-gray-900 rounded-[3rem] border border-gray-50 dark:border-gray-800 p-8 hover:shadow-2xl transition-all group overflow-hidden relative border-l-8" style={{ borderLeftColor: `var(--${sc.color === 'emerald' ? 'emerald' : sc.color === 'blue' ? 'blue' : sc.color === 'rose' ? 'rose' : 'amber'}-500)` }}>
+                       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-10 relative z-10">
+                          <div className="flex gap-6">
+                             <div className={`w-16 h-16 rounded-[1.5rem] flex items-center justify-center flex-shrink-0 ${colorCls} bg-opacity-20`}>
+                                <sc.icon className="w-8 h-8" />
+                             </div>
+                             <div className="space-y-1.5">
+                                <div className="flex items-center gap-3">
+                                   <h4 className="text-2xl font-black text-gray-900 dark:text-white leading-none">{s.memberId?.name}</h4>
+                                   <span className={`px-4 py-1 rounded-full text-[9px] font-black uppercase tracking-[0.2em] ${colorCls}`}>{sc.label}</span>
+                                </div>
+                                <div className="flex items-center gap-4 text-xs font-bold text-gray-400 uppercase tracking-widest">
+                                   <span className="text-gray-900 dark:text-indigo-400">{s.settlementOption?.replace(/_/g, " ")}</span>
+                                   <span className="w-2 h-2 rounded-full bg-gray-200" />
+                                   <span>{fmtDate(s.createdAt)}</span>
+                                </div>
+                             </div>
+                          </div>
+                          
+                          <div className="flex flex-col sm:flex-row items-center gap-10">
+                             <div className="text-center sm:text-right">
+                                <p className="text-[10px] font-black uppercase text-gray-400 tracking-[0.2em] mb-1">Transfer Value</p>
+                                <p className="text-3xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums tracking-tighter leading-none">{fmt(s.walletAmountAtTransfer)}</p>
+                             </div>
+                             
+                             {["pending", "proof_uploaded"].includes(s.status) && (
+                               <div className="flex gap-2">
+                                  <button onClick={() => setSettlementAction({ settlement: s, action: "approve" })} className="bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-8 py-4 rounded-[1.5rem] text-[10px] uppercase font-black tracking-widest hover:scale-105 active:scale-95 transition-all shadow-2xl">Finalize</button>
+                                  <button onClick={() => setSettlementAction({ settlement: s, action: "reject" })} className="bg-white dark:bg-gray-800 text-rose-500 border border-rose-100 dark:border-rose-900/40 px-8 py-4 rounded-[1.5rem] text-[10px] uppercase font-black tracking-widest hover:bg-rose-50 transition-all">Cancel</button>
+                               </div>
+                             )}
+                             {s.proofDocument && (
+                               <a href={s.proofDocument} target="_blank" rel="noreferrer" className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600 hover:text-white transition-all shadow-md">
+                                  <Eye className="w-6 h-6" />
+                               </a>
+                             )}
+                          </div>
+                       </div>
+                    </div>
+                  );
+                })}
+             </div>
+           )}
         </div>
       )}
 

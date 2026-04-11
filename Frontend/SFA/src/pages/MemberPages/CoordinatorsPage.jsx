@@ -85,83 +85,85 @@ function DetailedCoordinatorModal({ curUser, onClose }) {
         {/* Action Content */}
         <div className="p-8 space-y-8 max-h-[70vh] overflow-y-auto custom-scrollbar">
           
-          {/* Main Payment Section */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {/* QR Code Column */}
-            <div className="space-y-4">
-              <h3 className="text-xs font-black uppercase tracking-widest text-gray-400 flex items-center gap-2">
-                <QrCode className="w-4 h-4" /> Scan to Pay
-              </h3>
-              <div className="bg-gray-50 dark:bg-gray-800/50 rounded-3xl p-6 border-2 border-dashed border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center gap-4 group">
-                {paymentDetails?.qrCode ? (
-                  <>
-                    <img 
-                      src={paymentDetails.qrCode} 
-                      alt="Payment QR" 
-                      className="w-full max-w-[200px] h-auto rounded-2xl shadow-lg bg-white" 
-                    />
-                    <a 
-                      href={paymentDetails.qrCode} download 
-                      className="flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 transition-colors"
-                    >
-                      <Download className="w-4 h-4" /> Download QR Image
-                    </a>
-                  </>
-                ) : (
-                  <div className="py-20 text-center">
-                    <QrCode className="w-12 h-12 text-gray-300 mx-auto mb-2 opacity-30" />
-                    <p className="text-sm text-gray-400">No QR Code Available</p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* UPI & Contact Info Column */}
-            <div className="space-y-6">
+          {/* Main Payment Section - Only for CURRENT coordinator */}
+          {curUser.isCurrent && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* QR Code Column */}
               <div className="space-y-4">
                 <h3 className="text-xs font-black uppercase tracking-widest text-gray-400 flex items-center gap-2">
-                  <CreditCard className="w-4 h-4" /> UPI Payment
+                  <QrCode className="w-4 h-4" /> Scan to Pay
                 </h3>
-                <div 
-                  className="bg-indigo-50 dark:bg-indigo-900/20 p-5 rounded-3xl border border-indigo-100 dark:border-indigo-800/50 flex items-center justify-between group cursor-pointer hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition-all"
-                  onClick={() => copyToClipboard(paymentDetails?.upiId, "UPI ID")}
-                >
-                  <div>
-                    <p className="text-[10px] uppercase font-black text-indigo-600 dark:text-indigo-400 tracking-widest mb-1">UPI ID (VPA)</p>
-                    <p className="text-lg font-black text-indigo-900 dark:text-indigo-100">{paymentDetails?.upiId || "Not Provided"}</p>
-                  </div>
-                  <Copy className="w-5 h-5 text-indigo-400 group-hover:scale-110 transition-transform" />
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <h3 className="text-xs font-black uppercase tracking-widest text-gray-400 flex items-center gap-2">
-                  <Phone className="w-4 h-4" /> Contact Coordinator
-                </h3>
-                <div className="grid grid-cols-1 gap-3">
-                  <a href={`tel:${paymentDetails?.phone || coordinator?.phone}`} className="flex items-center gap-4 p-4 rounded-2xl bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all border border-gray-100 dark:border-gray-800">
-                    <div className="p-2.5 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400"><Phone className="w-5 h-5" /></div>
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-black uppercase opacity-60">Voice Call</p>
-                      <p className="font-black text-sm">{paymentDetails?.phone || coordinator?.phone || "N/A"}</p>
+                <div className="bg-gray-50 dark:bg-gray-800/50 rounded-3xl p-6 border-2 border-dashed border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center gap-4 group">
+                  {paymentDetails?.qrCode ? (
+                    <>
+                      <img 
+                        src={paymentDetails.qrCode} 
+                        alt="Payment QR" 
+                        className="w-full max-w-[200px] h-auto rounded-2xl shadow-lg bg-white" 
+                      />
+                      <a 
+                        href={paymentDetails.qrCode} download 
+                        className="flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 transition-colors"
+                      >
+                        <Download className="w-4 h-4" /> Download QR Image
+                      </a>
+                    </>
+                  ) : (
+                    <div className="py-20 text-center">
+                      <QrCode className="w-12 h-12 text-gray-300 mx-auto mb-2 opacity-30" />
+                      <p className="text-sm text-gray-400">No QR Code Available</p>
                     </div>
-                  </a>
-                  {paymentDetails?.whatsapp && (
-                    <a href={`https://wa.me/${paymentDetails.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="flex items-center gap-4 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-all border border-emerald-100 dark:border-emerald-800/50">
-                      <div className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400"><MessageCircle className="w-5 h-5" /></div>
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-black uppercase opacity-60">WhatsApp</p>
-                        <p className="font-black text-sm">{paymentDetails.whatsapp}</p>
-                      </div>
-                    </a>
                   )}
                 </div>
               </div>
-            </div>
-          </div>
 
-          {/* Bank Account Grid */}
-          {paymentDetails?.bankAccountNo && (
+              {/* UPI & Contact Info Column */}
+              <div className="space-y-6">
+                <div className="space-y-4">
+                  <h3 className="text-xs font-black uppercase tracking-widest text-gray-400 flex items-center gap-2">
+                    <CreditCard className="w-4 h-4" /> UPI Payment
+                  </h3>
+                  <div 
+                    className="bg-indigo-50 dark:bg-indigo-900/20 p-5 rounded-3xl border border-indigo-100 dark:border-indigo-800/50 flex items-center justify-between group cursor-pointer hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition-all"
+                    onClick={() => copyToClipboard(paymentDetails?.upiId, "UPI ID")}
+                  >
+                    <div>
+                      <p className="text-[10px] uppercase font-black text-indigo-600 dark:text-indigo-400 tracking-widest mb-1">UPI ID (VPA)</p>
+                      <p className="text-lg font-black text-indigo-900 dark:text-indigo-100">{paymentDetails?.upiId || "Not Provided"}</p>
+                    </div>
+                    <Copy className="w-5 h-5 text-indigo-400 group-hover:scale-110 transition-transform" />
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h3 className="text-xs font-black uppercase tracking-widest text-gray-400 flex items-center gap-2">
+                    <Phone className="w-4 h-4" /> Contact Coordinator
+                  </h3>
+                  <div className="grid grid-cols-1 gap-3">
+                    <a href={`tel:${paymentDetails?.phone || coordinator?.phone}`} className="flex items-center gap-4 p-4 rounded-2xl bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all border border-gray-100 dark:border-gray-800">
+                      <div className="p-2.5 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400"><Phone className="w-5 h-5" /></div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-black uppercase opacity-60">Voice Call</p>
+                        <p className="font-black text-sm">{paymentDetails?.phone || coordinator?.phone || "N/A"}</p>
+                      </div>
+                    </a>
+                    {paymentDetails?.whatsapp && (
+                      <a href={`https://wa.me/${paymentDetails.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="flex items-center gap-4 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-all border border-emerald-100 dark:border-emerald-800/50">
+                        <div className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400"><MessageCircle className="w-5 h-5" /></div>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-black uppercase opacity-60">WhatsApp</p>
+                          <p className="font-black text-sm">{paymentDetails.whatsapp}</p>
+                        </div>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Bank Account Grid - Only for CURRENT */}
+          {curUser.isCurrent && paymentDetails?.bankAccountNo && (
             <div className="space-y-4 pt-4 border-t border-gray-100 dark:border-gray-800">
               <h3 className="text-xs font-black uppercase tracking-widest text-gray-400 flex items-center gap-2">
                 <Building className="w-4 h-4" /> Direct Bank Transfer
@@ -169,6 +171,7 @@ function DetailedCoordinatorModal({ curUser, onClose }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {[
                   { label: "Bank Name", value: paymentDetails.bankName, copyable: false },
+                  { label: "Account Holder", value: paymentDetails.accountHolderName, copyable: true },
                   { label: "Account Number", value: paymentDetails.bankAccountNo, copyable: true },
                   { label: "IFSC Code", value: paymentDetails.bankIfsc, copyable: true },
                   { label: "Branch", value: paymentDetails.bankBranch, copyable: false },
@@ -189,8 +192,8 @@ function DetailedCoordinatorModal({ curUser, onClose }) {
             </div>
           )}
 
-          {/* Instructions */}
-          {paymentDetails?.customInstructions && (
+          {/* Instructions - Only for CURRENT */}
+          {curUser.isCurrent && paymentDetails?.customInstructions && (
             <div className="bg-amber-50 dark:bg-amber-900/20 p-6 rounded-3xl border border-amber-100 dark:border-amber-800/50 flex gap-4">
               <div className="flex-shrink-0 w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center text-amber-600 dark:text-amber-400">
                 <BadgeCheck className="w-5 h-5" />
@@ -198,6 +201,21 @@ function DetailedCoordinatorModal({ curUser, onClose }) {
               <div className="min-w-0">
                 <p className="text-xs font-black uppercase text-amber-700 dark:text-amber-500 mb-1 tracking-widest">Coordinator Notes</p>
                 <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed italic">{paymentDetails.customInstructions}</p>
+              </div>
+            </div>
+          )}
+
+          {/* Historical notice for old coordinators */}
+          {!curUser.isCurrent && (
+            <div className="bg-slate-50 dark:bg-slate-800/50 p-8 rounded-3xl border-2 border-dashed border-slate-200 dark:border-slate-800 text-center space-y-4">
+              <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto">
+                <History className="w-8 h-8 text-gray-400" />
+              </div>
+              <div>
+                <h4 className="text-lg font-black text-gray-900 dark:text-gray-100">Historical Assignment</h4>
+                <p className="text-sm text-gray-500 max-w-sm mx-auto mt-2 leading-relaxed">
+                  You are no longer assigned to {coordinator?.name}. Payment details are restricted for security and auditing purposes.
+                </p>
               </div>
             </div>
           )}
@@ -297,67 +315,83 @@ function CoordinatorCard({ curUser, isCurrent, delay = 0 }) {
 
           {/* Payment Acceptance - Only shown for Current or if details exist */}
           <div className="lg:w-2/3 flex flex-col gap-6">
-            {(isCurrent || paymentDetails?.upiId || paymentDetails?.bankAccountNo) && (
-              <div className="bg-indigo-600 dark:bg-indigo-900 rounded-3xl p-6 text-white shadow-xl shadow-indigo-500/10 h-full relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-x-1/2 -translate-y-1/2" />
-                <h4 className="text-sm font-black uppercase tracking-widest opacity-70 mb-4 flex items-center gap-2">
-                  <CreditCard className="w-4 h-4" /> Payment Acceptance Info
-                </h4>
+          {/* Payment Acceptance - Only shown for CURRENT coordinator */}
+          {isCurrent && (paymentDetails?.upiId || paymentDetails?.bankAccountNo) && (
+            <div className="bg-indigo-600 dark:bg-indigo-900 rounded-3xl p-6 text-white shadow-xl shadow-indigo-500/10 h-full relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-x-1/2 -translate-y-1/2" />
+              <h4 className="text-sm font-black uppercase tracking-widest opacity-70 mb-4 flex items-center gap-2">
+                <CreditCard className="w-4 h-4" /> Payment Acceptance Info
+              </h4>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
-                  {/* Digital / UPI */}
-                  <div className="space-y-4">
-                    <div className="space-y-1">
-                      <p className="text-[10px] font-black uppercase tracking-widest opacity-60">UPI ID / VPA</p>
-                      <p className="font-bold flex items-center gap-2 group/vpa cursor-pointer" onClick={(e) => {
-                        e.stopPropagation();
-                        if (paymentDetails?.upiId) {
-                          navigator.clipboard.writeText(paymentDetails.upiId);
-                          toast.success("UPI ID Copied!");
-                        }
-                      }}>
-                        {paymentDetails?.upiId || "Not set by coord."}
-                        {paymentDetails?.upiId && <Copy className="w-3 h-3 opacity-0 group-hover/vpa:opacity-100 transition-opacity" />}
-                      </p>
-                    </div>
-                    {paymentDetails?.qrCode && (
-                      <div className="w-24 h-24 bg-white p-1 rounded-xl shadow-lg ring-1 ring-slate-900/10">
-                        <img src={paymentDetails.qrCode} alt="Payment QR" className="w-full h-full object-contain" />
-                      </div>
-                    )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
+                {/* Digital / UPI */}
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-black uppercase tracking-widest opacity-60">UPI ID / VPA</p>
+                    <p className="font-bold flex items-center gap-2 group/vpa cursor-pointer" onClick={(e) => {
+                      e.stopPropagation();
+                      if (paymentDetails?.upiId) {
+                        navigator.clipboard.writeText(paymentDetails.upiId);
+                        toast.success("UPI ID Copied!");
+                      }
+                    }}>
+                      {paymentDetails?.upiId || "Not set by coord."}
+                      {paymentDetails?.upiId && <Copy className="w-3 h-3 opacity-0 group-hover/vpa:opacity-100 transition-opacity" />}
+                    </p>
                   </div>
-
-                  {/* Bank Details */}
-                  {paymentDetails?.bankAccountNo && (
-                    <div className="space-y-3 bg-white/10 p-4 rounded-2xl backdrop-blur-sm border border-white/10">
-                      <div className="flex items-center gap-2 mb-1">
-                        <Building className="w-4 h-4 opacity-70" />
-                        <span className="text-[10px] font-black uppercase tracking-widest opacity-80">Bank Transfer</span>
-                      </div>
-                      <div>
-                        <p className="text-[10px] opacity-60">Bank Name</p>
-                        <p className="text-xs font-black">{paymentDetails.bankName}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] opacity-60">Account Number</p>
-                        <p className="text-xs font-black tracking-wider">{paymentDetails.bankAccountNo}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] opacity-60">IFSC / Branch</p>
-                        <p className="text-[10px] font-black uppercase">{paymentDetails.bankIfsc} ({paymentDetails.bankBranch})</p>
-                      </div>
+                  {paymentDetails?.qrCode && (
+                    <div className="w-24 h-24 bg-white p-1 rounded-xl shadow-lg ring-1 ring-slate-900/10">
+                      <img src={paymentDetails.qrCode} alt="Payment QR" className="w-full h-full object-contain" />
                     </div>
                   )}
                 </div>
 
-                {paymentDetails?.customInstructions && (
-                  <div className="mt-4 pt-4 border-t border-white/10 text-[10px] italic opacity-80 flex items-start gap-2">
-                    <History className="w-3 h-3 mt-0.5" />
-                    <p className="line-clamp-2">{paymentDetails.customInstructions}</p>
+                {/* Bank Details */}
+                {paymentDetails?.bankAccountNo && (
+                  <div className="space-y-3 bg-white/10 p-4 rounded-2xl backdrop-blur-sm border border-white/10">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Building className="w-4 h-4 opacity-70" />
+                      <span className="text-[10px] font-black uppercase tracking-widest opacity-80">Bank Transfer</span>
+                    </div>
+                    <div>
+                      <p className="text-[10px] opacity-60">Bank Name</p>
+                      <p className="text-xs font-black">{paymentDetails.bankName}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] opacity-60">Account Holder</p>
+                      <p className="text-xs font-black">{paymentDetails.accountHolderName || "—"}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] opacity-60">Account Number</p>
+                      <p className="text-xs font-black tracking-wider">{paymentDetails.bankAccountNo}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] opacity-60">IFSC / Branch</p>
+                      <p className="text-[10px] font-black uppercase">{paymentDetails.bankIfsc} ({paymentDetails.bankBranch})</p>
+                    </div>
                   </div>
                 )}
               </div>
-            )}
+
+              {paymentDetails?.customInstructions && (
+                <div className="mt-4 pt-4 border-t border-white/10 text-[10px] italic opacity-80 flex items-start gap-2">
+                  <History className="w-3 h-3 mt-0.5" />
+                  <p className="line-clamp-2">{paymentDetails.customInstructions}</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Historical assignment info for old coordinators */}
+          {!isCurrent && (
+            <div className="bg-slate-50 dark:bg-slate-800/30 rounded-3xl p-6 border border-slate-100 dark:border-slate-800 flex items-center justify-center text-center h-full">
+              <div>
+                <History className="w-8 h-8 text-slate-300 mx-auto mb-2 opacity-50" />
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Past Assignment</p>
+                <p className="text-xs text-slate-500 mt-1">Payment details restricted.</p>
+              </div>
+            </div>
+          )}
 
             {/* Stats Row */}
             <div className="grid grid-cols-2 gap-4">

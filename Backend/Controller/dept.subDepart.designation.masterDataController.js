@@ -20,7 +20,7 @@ const getAllDepartmentsIncludingInactive = async (req, res) => {
   try {
     const departments = await department
       .find({})
-      .select("_id name code description isActive");
+      .select("_id name code description isActive isVisibleToNewJoiner");
     
     return res.status(200).json(departments);
   } catch (error) {
@@ -39,9 +39,14 @@ const getAllDepartmentsIncludingInactive = async (req, res) => {
  */
 const getAllDepartments = async (req, res) => {
   try {
+    const query = { isActive: true };
+    if (!req.user || req.query.forJoiner === 'true') {
+      query.isVisibleToNewJoiner = true;
+    }
+
     const departments = await department
-      .find({ isActive: true })
-      .select("_id name code description");
+      .find(query)
+      .select("_id name code description isVisibleToNewJoiner");
     
     return res.status(200).json(departments);
   } catch (error) {
@@ -60,7 +65,7 @@ const getAllDepartments = async (req, res) => {
  */
 const createDepartment = async (req, res) => {
   try {
-    const { name, code, description } = req.body;
+    const { name, code, description, isVisibleToNewJoiner } = req.body;
 
     // Validation
     if (!name || !name.trim()) {
@@ -87,6 +92,7 @@ const createDepartment = async (req, res) => {
       name: name.trim(),
       code: code?.trim() || "",
       description: description?.trim() || "",
+      isVisibleToNewJoiner: isVisibleToNewJoiner !== undefined ? isVisibleToNewJoiner : true,
       createdBy: req.user.id,
     });
 
@@ -114,7 +120,7 @@ const createDepartment = async (req, res) => {
 const updateDepartment = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, code, description, isActive } = req.body;
+    const { name, code, description, isActive, isVisibleToNewJoiner } = req.body;
 
     // Validate ObjectId
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -153,6 +159,7 @@ const updateDepartment = async (req, res) => {
     if (code !== undefined) dept.code = code.trim();
     if (description !== undefined) dept.description = description.trim();
     if (isActive !== undefined) dept.isActive = isActive;
+    if (isVisibleToNewJoiner !== undefined) dept.isVisibleToNewJoiner = isVisibleToNewJoiner;
 
     await dept.save();
 
@@ -284,10 +291,15 @@ const getSubDepartmentsByDept = async (req, res) => {
       });
     }
 
+    const query = { departmentID: departmentId, isActive: true };
+    if (!req.user || req.query.forJoiner === 'true') {
+      query.isVisibleToNewJoiner = true;
+    }
+
     const subDepartments = await subDepartment
-      .find({ departmentID: departmentId, isActive: true })
+      .find(query)
       .populate("departmentID", "name code")
-      .select("_id name code departmentID");
+      .select("_id name code departmentID isVisibleToNewJoiner");
     
     return res.status(200).json(subDepartments);
   } catch (error) {
@@ -306,7 +318,7 @@ const getSubDepartmentsByDept = async (req, res) => {
  */
 const createSubDepartment = async (req, res) => {
   try {
-    const { name, code, description, departmentId } = req.body;
+    const { name, code, description, departmentId, isVisibleToNewJoiner } = req.body;
 
     // Validation
     if (!name || !name.trim()) {
@@ -346,6 +358,7 @@ const createSubDepartment = async (req, res) => {
       code: code?.trim() || "",
       description: description?.trim() || "",
       departmentID: departmentId,
+      isVisibleToNewJoiner: isVisibleToNewJoiner !== undefined ? isVisibleToNewJoiner : true,
       createdBy: req.user.id,
     });
 
@@ -374,8 +387,13 @@ const createSubDepartment = async (req, res) => {
 // ------------------------------------------------------------
 const getAllSubDepartments = async (req, res) => {
   try {
-    const subDepartments = await subDepartment.find({ isActive: true })
-      .populate("departmentId", "name");
+    const query = { isActive: true };
+    if (!req.user || req.query.forJoiner === 'true') {
+      query.isVisibleToNewJoiner = true;
+    }
+
+    const subDepartments = await subDepartment.find(query)
+      .populate("departmentID", "name");
 
     return res.status(200).json({
       success: true,
@@ -498,7 +516,7 @@ const deleteSubDepartment = async (req, res) => {
  */
 const createDesignation = async (req, res) => {
   try {
-    const { name, code, description, subDepartmentId } = req.body;
+    const { name, code, description, subDepartmentId, isVisibleToNewJoiner } = req.body;
 
     // Validation
     if (!name || !name.trim()) {
@@ -532,6 +550,7 @@ const createDesignation = async (req, res) => {
       code: code?.trim() || "",
       description: description?.trim() || "",
       SubDepartmentID: subDepartmentId || null,
+      isVisibleToNewJoiner: isVisibleToNewJoiner !== undefined ? isVisibleToNewJoiner : true,
       createdBy: req.user.id,
     });
 
@@ -564,7 +583,7 @@ const createDesignation = async (req, res) => {
 const updateDesignation = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, code, description, subDepartmentId, isActive } = req.body;
+    const { name, code, description, subDepartmentId, isActive, isVisibleToNewJoiner } = req.body;
 
     // Validate ObjectId
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -609,6 +628,7 @@ const updateDesignation = async (req, res) => {
       desig.SubDepartmentID = subDepartmentId;
     }
     if (isActive !== undefined) desig.isActive = isActive;
+    if (isVisibleToNewJoiner !== undefined) desig.isVisibleToNewJoiner = isVisibleToNewJoiner;
 
     await desig.save();
 
@@ -641,7 +661,7 @@ const getAllDesignationsIncludingInactive = async (req, res) => {
     const designations = await designation
       .find({})
       .populate("SubDepartmentID", "name code")
-      .select("_id name code SubDepartmentID isActive");
+      .select("_id name code SubDepartmentID isActive isVisibleToNewJoiner");
     
     return res.status(200).json({
       success: true,
@@ -663,10 +683,15 @@ const getAllDesignationsIncludingInactive = async (req, res) => {
  */
 const getAllDesignations = async (req, res) => {
   try {
+    const query = { isActive: true };
+    if (!req.user || req.query.forJoiner === 'true') {
+      query.isVisibleToNewJoiner = true;
+    }
+
     const designations = await designation
-      .find({ isActive: true })
+      .find(query)
       .populate("SubDepartmentID", "name code")
-      .select("_id name code SubDepartmentID");
+      .select("_id name code SubDepartmentID isVisibleToNewJoiner");
     
     return res.status(200).json({
       success: true,
@@ -698,13 +723,18 @@ const getDesignationsBySubDept = async (req, res) => {
       });
     }
 
+    const query = { 
+      SubDepartmentID: subDeptId, 
+      isActive: true 
+    };
+    if (!req.user || req.query.forJoiner === 'true') {
+      query.isVisibleToNewJoiner = true;
+    }
+
     const designations = await designation
-      .find({ 
-        SubDepartmentID: subDeptId, 
-        isActive: true 
-      })
+      .find(query)
       .populate("SubDepartmentID", "name code")
-      .select("_id name code SubDepartmentID");
+      .select("_id name code SubDepartmentID isVisibleToNewJoiner");
     
     return res.status(200).json({
       success: true,
@@ -806,6 +836,95 @@ const updateProfilePhoto = async (req, res) => {
   }
 };
 
+// ===========================
+// USER ASSIGNMENT CONTROLLERS
+// ===========================
+
+/**
+ * Get users who are assigned a department, subdepartment, or designation
+ * GET /master-admin/get-department-assignments
+ */
+const getDepartmentAssignments = async (req, res) => {
+  try {
+    const users = await User.find({ role: "Member" })
+    .select("_id name email phone sfaId role isActive department subDepartment designation")
+    .populate("department", "name code")
+    .populate("subDepartment", "name code")
+    .populate("designation", "name code")
+    .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      data: users,
+    });
+  } catch (error) {
+    console.error("Error fetching assignments:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while fetching assignments",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Remove department, subdepartment, and designation from a user
+ * PUT /master-admin/remove-department-assignment/:userId
+ */
+const removeDepartmentAssignment = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { type } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid user ID",
+      });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    if (type === "department") {
+      user.department = undefined;
+      // also clear dependents
+      user.subDepartment = undefined;
+      user.designation = undefined;
+    } else if (type === "subDepartment") {
+      user.subDepartment = undefined;
+      // also clear dependents
+      user.designation = undefined;
+    } else if (type === "designation") {
+      user.designation = undefined;
+    } else {
+      // Clear all
+      user.department = undefined;
+      user.subDepartment = undefined;
+      user.designation = undefined;
+    }
+
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Assignments removed successfully",
+    });
+  } catch (error) {
+    console.error("Error removing assignment:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while removing assignment",
+      error: error.message,
+    });
+  }
+};
+
 
 module.exports = {
   getAllDepartmentsIncludingInactive,
@@ -826,4 +945,6 @@ module.exports = {
   getDesignationsBySubDept,
   deleteDesignation,
   updateProfilePhoto,
+  getDepartmentAssignments,
+  removeDepartmentAssignment,
 }; 

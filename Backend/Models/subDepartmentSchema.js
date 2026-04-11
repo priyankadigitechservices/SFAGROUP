@@ -31,6 +31,10 @@ const subDepartment = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    isVisibleToNewJoiner: {
+      type: Boolean,
+      default: true,
+    },
     priority: {
       type: Number,
       default: 0,

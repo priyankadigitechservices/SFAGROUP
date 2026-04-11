@@ -3,6 +3,7 @@ const { User } = require("../Models/userSchema");
 const { Collection} = require("../Models/collectionSchema");
 const CollectionCycle = require("../Models/collectionCycleSchema");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
+const { notify } = require("../utils/notifUtils");
 const logger = require("../utils/logger");
 const mongoose = require("mongoose");
 
@@ -57,11 +58,28 @@ const submitFinancialRequest = async (req, res) => {
       throw new Error("MONTHLY_LIMIT_EXCEEDED");
     }
 
-    // NEW: Check Application Window
-    const userWithDivision = await User.findById(userId).select("division");
-    if (userWithDivision?.division) {
+    // NEW: Check Application Window & System Suspension
+    const { Division } = require("../Models/divisionSchema");
+    const { Zone } = require("../Models/zoneSchema");
+
+    const userWithContext = await User.findById(userId).populate({
+      path: 'division',
+      populate: { path: 'zone' }
+    });
+
+    if (userWithContext?.division) {
+      // Check for Division Suspension
+      if (userWithContext.division.workingStatus === "fully_suspended") {
+        throw new Error("SYSTEM_LOCKED_DIVISION");
+      }
+      
+      // Check for Zone Suspension
+      if (userWithContext.division.zone?.workingStatus === "fully_suspended") {
+         throw new Error("SYSTEM_LOCKED_ZONE");
+      }
+
       const cycle = await CollectionCycle.findOne({
-        divisionId: userWithDivision.division,
+        divisionId: userWithContext.division._id,
         month: requestMonth,
         year: requestYear,
         isActive: true
@@ -384,6 +402,10 @@ const hqAdminReviewRequest = async (req, res) => {
       return res.status(404).json({ success: false, message: "Request not found" });
     }
 
+    if (request.currentStatus === "withdrawn") {
+      return res.status(403).json({ success: false, message: "This request has been withdrawn and cannot be modified." });
+    }
+
     // Check if already reviewed
     if (request.hqAdminReview.decision !== "pending") {
       return res.status(400).json({ success: false, message: "Request already reviewed" });
@@ -403,31 +425,42 @@ const hqAdminReviewRequest = async (req, res) => {
     const previousStatus = request.currentStatus;
 
     if (decision === "approved") {
-      request.currentStatus = "hq_approved";
-      // TODO: Assign to decision committee members
-      // For now, committees need to be assigned separately
+      request.currentStatus = "division_review"; // Forwarded to Division Admin
+      request.hqAdminReview.reviewedAt = new Date();
     } else {
       request.currentStatus = "hq_rejected";
+      request.hqAdminReview.reviewedAt = new Date();
     }
 
     // Add history
     request.addHistory(
-      `HQ Admin ${decision}`,
+      `HQ Admin ${decision} (Forwarded to Division)`,
       adminId,
       admin.name,
       "hq_admin",
-      notes,
+      notes || `Request ${decision} by HQ Admin and forwarded to Division level.`,
       previousStatus,
       request.currentStatus
     );
 
     await request.save();
 
-    logger.info(`HQ Admin ${decision} request ${requestId}`);
+    logger.info(`HQ Admin ${decision} request ${requestId} and forwarded to Division`);
+
+    // Notify Member
+    await notify({
+      recipientId: request.memberId,
+      title: decision === "approved" ? "Aid Request: HQ Approval ✅" : "Aid Request: HQ Rejected ❌",
+      message: decision === "approved" 
+        ? `Your aid request for ${request.requestMonth}/${request.requestYear} has been approved by HQ Admin and forwarded to your Division.`
+        : `Your aid request for ${request.requestMonth}/${request.requestYear} was rejected by HQ Admin. Reason: ${notes}`,
+      type: decision === "approved" ? "SUCCESS" : "ERROR",
+      link: `/member/financial-aid-request/${request._id}`
+    });
 
     return res.status(200).json({
       success: true,
-      message: `Request ${decision} successfully`,
+      message: `Request ${decision} successfully and forwarded to Division Admin`,
       data: request
     });
 
@@ -441,9 +474,90 @@ const hqAdminReviewRequest = async (req, res) => {
 };
 
 /**
- * @route   PUT /api/hq-admin/financial-request/:requestId/assign-committee
+ * @route   PUT /api/division-admin/financial-request/:requestId/review
+ * @desc    Division Admin review of Help Request (Forward to Committee)
+ * @access  Division Admin
+ */
+const divisionAdminReviewHelpRequest = async (req, res) => {
+  try {
+    const { requestId } = req.params;
+    const { decision, notes } = req.body;
+    const adminId = req.user.id;
+
+    if (!["approved", "rejected"].includes(decision)) {
+      return res.status(400).json({ success: false, message: "Invalid decision" });
+    }
+
+    const request = await FinancialHelpRequest.findById(requestId);
+    if (!request) {
+      return res.status(404).json({ success: false, message: "Request not found" });
+    }
+
+    if (request.currentStatus === "withdrawn") {
+      return res.status(403).json({ success: false, message: "This request has been withdrawn and cannot be modified." });
+    }
+
+    if (request.currentStatus !== "division_review") {
+      return res.status(400).json({ success: false, message: "Request is not in division review stage" });
+    }
+
+    const admin = await User.findById(adminId).select("name");
+
+    const previousStatus = request.currentStatus;
+    if (decision === "approved") {
+      request.currentStatus = "ready_for_committee";
+    } else {
+      request.currentStatus = "division_rejected";
+    }
+
+    request.divisionAdminReview = {
+      reviewerId: adminId,
+      reviewerName: admin.name,
+      decision,
+      notes,
+      reviewedAt: new Date()
+    };
+
+    // Add history
+    request.addHistory(
+      `Division Admin ${decision} (Help Request)`,
+      adminId,
+      admin.name,
+      "division_admin",
+      notes || `Request ${decision} by Division Admin.`,
+      previousStatus,
+      request.currentStatus
+    );
+
+    await request.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `Request ${decision} successfully`,
+      data: request
+    });
+
+    // Notify Member
+    await notify({
+      recipientId: request.memberId,
+      title: decision === "approved" ? "Aid Request: Division Verified ✅" : "Aid Request: Division Rejected ❌",
+      message: decision === "approved" 
+        ? `Division Admin has verified your request for ${request.requestMonth}/${request.requestYear}. It is now ready for committee review.`
+        : `Your request for ${request.requestMonth}/${request.requestYear} was rejected at the Division level. Reason: ${notes}`,
+      type: decision === "approved" ? "SUCCESS" : "ERROR",
+      link: `/member/financial-aid-request/${request._id}`
+    });
+
+  } catch (error) {
+    console.error("Error in divisionAdminReviewHelpRequest:", error);
+    return res.status(500).json({ success: false, message: "Server error during verification" });
+  }
+};
+
+/**
+ * @route   POST /api/division-admin/financial-request/:requestId/assign-committee
  * @desc    Assign committee members to review request
- * @access  HQ Admin
+ * @access  Division Admin
  */
 const assignCommitteeMembers = async (req, res) => {
   try {
@@ -459,14 +573,32 @@ const assignCommitteeMembers = async (req, res) => {
       return res.status(404).json({ success: false, message: "Request not found" });
     }
 
-    if (request.currentStatus !== "hq_approved") {
-      return res.status(400).json({ success: false, message: "Request must be HQ approved first" });
+    if (request.currentStatus === "withdrawn") {
+      return res.status(403).json({ success: false, message: "This request has been withdrawn and cannot be modified." });
     }
 
-    // Fetch committee member details
+    if (request.currentStatus !== "ready_for_committee") {
+      return res.status(400).json({ success: false, message: "Request must be Division approved first" });
+    }
+
+    // Fetch requester and committee member details to verify divisional scope
+    const requester = await User.findById(request.memberId).select("division");
     const members = await User.find({ _id: { $in: committeeMembers } })
-      .select("name designation")
+      .select("name designation division")
       .populate("designation", "name");
+
+    if (members.length !== committeeMembers.length) {
+       return res.status(404).json({ success: false, message: "One or more committee members not found" });
+    }
+
+    // STRICT: Geographical Scope Limitation
+    const crossDivisionalMembers = members.filter(m => m.division.toString() !== requester.division.toString());
+    if (crossDivisionalMembers.length > 0) {
+       return res.status(403).json({ 
+         success: false, 
+         message: `Operational Violation: The following members are outside the Division scope: ${crossDivisionalMembers.map(m => m.name).join(", ")}. General Committee members must belong to the requester's division.` 
+       });
+    }
 
     // Create committee reviews array
     request.committeeReviews = members.map(member => ({
@@ -523,18 +655,57 @@ const assignCommitteeMembers = async (req, res) => {
  */
 const getCommitteeFinancialRequests = async (req, res) => {
   try {
-    const memberId = req.user.id;
-    console.log(memberId)
-    const requests = await FinancialHelpRequest.find({
-      currentStatus: { $in: ["in_committee_review", "committee_approved", "committee_rejected"] },
-      "committeeReviews.committeeMemberId": memberId
-    })
-      .populate("memberId", "name email")
-      .sort({ submittedAt: -1 });
-    console.log(requests)
+    const userId = req.user.id;
+    const member = await User.findById(userId);
+    const divisionId = member.division;
+    let query = {};
+
+    if (member.role.includes("Central Committee Member")) {
+      query = {
+        currentStatus: { $in: ["central_committee_review", "ready_for_activation"] }
+      };
+    } else {
+      // General Committee: Strict Division + Assignment Check
+      query = {
+        currentStatus: { $in: ["division_committee_review", "in_committee_review", "committee_approved", "committee_rejected"] },
+        "committeeReviews.committeeMemberId": userId
+      };
+    }
+
+    // Use aggregation to enforce divisional scope and get totals for cards
+    const requests = await FinancialHelpRequest.aggregate([
+      { $match: query },
+      {
+        $lookup: {
+          from: "users",
+          localField: "memberId",
+          foreignField: "_id",
+          as: "member"
+        }
+      },
+      { $unwind: "$member" },
+      { 
+        $match: member.role.includes("Central Committee Member") 
+          ? {} 
+          : { "member.division": new mongoose.Types.ObjectId(divisionId) } 
+      },
+      { $sort: { submittedAt: -1 } }
+    ]);
+
+    // Calculate Dashboard Stats based on specific Case Types
+    const stats = {
+      pending: requests.filter(r => !r.committeeReviews.find(rev => rev.committeeMemberId.toString() === userId.toString())?.isLocked).length,
+      death: requests.filter(r => r.caseType === 'death').length,
+      sick: requests.filter(r => r.caseType === 'sick').length,
+      emergency: requests.filter(r => r.caseType === 'emergency').length,
+      approved: requests.filter(r => r.committeeReviews.find(rev => rev.committeeMemberId.toString() === userId.toString())?.decision === 'approved').length,
+      rejected: requests.filter(r => r.committeeReviews.find(rev => rev.committeeMemberId.toString() === userId.toString())?.decision === 'rejected').length
+    };
+
     return res.status(200).json({
       success: true,
-      data: requests
+      data: requests,
+      stats
     });
 
   } catch (error) {
@@ -555,14 +726,17 @@ const getCommitteeRequestDetails = async (req, res) => {
   try {
     const { requestId } = req.params;
     const memberId = req.user.id;
+    const member = await User.findById(memberId);
 
-    const request = await FinancialHelpRequest.findOne({
-      _id: requestId,
-      "committeeReviews.committeeMemberId": memberId
-    }).populate("memberId", "name email hrmsId cmsId");
+    let query = { _id: requestId };
+    if (!member.role.includes("Central Committee Member")) {
+      query["committeeReviews.committeeMemberId"] = memberId;
+    }
+
+    const request = await FinancialHelpRequest.findOne(query).populate("memberId", "name email hrmsId cmsId");
 
     if (!request) {
-      return res.status(404).json({ success: false, message: "Request not found or not assigned to you" });
+      return res.status(404).json({ success: false, message: "Request not found or access denied" });
     }
 
     return res.status(200).json({
@@ -604,6 +778,10 @@ const submitCommitteeReview = async (req, res) => {
       return res.status(404).json({ success: false, message: "Request not found" });
     }
 
+    if (request.currentStatus === "withdrawn") {
+      return res.status(403).json({ success: false, message: "This request has been withdrawn and cannot be modified." });
+    }
+
     // Find my review
     const myReviewIndex = request.committeeReviews.findIndex(
       r => r.committeeMemberId.toString() === memberId.toString()
@@ -630,40 +808,66 @@ const submitCommitteeReview = async (req, res) => {
     // Update committee review summary
     request.updateCommitteeReviewSummary();
 
-    // Check if all members have reviewed
-    if (request.committeeReviewSummary.allApproved) {
-      request.currentStatus = "committee_approved";
-      request.addHistory(
-        "Committee Approved",
-        memberId,
-        member.name,
-        "committee_member",
-        "All committee members approved",
-        "in_committee_review",
-        "committee_approved"
-      );
-    } else if (request.committeeReviewSummary.anyRejected) {
-      request.currentStatus = "committee_rejected";
-      request.addHistory(
-        "Committee Rejected",
-        memberId,
-        member.name,
-        "committee_member",
-        "One or more committee members rejected",
-        "in_committee_review",
-        "committee_rejected"
-      );
+    // Check if it's a Manual Initiation and handle escalation
+    if (request.isManualInitiation && request.currentStatus === "division_committee_review") {
+        if (request.committeeReviewSummary.allApproved) {
+            request.currentStatus = "central_committee_review";
+            request.addHistory(
+                "Escalated to Central Committee",
+                memberId,
+                member.name,
+                "Division Committee",
+                "Division-level review completed. Forwarded for central approval.",
+                "division_committee_review",
+                "central_committee_review"
+            );
+        } else if (request.committeeReviewSummary.anyRejected) {
+            request.currentStatus = "committee_rejected";
+            request.addHistory(
+                "Manual Aid Rejected by Division",
+                memberId,
+                member.name,
+                "Division Committee",
+                "Manual recruitment rejected at division tier.",
+                "division_committee_review",
+                "committee_rejected"
+            );
+        }
     } else {
-      // Still pending others
-      request.addHistory(
-        `Committee member reviewed - ${decision}`,
-        memberId,
-        member.name,
-        "committee_member",
-        finalComment,
-        "in_committee_review",
-        "in_committee_review"
-      );
+        // Standard Flow
+        if (request.committeeReviewSummary.allApproved) {
+            request.currentStatus = "committee_approved";
+            request.addHistory(
+                "Committee Approved",
+                memberId,
+                member.name,
+                "committee_member",
+                "All local committee members approved",
+                "in_committee_review",
+                "committee_approved"
+            );
+        } else if (request.committeeReviewSummary.anyRejected) {
+            request.currentStatus = "committee_rejected";
+            request.addHistory(
+                "Committee Rejected",
+                memberId,
+                member.name,
+                "committee_member",
+                "Local committee members rejected",
+                "in_committee_review",
+                "committee_rejected"
+            );
+        } else {
+            request.addHistory(
+                `Committee member reviewed - ${decision}`,
+                memberId,
+                member.name,
+                "committee_member",
+                finalComment,
+                request.currentStatus,
+                request.currentStatus
+            );
+        }
     }
 
     await request.save();
@@ -676,6 +880,18 @@ const submitCommitteeReview = async (req, res) => {
       data: request
     });
 
+    // Notify Member on Final Committee Outcome
+    if (request.currentStatus === "committee_approved" || request.currentStatus === "committee_rejected") {
+        await notify({
+          recipientId: request.memberId,
+          title: request.currentStatus === "committee_approved" ? "Aid Request: Committee Approved 🎊" : "Aid Request: Committee Rejected ❌",
+          message: request.currentStatus === "committee_approved"
+            ? `Fantastic! The Committee has approved your financial aid for ${request.requestMonth}/${request.requestYear}.`
+            : `We regret to inform you that your aid request for ${request.requestMonth}/${request.requestYear} was rejected by the Committee.`,
+          type: request.currentStatus === "committee_approved" ? "SUCCESS" : "ERROR",
+          link: `/member/financial-aid-request/${request._id}`
+        });
+    }
   } catch (error) {
     logger.error("Error in submitCommitteeReview:", error);
     return res.status(500).json({
@@ -685,9 +901,180 @@ const submitCommitteeReview = async (req, res) => {
   }
 };
 
+/**
+ * @route   PUT /api/committee/central-review/:requestId
+ * @desc    Final decision by Central Committee Member
+ * @access  Central Committee Member
+ */
+const submitCentralCommitteeReview = async (req, res) => {
+    try {
+        const { requestId } = req.params;
+        const { 
+            decision, 
+            finalAmount, 
+            remarks, 
+            collectionType,
+            contributionPerMember,
+            jointDivisions 
+        } = req.body;
+        const memberId = req.user.id;
+
+        if (!["approved", "rejected", "clarify"].includes(decision)) {
+            return res.status(400).json({ success: false, message: "Valid decision is required." });
+        }
+
+        const request = await FinancialHelpRequest.findById(requestId);
+        if (!request) return res.status(404).json({ message: "Request not found." });
+
+        const admin = await User.findById(memberId).select("name");
+
+        const previousStatus = request.currentStatus;
+
+        request.centralCommitteeReview = {
+            reviewerId: memberId,
+            reviewerName: admin.name,
+            decision,
+            finalApprovedAmount: parseFloat(finalAmount) || 0,
+            remarks,
+            collectionType: collectionType || 'Normal Collection',
+            contributionPerMember: parseFloat(contributionPerMember) || 0,
+            jointDivisions: jointDivisions || [],
+            reviewedAt: new Date()
+        };
+
+        if (decision === "approved") {
+            request.currentStatus = "ready_for_activation";
+            request.addHistory(
+                "Central Committee Finalized",
+                memberId,
+                admin.name,
+                "Central Committee",
+                `Approved with Final Amount: ₹${finalAmount}. Collection: ${collectionType}. Remarks: ${remarks}`,
+                previousStatus,
+                "ready_for_activation"
+            );
+        } else if (decision === "clarify") {
+            request.currentStatus = "clarification_requested";
+            request.addHistory(
+                "Clarification Requested",
+                memberId,
+                admin.name,
+                "Central Committee",
+                `Central Committee requested clarification: ${remarks}`,
+                previousStatus,
+                "clarification_requested"
+            );
+        } else {
+            request.currentStatus = "committee_rejected";
+            request.addHistory(
+                "Central Committee Rejected",
+                memberId,
+                admin.name,
+                "Central Committee",
+                remarks,
+                previousStatus,
+                "committee_rejected"
+            );
+        }
+
+        await request.save();
+        return res.status(200).json({ 
+            success: true, 
+            message: decision === "clarify" ? "Clarification requested." : `Final decision logged: ${decision}.`, 
+            data: request 
+        });
+
+    } catch (error) {
+        logger.error("Central review error:", error);
+        return res.status(500).json({ message: "Internal server error during final approval." });
+    }
+};
+
 // ========================================
 // DIVISION ADMIN ENDPOINTS
 // ========================================
+
+/**
+ * @route   GET /api/division-admin/financial-requests
+ * @desc    Get all financial aid requests for division (for registry)
+ * @access  Division Admin
+ */
+const getDivisionAdminAllFinancialRequests = async (req, res) => {
+  try {
+    const { division } = req.user;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    const { appId, name, type, status } = req.query;
+
+    const matchCondition = {};
+    if (appId && mongoose.Types.ObjectId.isValid(appId)) {
+        matchCondition._id = new mongoose.Types.ObjectId(appId);
+    }
+    if (status && status !== 'all') matchCondition.currentStatus = status;
+    if (type && type !== 'all') matchCondition.caseType = type;
+
+    // In search by name, we'll use regex on the member name later in aggregation
+    const pipeline = [
+      {
+        $lookup: {
+          from: "users",
+          localField: "memberId",
+          foreignField: "_id",
+          as: "member"
+        }
+      },
+      { $unwind: "$member" },
+      { $match: { "member.division": new mongoose.Types.ObjectId(division) } }
+    ];
+
+    if (name) {
+        pipeline.push({ $match: { "member.name": { $regex: name, $options: "i" } } });
+    }
+
+    if (Object.keys(matchCondition).length > 0) {
+        pipeline.push({ $match: matchCondition });
+    }
+
+    const totalPipeline = [...pipeline, { $count: "total" }];
+
+    const [requests, totalResult] = await Promise.all([
+        FinancialHelpRequest.aggregate([
+            ...pipeline,
+            { $sort: { submittedAt: -1 } },
+            { $skip: skip },
+            { $limit: limit },
+            {
+                $project: {
+                    _id: 1,
+                    formId: { $toString: "$_id" }, 
+                    formName: { $concat: ["SFA Financial Aid (", { $toUpper: "$caseType" }, ")"] },
+                    createdAt: "$submittedAt",
+                    adminStatus: "$currentStatus",
+                    adminNote: { $ifNull: ["$hqAdminReview.notes", ""] },
+                    user: {
+                        _id: "$member._id",
+                        name: "$member.name",
+                        sfaId: "$member.sfaId"
+                    }
+                }
+            }
+        ]),
+        FinancialHelpRequest.aggregate(totalPipeline)
+    ]);
+
+    res.status(200).json({
+      success: true,
+      applications: requests,
+      totalPages: Math.ceil((totalResult[0]?.total || 0) / limit),
+      totalCount: totalResult[0]?.total || 0
+    });
+  } catch (error) {
+    console.error("Error in getDivisionAdminAllFinancialRequests:", error);
+    res.status(500).json({ success: false, message: "Error fetching financial requests" });
+  }
+};
 
 /**
  * @route   GET /api/division-admin/financial-requests/approved
@@ -707,7 +1094,7 @@ const getDivisionAdminApprovedRequests = async (req, res) => {
     const requests = await FinancialHelpRequest.aggregate([
       { 
         $match: { 
-          currentStatus: { $in: ["committee_approved", "verified_by_division_admin"] }
+          currentStatus: { $in: ["committee_approved", "verified_by_division_admin", "ready_for_activation"] }
         } 
       },
       {
@@ -726,7 +1113,7 @@ const getDivisionAdminApprovedRequests = async (req, res) => {
       },
       {
         $lookup: {
-          from: "headquarters",
+          from: "hqs",
           localField: "member.headquarter",
           foreignField: "_id",
           as: "hq"
@@ -810,19 +1197,32 @@ const initiateBulkCollection = async (req, res) => {
       return res.status(400).json({ success: false, message: "Beneficiary data is required" });
     }
 
-    // NEW: Handle multiple contributing divisions (Joint Collections)
+    // Get member counts for each division to calculate TOTAL POOL
+    const divisionCounts = await Promise.all(
+      contributingDivisions.map(async (divId) => {
+        const count = await User.countDocuments({ division: divId, role: "Member", isActive: true });
+        return { divId, count };
+      })
+    );
+
     const collectionsToCreate = [];
     
     beneficiaries.forEach(b => {
-      contributingDivisions.forEach(divId => {
+      const beneficiaryId = b.memberId || b.requestId;
+      const contributionPerMember = Number(b.amount || 0);
+
+      divisionCounts.forEach(divInfo => {
+        const totalFundAmount = contributionPerMember * divInfo.count;
+
         collectionsToCreate.push({
-          beneficiaryId: b.memberId || b.requestId, // Map to correct User ID
+          beneficiaryId,
           requestId: b.requestId, // Keep track of parent request
-          amount: b.amount || amount, 
+          amount: totalFundAmount || contributionPerMember, 
+          contributionPerMember: contributionPerMember,
           collectionType: b.collectionType || (b.caseType === "spad" ? "special" : collectionType),
           isGlobal: b.isGlobal || false,
           caseType: b.caseType || "general",
-          division: divId, // The division that is collecting
+          division: divInfo.divId, // The division that is collecting
           initiatedBy: adminId, 
           status: "active",
           reason: `[${(b.caseType || 'GENERAL').toUpperCase()}] ${b.isGlobal ? 'GLOBAL ' : ''}Collection initiated via bulk process`,
@@ -1078,11 +1478,148 @@ const verifyFinancialRequestByDivisionAdmin = async (req, res) => {
   } catch (error) {
     await session.abortTransaction();
     session.endSession();
-    logger.error("Error in verifyFinancialRequestByDivisionAdmin:", error);
+    logger.error("Error in verifyFinancialRequestByDivisionAdmin,:", error);
     return res.status(error.message.includes("_NOT_FOUND") ? 404 : 400).json({
       success: false,
       message: error.message
     });
+  }
+};
+
+/**
+ * @route   PUT /api/coordinator/financial-request/:requestId/verify
+ * @desc    First Stage Help Request Verification by Coordinator
+ * @access  Coordinator (Collection Admin)
+ */
+const coordinatorReviewRequest = async (req, res) => {
+  try {
+    const { requestId } = req.params;
+    const { decision, notes } = req.body;
+    const coordinatorId = req.user.id;
+
+    if (!["approved", "rejected"].includes(decision)) {
+      return res.status(400).json({ success: false, message: "Invalid decision" });
+    }
+
+    const request = await FinancialHelpRequest.findById(requestId);
+    if (!request) {
+      return res.status(404).json({ success: false, message: "Request not found" });
+    }
+
+    const allowed = ["submitted", "coordinator_verified"];
+    if (!allowed.includes(request.currentStatus)) {
+      return res.status(400).json({ success: false, message: `Request is already in stage: ${request.currentStatus}` });
+    }
+
+    const { MemberAssignment } = require("../Models/memberSchema"); 
+    const assignment = await MemberAssignment.findOne({ member: request.memberId, coordinator: coordinatorId });
+
+    if (!assignment) {
+       return res.status(403).json({ success: false, message: "Unauthorized: Individual is not assigned to you for verification." });
+    }
+
+    const coordinator = await User.findById(coordinatorId).select("name");
+
+    request.coordinatorReview = {
+      reviewerId: coordinatorId,
+      reviewerName: coordinator.name,
+      decision,
+      notes,
+      reviewedAt: new Date()
+    };
+
+    const previousStatus = request.currentStatus;
+    request.currentStatus = decision === "approved" ? "coordinator_verified" : "coordinator_rejected";
+
+    request.addHistory(
+      `Coordinator Verification - ${decision}`,
+      coordinatorId,
+      coordinator.name,
+      "coordinator",
+      notes || (decision === "approved" ? "Verified and forwarded for HQ approval." : "Rejected during first stage verification."),
+      previousStatus,
+      request.currentStatus
+    );
+
+    await request.save();
+    return res.status(200).json({ success: true, message: `Verification ${decision} successfully`, data: request });
+  } catch (error) {
+    console.error("Error in coordinatorReviewRequest:", error);
+    return res.status(500).json({ success: false, message: "Server error during verification" });
+  }
+};
+
+/**
+ * @route   GET /api/coordinator/financial-requests
+ * @desc    Get financial requests from members assigned to the coordinator
+ * @access  Coordinator (Collection Admin)
+ */
+const getCoordinatorFinancialRequests = async (req, res) => {
+  try {
+    const coordinatorId = req.user.id;
+    const { MemberAssignment } = require("../Models/memberSchema");
+
+    const assignments = await MemberAssignment.find({ coordinator: coordinatorId }).select("member");
+    const assignedMemberIds = assignments.map(a => a.member);
+
+    const requests = await FinancialHelpRequest.find({
+      memberId: { $in: assignedMemberIds },
+      currentStatus: { $in: ["submitted", "coordinator_verified", "coordinator_rejected"] }
+    })
+    .populate("memberId", "name email hrmsId cmsId sfaId")
+    .sort({ submittedAt: -1 });
+
+    return res.status(200).json({ success: true, data: requests });
+  } catch (error) {
+    console.error("Error in getCoordinatorFinancialRequests:", error);
+    return res.status(500).json({ success: false, message: "Server error while fetching requests" });
+  }
+};
+
+/**
+ * @desc Member can withdraw their own request
+ */
+const withdrawFinancialRequest = async (req, res) => {
+  try {
+    const { requestId } = req.params;
+    const { reason } = req.body;
+    const userId = req.user.id;
+
+    const request = await FinancialHelpRequest.findOne({ _id: requestId, memberId: userId });
+    if (!request) {
+      return res.status(404).json({ success: false, message: "Request not found or access denied" });
+    }
+
+    // Only allow withdrawal if not finalized or already being collected
+    const restrictedStates = ["completed", "collection_initiated", "verified_by_division_admin"];
+    if (restrictedStates.includes(request.currentStatus)) {
+      return res.status(400).json({ success: false, message: "Request is too far along in the process to be withdrawn." });
+    }
+
+    const previousStatus = request.currentStatus;
+    request.currentStatus = "withdrawn";
+
+    request.addHistory(
+      "Request Withdrawn",
+      userId,
+      req.user.name,
+      "member",
+      reason || "Member voluntarily withdrew this financial aid request.",
+      previousStatus,
+      "withdrawn"
+    );
+
+    await request.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Request withdrawn successfully.",
+      data: request
+    });
+
+  } catch (error) {
+    logger.error("Error in withdrawFinancialRequest:", error);
+    return res.status(500).json({ success: false, message: "Server error during withdrawal" });
   }
 };
 
@@ -1093,6 +1630,7 @@ module.exports = {
   submitFinancialRequest,
   getMemberFinancialRequests,
   getFinancialRequestDetails,
+  withdrawFinancialRequest,
 
   // HQ Admin
   getHQAdminFinancialRequests,
@@ -1103,10 +1641,15 @@ module.exports = {
   getCommitteeFinancialRequests,
   getCommitteeRequestDetails,
   submitCommitteeReview,
+  submitCentralCommitteeReview,
 
   // Division Admin
+  getDivisionAdminAllFinancialRequests,
   getDivisionAdminApprovedRequests,
+  divisionAdminReviewHelpRequest,
   initiateCollection,
   initiateBulkCollection,
-  verifyFinancialRequestByDivisionAdmin
+  verifyFinancialRequestByDivisionAdmin,
+  coordinatorReviewRequest,
+  getCoordinatorFinancialRequests
 };

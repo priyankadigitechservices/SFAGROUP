@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MapPin, Layers, Edit, Users, Plus } from "lucide-react";
+import { MapPin, Layers, Edit, Users, Plus, Globe } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import ManageExistingZones from "./components/ManageExistingZones";
 import ManageExistingDivisions from "./components/ManageExistingDivisions";
 import ManageExistingHQs from "./components/ManageExistingHQs";
 import ManageAllRailwaysMembers from "./components/ManageAllRailwaysMembers";
+import ManageActiveLocations from "./components/ManageActiveLocations";
 
 export default function ManageZonesDivisionsHQs() {
-  const [activeTab, setActiveTab] = useState("manage-zones");
+  const [activeTab, setActiveTab] = useState("active-locations");
 
   return (
     <div className="container mx-auto p-6 max-w-7xl">
@@ -19,6 +20,10 @@ export default function ManageZonesDivisionsHQs() {
       </div>
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="tabs-list-custom">
+          <TabsTrigger value="active-locations" className="flex items-center gap-2">
+            <Globe className="h-4 w-4" />
+            Active Locations
+          </TabsTrigger>
           <TabsTrigger value="manage-zones" className="flex items-center gap-2">
             <MapPin className="h-4 w-4" />
             Manage Zones
@@ -37,6 +42,10 @@ export default function ManageZonesDivisionsHQs() {
           </TabsTrigger>
         </TabsList>
 
+        <TabsContent value="active-locations">
+          <ManageActiveLocations />
+        </TabsContent>
+        
         <TabsContent value="manage-zones">
           <ManageExistingZones />
         </TabsContent>

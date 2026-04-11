@@ -1,4 +1,4 @@
-import { Train } from "lucide-react";
+import { Train, Eye, EyeOff, CheckCircle2, XCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useForm, Controller } from "react-hook-form";
@@ -50,6 +50,9 @@ export default function Register() {
   const [month, setMonth] = useState(0);
   const [year, setYear] = useState(new Date().getFullYear() - 18);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isTnCOpen, setIsTnCOpen] = useState(false);
 
   const {
     register,
@@ -58,8 +61,10 @@ export default function Register() {
     control,
     reset,
     setValue,
+    trigger,
     formState: { errors },
   } = useForm({
+    mode: "onChange",
     defaultValues: {
       Name: "",
       email: "",
@@ -240,8 +245,8 @@ export default function Register() {
               </div>
               {/* Name */}
               <div className="w-full mb-4">
-                <Label htmlFor="name" className="text-sm sm:text-base">
-                  Name
+                <Label htmlFor="name" className="text-sm sm:text-base cursor-pointer">
+                  Name as per SFA (In Capital)
                 </Label>
                 <Input
                   id="name"
@@ -249,16 +254,20 @@ export default function Register() {
                     required: "Name is required",
                     maxLength: 20,
                     onChange: (e) => {
-                      // Auto-capitalize all characters to uppercase
                       const value = e.target.value.toUpperCase();
-                      setValue("Name", value);
+                      setValue("Name", value, { shouldValidate: true });
                     },
                   })}
                   placeholder="Enter your name"
-                  className="w-full"
+                  className={cn(
+                    "w-full transition-all duration-300",
+                    errors.Name && "border-rose-500 bg-rose-50/10 focus-visible:ring-rose-500"
+                  )}
                 />
                 {errors.Name && (
-                  <p className="text-red-500 text-sm">{errors.Name.message}</p>
+                  <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                    <AlertCircle className="h-3 w-3" /> {errors.Name.message}
+                  </p>
                 )}
               </div>
 
@@ -272,20 +281,24 @@ export default function Register() {
                   {...register("email", {
                     required: "Email is required",
                     pattern: {
-                      value: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
-                      message: "Invalid email address",
+                      value: /^[a-zA-Z0-9._%+-]+@(gmail\.com|hotmail\.com|zohomail\.com|zoho\.com)$/i,
+                      message: "Only Gmail, Hotmail, and Zoho domains are allowed",
                     },
                     onChange: (e) => {
-                      // Auto-convert all characters to lowercase
                       const value = e.target.value.toLowerCase();
-                      setValue("email", value);
+                      setValue("email", value, { shouldValidate: true });
                     },
                   })}
                   placeholder="Enter your email"
-                  className="w-full"
+                  className={cn(
+                    "w-full transition-all duration-300",
+                    errors.email && "border-rose-500 bg-rose-50/10 focus-visible:ring-rose-500"
+                  )}
                 />
                 {errors.email && (
-                  <p className="text-red-500 text-sm">{errors.email.message}</p>
+                  <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                    <AlertCircle className="h-3 w-3" /> {errors.email.message}
+                  </p>
                 )}
               </div>
 
@@ -340,8 +353,9 @@ export default function Register() {
                             type="button"
                             variant={"outline"}
                             className={cn(
-                              "w-full md:w-[240px] justify-start text-left font-normal",
-                              !field.value && "text-muted-foreground"
+                              "w-full md:w-[240px] justify-start text-left font-normal transition-all",
+                              !field.value && "text-muted-foreground",
+                              errors.dob && "border-rose-500 bg-rose-50/10"
                             )}
                           >
                             <CalendarIcon />
@@ -415,16 +429,14 @@ export default function Register() {
 
                       {/* Display calculated age */}
                       {age !== null && (
-                        <p className="text-sm text-blue-600 mt-1 font-medium">
-                          Age: {age.years} {age.years === 1 ? "year" : "years"},{" "}
-                          {age.months} {age.months === 1 ? "month" : "months"},{" "}
-                          {age.days} {age.days === 1 ? "day" : "days"}
+                        <p className="text-xs text-blue-600 mt-1.5 font-bold uppercase tracking-wider">
+                          Age: {age.years}Y, {age.months}M, {age.days}D
                         </p>
                       )}
 
                       {errors.dob && (
-                        <p className="text-red-500 text-sm">
-                          {errors.dob.message}
+                        <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                          <AlertCircle className="h-3 w-3" /> {errors.dob.message}
                         </p>
                       )}
                     </div>
@@ -437,26 +449,52 @@ export default function Register() {
                 <Label htmlFor="phone" className="text-sm sm:text-base">
                   Phone Number
                 </Label>
-                <div className="flex items-center gap-2 w-full">
+                <div className="flex items-center gap-2 w-full relative">
                   <span className="w-16 sm:w-20 text-center px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-sm text-gray-700">
                     +91
                   </span>
-                  <Input
-                    id="phone"
-                    type="tel"
-                    {...register("phone", {
-                      required: "Phone number is required",
-                      pattern: {
-                        value: /^[6-9]\d{9}$/,
-                        message: "Enter a valid 10-digit phone number",
-                      },
-                    })}
-                    placeholder="Enter 10-digit phone number"
-                    className="flex-1 w-full"
-                  />
+                  <div className="relative flex-1">
+                    <Input
+                      id="phone"
+                      type="tel"
+                      {...register("phone", {
+                        required: "Phone number is required",
+                        pattern: {
+                          value: /^[6-9]\d{9}$/,
+                          message: "Enter a valid 10-digit phone number",
+                        },
+                        validate: (value) =>
+                          !value || value.length <= 10 || "Phone number cannot exceed 10 digits",
+                      })}
+                      placeholder="Enter 10-digit phone number"
+                      className={cn(
+                        "w-full pr-10 transition-all duration-300",
+                        watch("phone")?.length === 10 && !errors.phone && "border-emerald-500 ring-emerald-500/20 bg-emerald-50/10 shadow-sm shadow-emerald-100",
+                        watch("phone")?.length > 10 && "border-rose-500 ring-2 ring-rose-500/30 bg-rose-50/10 focus-visible:ring-rose-500",
+                        errors.phone && "border-rose-500 bg-rose-50/10 focus-visible:ring-rose-500"
+                      )}
+                    />
+                    {watch("phone")?.length === 10 && !errors.phone && (
+                      <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-500 animate-in zoom-in duration-300" />
+                    )}
+                    {watch("phone")?.length > 10 && (
+                      <XCircle className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-rose-500 animate-in zoom-in duration-300" />
+                    )}
+                  </div>
                 </div>
+                {/* Digit counter */}
+                {(watch("phone")?.length ?? 0) > 0 && (
+                  <p className={cn(
+                    "text-[10px] font-black uppercase tracking-widest mt-1 text-right transition-colors duration-200",
+                    watch("phone")?.length > 10 ? "text-rose-600" : "text-gray-400"
+                  )}>
+                    {watch("phone")?.length}/10 digits
+                  </p>
+                )}
                 {errors.phone && (
-                  <p className="text-red-500 text-sm">{errors.phone.message}</p>
+                  <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                    <AlertCircle className="h-3 w-3" /> {errors.phone.message}
+                  </p>
                 )}
               </div>
 
@@ -465,24 +503,45 @@ export default function Register() {
                 <Label htmlFor="password" className="text-sm sm:text-base">
                   Password
                 </Label>
-                <Input
-                  id="password"
-                  type="password"
-                  {...register("password", {
-                    required: "Password is required",
-                    pattern: {
-                      value:
-                        /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$/,
-                      message:
-                        "Min 8 characters with letters, numbers & special character",
-                    },
-                  })}
-                  placeholder="Enter your password"
-                  className="w-full"
-                />
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    {...register("password", {
+                      required: "Password is required",
+                      pattern: {
+                        value:
+                          /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$/,
+                        message:
+                          "Min 8 characters with letters, numbers & special character",
+                      },
+                      onChange: () => {
+                        if (watch("confirmPassword")) {
+                          trigger("confirmPassword");
+                        }
+                      }
+                    })}
+                    placeholder="Enter your password"
+                    className={cn(
+                      "w-full pr-10 transition-all",
+                      errors.password && "border-rose-500 bg-rose-50/10 focus-visible:ring-rose-500"
+                    )}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
                 {errors.password && (
-                  <p className="text-red-500 text-sm">
-                    {errors.password.message}
+                  <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                    <AlertCircle className="h-3 w-3" /> {errors.password.message}
                   </p>
                 )}
               </div>
@@ -495,20 +554,36 @@ export default function Register() {
                 >
                   Confirm Password
                 </Label>
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  {...register("confirmPassword", {
-                    required: "Confirm your password",
-                    validate: (value) =>
-                      value === watch("password") || "Passwords do not match",
-                  })}
-                  placeholder="Re-enter your password"
-                  className="w-full"
-                />
+                <div className="relative">
+                  <Input
+                    id="confirmPassword"
+                    type={showPassword ? "text" : "password"}
+                    {...register("confirmPassword", {
+                      required: "Confirm your password",
+                      validate: (value) =>
+                        value === watch("password") || "Passwords do not match",
+                    })}
+                    placeholder="Re-enter your password"
+                    className={cn(
+                      "w-full pr-10 transition-all",
+                      errors.confirmPassword && "border-rose-500 bg-rose-50/10 focus-visible:ring-rose-500"
+                    )}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
                 {errors.confirmPassword && (
-                  <p className="text-red-500 text-sm">
-                    {errors.confirmPassword.message}
+                  <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                    <AlertCircle className="h-3 w-3" /> {errors.confirmPassword.message}
                   </p>
                 )}
               </div>
@@ -522,7 +597,10 @@ export default function Register() {
                   <div className="w-full mb-4">
                     <Label className="text-sm sm:text-base">Railway Zone</Label>
                     <Select onValueChange={field.onChange} value={field.value}>
-                      <SelectTrigger className="w-full block">
+                      <SelectTrigger className={cn(
+                        "w-full block transition-all",
+                        errors.zone && "border-rose-500 bg-rose-50/10"
+                      )}>
                         <SelectValue
                           placeholder={
                             zonesLoading ? "Loading zones..." : "Select Zone"
@@ -548,8 +626,8 @@ export default function Register() {
                       </SelectContent>
                     </Select>
                     {errors.zone && (
-                      <p className="text-red-500 text-sm">
-                        {errors.zone.message}
+                      <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                        <AlertCircle className="h-3 w-3" /> {errors.zone.message}
                       </p>
                     )}
                   </div>
@@ -569,7 +647,10 @@ export default function Register() {
                       value={field.value}
                       disabled={!selectedZone || divisionsLoading}
                     >
-                      <SelectTrigger className="w-full block">
+                      <SelectTrigger className={cn(
+                        "w-full block transition-all",
+                        errors.division && "border-rose-500 bg-rose-50/10"
+                      )}>
                         <SelectValue
                           placeholder={
                             !selectedZone
@@ -601,8 +682,8 @@ export default function Register() {
                       </SelectContent>
                     </Select>
                     {errors.division && (
-                      <p className="text-red-500 text-sm">
-                        {errors.division.message}
+                      <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                        <AlertCircle className="h-3 w-3" /> {errors.division.message}
                       </p>
                     )}
                   </div>
@@ -622,7 +703,10 @@ export default function Register() {
                       value={field.value}
                       disabled={!selectedDivision || hqsLoading}
                     >
-                      <SelectTrigger className="w-full block">
+                      <SelectTrigger className={cn(
+                        "w-full block transition-all",
+                        errors.hq && "border-rose-500 bg-rose-50/10"
+                      )}>
                         <SelectValue
                           placeholder={
                             !selectedDivision
@@ -653,8 +737,8 @@ export default function Register() {
                       </SelectContent>
                     </Select>
                     {errors.hq && (
-                      <p className="text-red-500 text-sm">
-                        {errors.hq.message}
+                      <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                        <AlertCircle className="h-3 w-3" /> {errors.hq.message}
                       </p>
                     )}
                   </div>
@@ -672,7 +756,10 @@ export default function Register() {
                   <div className="w-full mb-4">
                     <Label className="text-sm sm:text-base">Department</Label>
                     <Select onValueChange={field.onChange} value={field.value}>
-                      <SelectTrigger className="w-full block">
+                      <SelectTrigger className={cn(
+                        "w-full block transition-all",
+                        errors.department && "border-rose-500 bg-rose-50/10"
+                      )}>
                         <SelectValue
                           placeholder={
                             departmentsLoading
@@ -700,8 +787,8 @@ export default function Register() {
                       </SelectContent>
                     </Select>
                     {errors.department && (
-                      <p className="text-red-500 text-sm">
-                        {errors.department.message}
+                      <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                        <AlertCircle className="h-3 w-3" /> {errors.department.message}
                       </p>
                     )}
                   </div>
@@ -723,7 +810,10 @@ export default function Register() {
                       value={field.value}
                       disabled={!selectedDepartment || subDepartmentsLoading}
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger className={cn(
+                        "w-full transition-all",
+                        errors.subDepartment && "border-rose-500 bg-rose-50/10"
+                      )}>
                         <SelectValue
                           placeholder={
                             !selectedDepartment
@@ -757,8 +847,8 @@ export default function Register() {
                       </SelectContent>
                     </Select>
                     {errors.subDepartment && (
-                      <p className="text-red-500 text-sm">
-                        {errors.subDepartment.message}
+                      <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                        <AlertCircle className="h-3 w-3" /> {errors.subDepartment.message}
                       </p>
                     )}
                   </div>
@@ -779,7 +869,10 @@ export default function Register() {
                       value={field.value || ""}
                       disabled={!selectedSubDepartment || designationsLoading}
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger className={cn(
+                        "w-full transition-all",
+                        errors.designation && "border-rose-500 bg-rose-50/10"
+                      )}>
                         <SelectValue
                           placeholder={
                             !selectedSubDepartment
@@ -824,34 +917,41 @@ export default function Register() {
                       </SelectContent>
                     </Select>
                     {errors.designation && (
-                      <p className="text-red-500 text-sm">
-                        {errors.designation.message}
+                      <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                        <AlertCircle className="h-3 w-3" /> {errors.designation.message}
                       </p>
                     )}
                   </div>
                 )}
               />
-              {/* Terms acceptance checkbox - read-only, can only be checked via modal */}
-              <div className="flex items-center col-span-1 md:col-span-2 gap-2 mt-2">
-                <input
-                  id="acceptTnC"
-                  type="checkbox"
-                  {...register("hasAcceptedTnC", {
-                    validate: (v) =>
-                      v === true || "You must accept the Terms & Conditions",
-                  })}
-                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-not-allowed"
-                  readOnly
-                  disabled
-                />
+              {/* Terms acceptance checkbox - triggers modal */}
+              <div 
+                className="flex items-center col-span-1 md:col-span-2 gap-2 mt-2 group cursor-pointer"
+                onClick={() => setIsTnCOpen(true)}
+              >
+                <div className="relative flex items-center">
+                  <input
+                    id="acceptTnC"
+                    type="checkbox"
+                    checked={watch("hasAcceptedTnC")}
+                    readOnly
+                    className={cn(
+                      "h-5 w-5 rounded border-gray-300 transition-all duration-300 cursor-pointer pointer-events-none",
+                      watch("hasAcceptedTnC") ? "text-blue-600 border-blue-600 bg-blue-50" : "text-gray-300"
+                    )}
+                  />
+                </div>
                 <label
                   htmlFor="acceptTnC"
-                  className="text-sm text-gray-700 ml-2 flex items-center gap-2"
+                  className="text-sm font-medium text-gray-700 ml-2 flex items-center gap-2 cursor-pointer group-hover:text-blue-700 transition-colors"
                 >
                   I have read and accept the{" "}
-                  <span className="font-medium">SFA Terms & Conditions</span>.
+                  <span className="font-bold underline decoration-blue-200 underline-offset-4">SFA Terms & Conditions</span>.
+                  
                   <TnC
                     inline
+                    isOpen={isTnCOpen}
+                    onOpenChange={setIsTnCOpen}
                     onAccept={(accepted) => {
                       if (accepted) {
                         setValue("hasAcceptedTnC", true);
@@ -861,8 +961,8 @@ export default function Register() {
                 </label>
               </div>
               {errors.hasAcceptedTnC && (
-                <p className="text-red-500 text-sm col-span-1 md:col-span-2">
-                  {errors.hasAcceptedTnC.message}
+                <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 col-span-1 md:col-span-2 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                  <AlertCircle className="h-3 w-3" /> {errors.hasAcceptedTnC.message}
                 </p>
               )}
               {/* Submit Button */}
@@ -871,19 +971,19 @@ export default function Register() {
                   <button
                     disabled
                     type="submit"
-                    className="w-full sm:w-80 md:w-1/2 bg-blue-500 hover:bg-blue-600 transition-colors rounded-md p-2 text-white font-bold"
+                    className="w-full sm:w-80 md:w-1/2 bg-blue-600/50 transition-colors rounded-xl p-3 text-white font-bold backdrop-blur-sm"
                   >
                     Creating Account ...
                   </button>
                 ) : (
                   <button
                     type="submit"
-                    disabled={!watch("hasAcceptedTnC")}
-                    className={`w-full sm:w-80 md:w-1/2 transition-colors rounded-md p-2 text-white font-bold ${
+                    className={cn(
+                      "w-full sm:w-80 md:w-1/2 transition-all duration-500 rounded-xl p-3 text-white font-bold shadow-lg",
                       !watch("hasAcceptedTnC")
-                        ? "bg-gray-400 cursor-not-allowed"
-                        : "bg-blue-500 hover:bg-blue-600"
-                    }`}
+                        ? "bg-gray-300 cursor-not-allowed grayscale shadow-none"
+                        : "bg-gradient-to-r from-blue-600 to-indigo-600 hover:shadow-blue-200 hover:-translate-y-0.5 active:translate-y-0"
+                    )}
                   >
                     Create Account
                   </button>

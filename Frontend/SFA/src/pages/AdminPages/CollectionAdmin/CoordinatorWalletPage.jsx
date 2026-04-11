@@ -419,7 +419,6 @@ function PendingPaymentsTab() {
           </div>
         ))}
       </div>
-      {activeTab === "history" && <VerificationHistoryTab />}
       <ReviewPaymentModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -444,6 +443,7 @@ function PendingPaymentsTab() {
 // ─── Verification History Tab ────────────────────────────────
 function VerificationHistoryTab() {
   const [filterType, setFilterType] = useState("all"); // 'all', 'recharge', 'collection'
+  const [searchTerm, setSearchTerm] = useState("");
   const [selectedSubmission, setSelectedSubmission] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -464,10 +464,7 @@ function VerificationHistoryTab() {
   }
 
   const allHistory = data?.data || [];
-
   // Filter by status (approved/rejected), toggle type, and search term
-  const [searchTerm, setSearchTerm] = useState("");
-  
   const history = allHistory.filter(item => {
     if (item.status === "pending") return false;
     const matchesType = filterType === "all" || item.type === filterType;
@@ -624,6 +621,7 @@ function PaymentInfoTab({ wallet, onSuccess }) {
     whatsapp: wallet?.whatsapp || "",
     upiId: wallet?.upiId || "",
     bankName: wallet?.bankName || "",
+    accountHolderName: wallet?.accountHolderName || "",
     bankAccountNo: wallet?.bankAccountNo || "",
     bankIfsc: wallet?.bankIfsc || "",
     bankBranch: wallet?.bankBranch || "",
@@ -761,6 +759,15 @@ function PaymentInfoTab({ wallet, onSuccess }) {
               />
             </div>
             <div className="space-y-1.5">
+              <label className="text-xs font-bold text-gray-500 uppercase ml-1">Account Holder Name</label>
+              <input
+                type="text" value={form.accountHolderName}
+                onChange={(e) => setForm(f => ({ ...f, accountHolderName: e.target.value }))}
+                placeholder="Full name as per bank records"
+                className="w-full px-4 py-3 rounded-2xl bg-gray-50 dark:bg-gray-800 border border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-gray-900 transition-all font-medium text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
               <label className="text-xs font-bold text-gray-500 uppercase ml-1">Account Number</label>
               <input
                 type="text" value={form.bankAccountNo}
@@ -827,7 +834,7 @@ export default function CoordinatorWalletPage() {
   const [activeTab, setActiveTab] = useState(tabFromUrl);
 
   useEffect(() => {
-    if (["overview", "pending", "payments"].includes(tabFromUrl)) {
+    if (["overview", "pending", "history", "payments"].includes(tabFromUrl)) {
       setActiveTab(tabFromUrl);
     }
   }, [tabFromUrl]);

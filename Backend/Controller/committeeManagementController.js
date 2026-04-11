@@ -51,7 +51,7 @@ const getCommitteeMembers = async (req, res) => {
 
     const committeeMembers = await User.find({ 
       division: divisionId,
-      role: "Committee Member",
+      role: "General Committee Member",
       isActive: true
     })
       .select("name email sfaId phoneNumber role designation")
@@ -99,7 +99,7 @@ const assignCommitteeMember = async (req, res) => {
       });
     }
     // Check if user already has the role
-    if (user.role.includes("Committee Member")) {
+    if (user.role.includes("General Committee Member")) {
       return res.status(400).json({ 
         success: false, 
         message: "User already has Committee Member role" 
@@ -107,7 +107,7 @@ const assignCommitteeMember = async (req, res) => {
     }
 
     // Add Committee Member role
-    user.role.push("Committee Member");
+    user.role.push("General Committee Member");
     await user.save();
 
     logger.info(`Committee Member role assigned to user ${userId} by admin ${req.user.id}`);
@@ -156,7 +156,7 @@ const removeCommitteeMember = async (req, res) => {
     }
 
     // Check if user has the role
-    if (!user.role.includes("Committee Member")) {
+    if (!user.role.includes("General Committee Member")) {
       return res.status(400).json({ 
         success: false, 
         message: "User does not have Committee Member role" 
@@ -164,7 +164,7 @@ const removeCommitteeMember = async (req, res) => {
     }
 
     // Remove Committee Member role
-    user.role = user.role.filter(role => role !== "Committee Member");
+    user.role = user.role.filter(role => role !== "General Committee Member");
     await user.save();
 
     logger.info(`Committee Member role removed from user ${userId} by admin ${req.user.id}`);

@@ -303,7 +303,9 @@ export default function ResetPasswordPage() {
                                 {member.name
                                   ?.split(" ")
                                   .map((n) => n[0])
-                                  .join("")}
+                                  .join("")
+                                  .toUpperCase()
+                                  .slice(0, 2)}
                               </AvatarFallback>
                             </Avatar>
                             <div className="flex flex-col">
@@ -331,7 +333,9 @@ export default function ResetPasswordPage() {
                         {selectedMember.name
                           ?.split(" ")
                           .map((n) => n[0])
-                          .join("")}
+                          .join("")
+                          .toUpperCase()
+                          .slice(0, 2)}
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1">

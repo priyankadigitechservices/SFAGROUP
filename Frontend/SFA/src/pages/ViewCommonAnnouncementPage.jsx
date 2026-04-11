@@ -120,9 +120,10 @@ export default function AnnouncementDetails() {
         </CardHeader>
 
         <CardContent className="space-y-4">
-          <p className="text-gray-800 leading-relaxed">
-            {announcement.content || "No content available."}
-          </p>
+          <div 
+            className="text-gray-800 leading-relaxed prose prose-sm max-w-none"
+            dangerouslySetInnerHTML={{ __html: announcement.content || "No content available." }}
+          />
 
           <div className="grid grid-cols-2 gap-2 text-sm text-gray-700">
             <p>

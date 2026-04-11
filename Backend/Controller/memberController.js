@@ -2,6 +2,8 @@ const { User } = require("../Models/userSchema");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 const { Payment } = require("../Models/paymentSchema");
 const { Form } = require("../Models/Forms");
+const FinancialHelpRequest = require("../Models/financialRequestSchema");
+const { TransferRequest } = require("../Models/transferRequestSchema");
 const FormReferenceNumberGenerator = require("../utils/FormReferenceNumberGenerator");
 require("dotenv").config();
 const { generateInvoiceNumber } = require("../utils/generateInvoice");
@@ -16,6 +18,7 @@ const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
 const logger = require("../utils/logger");
 const mongoose = require("mongoose");
 const checkIdentityConflict = require("../utils/checkIdentityConflict");
+const GlobalConfig = require("../Models/globalConfigSchema");
 
 
 const allowedWorkingStatus = ["working","railway sick","private sick","absent"]
@@ -144,6 +147,12 @@ const sfaFormSubmission = async (req, res) => {
       nominees,
       whatsappNumber,
       currentStatus,
+      // Banking details
+      bankName = "Not defined",
+      branchName = "Not defined",
+      accountNo = "Not defined",
+      ifscCode = "Not defined",
+      accountHolderName = "Not defined",
     } = req.body;
 
     const normalizedPfNumber = pfNumber?.trim().toUpperCase();
@@ -152,6 +161,26 @@ const sfaFormSubmission = async (req, res) => {
 
     if (!allowedWorkingStatus.includes(currentStatus?.toLowerCase())) {
       throw new Error("INVALID_WORKING_STATUS");
+    }
+
+    // 1.1 Age Limit Check
+    const config = await GlobalConfig.findOne({ configType: "membership_rules" });
+    const minAge = config?.minJoinAge || 18;
+    const maxAge = config?.maxJoinAge || 60;
+
+    const birthDate = new Date(dateOfBirth);
+    const today = new Date();
+    let years = today.getFullYear() - birthDate.getFullYear();
+    const m = today.getMonth() - birthDate.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+      years--;
+    }
+
+    if (years < minAge) {
+      throw new Error(`AGE_TOO_YOUNG|${minAge}`);
+    }
+    if (years >= maxAge) {
+      throw new Error(`AGE_TOO_OLD|${maxAge}`);
     }
 
     /* ===============================
@@ -176,16 +205,9 @@ const sfaFormSubmission = async (req, res) => {
     =============================== */
 
     const uploadPromises = [];
-
-    const passportPhoto = req.files?.passportPhoto?.[0];
     const hrmsScreenshot = req.files?.hrmsScreenshot?.[0];
     const chalakDalScreenshot = req.files?.chalakDalScreenshot?.[0];
-
-    uploadPromises.push(
-      passportPhoto
-        ? uploadToCloudinary(passportPhoto.buffer)
-        : Promise.resolve({ secure_url: "no-passport-photo" })
-    );
+    const profilePhoto = req.files?.profilePhoto?.[0];
 
     uploadPromises.push(
       hrmsScreenshot
@@ -199,7 +221,13 @@ const sfaFormSubmission = async (req, res) => {
         : Promise.resolve({ secure_url: "no-chalakdal-screenshot" })
     );
 
-    const [passport, hrms, chalakDal] = await Promise.all(uploadPromises);
+    uploadPromises.push(
+      profilePhoto
+        ? uploadToCloudinary(profilePhoto.buffer)
+        : Promise.resolve({ secure_url: "no-profile-photo" })
+    );
+
+    const [hrms, chalakDal, profile] = await Promise.all(uploadPromises);
 
     /* ===============================
        4️⃣ PARSE NOMINEES
@@ -239,9 +267,14 @@ const sfaFormSubmission = async (req, res) => {
         bloodGroup,
         dateOfBirth,
         whatsappNumber,
-        passportPhoto: passport.secure_url,
         hrmsScreenshot: hrms.secure_url,
         chalakDalScreenshot: chalakDal.secure_url,
+        profilePhoto: profile.secure_url,
+        bankName,
+        branchName,
+        accountNo,
+        ifscCode,
+        accountHolderName,
         nominees: parsedNominees,
       },
     });
@@ -269,6 +302,22 @@ const sfaFormSubmission = async (req, res) => {
         success: false,
         message:
           "HRMS / PF / CMS already belongs to another approved or SFA-ID-issued member.",
+      });
+    }
+
+    if (error.message.startsWith("AGE_TOO_YOUNG")) {
+      const min = error.message.split("|")[1];
+      return res.status(400).json({
+        success: false,
+        message: `You must be at least ${min} years old to join SFA.`,
+      });
+    }
+
+    if (error.message.startsWith("AGE_TOO_OLD")) {
+      const max = error.message.split("|")[1];
+      return res.status(400).json({
+        success: false,
+        message: `Joining SFA is Restricted for age above ${max} years.`,
       });
     }
 
@@ -432,29 +481,75 @@ const paymentHistory = async (req, res, next) => {
 
 const allForms = async (req, res, next) => {
   try {
-    const userId = req.user.id; // From token (verifyAccessToken middleware)
-    const forms = await Form.find({ userId })
-      .select("formId formName formStatus currentStage  createdAt updatedAt") // only required fields
-      .sort({ createdAt: -1 });
+    const userId = req.user.id;
+
+    // 1. Fetch Standard SFA Forms
+    const sfaForms = await Form.find({ userId })
+      .select("formId formName formStatus currentStage createdAt updatedAt")
+      .lean();
+
+    // 2. Fetch Financial Aid Requests
+    const financialRequests = await FinancialHelpRequest.find({ memberId: userId })
+      .select("requestMonth requestYear currentStatus briefDescription createdAt")
+      .lean();
+
+    // 3. Fetch Transfer Requests
+    const transferRequests = await TransferRequest.find({ userId })
+      .select("status createdAt")
+      .lean();
+
+    // 4. Transform and Merge
+    const unifiedForms = [
+      ...sfaForms.map(f => ({
+        id: f.formId,
+        name: f.formName || "SFA Membership Enrollment",
+        type: "SFA_REGISTRATION",
+        status: f.formStatus,
+        stage: f.currentStage || "Evaluation Phase",
+        createdAt: f.createdAt,
+        rawId: f._id
+      })),
+      ...financialRequests.map(f => ({
+        id: `AID-${new Date(f.createdAt).getTime()}`, 
+        name: `Financial Assistance: ${f.requestMonth} ${f.requestYear}`,
+        type: "FINANCIAL_AID",
+        status: f.currentStatus.includes("approved") ? "approved" : (f.currentStatus.includes("rejected") ? "rejected" : "pending"),
+        stage: f.currentStatus.split("_").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" "),
+        createdAt: f.createdAt,
+        rawId: f._id
+      })),
+      ...transferRequests.map(f => ({
+        id: `TRF-${new Date(f.createdAt).getTime()}`,
+        name: "Organizational Transfer / Update",
+        type: "TRANSFER",
+        status: f.status,
+        stage: f.status.charAt(0).toUpperCase() + f.status.slice(1),
+        createdAt: f.createdAt,
+        rawId: f._id
+      }))
+    ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
     return res.status(200).json({
       success: true,
-      forms,
+      forms: unifiedForms,
     });
   } catch (error) {
-    console.error("Error fetching forms:", error.message);
+    console.error("Error fetching unified forms:", error.message);
     return res.status(500).json({
       success: false,
-      message: "Server Error while fetching forms.",
+      message: "Server Error while fetching applications.",
     });
   }
 };
 
 const formDetails = async (req, res) => {
   try {
-    const form = await Form.findOne({
-      formId: req.params.formId,
-    })
+    const { formId: idParam } = req.params;
+    const searchCriteria = mongoose.Types.ObjectId.isValid(idParam)
+      ? { $or: [{ formId: idParam }, { _id: idParam }] }
+      : { formId: idParam };
+
+    const form = await Form.findOne(searchCriteria)
       .populate({
         path: "userId",
         select: "sfaId name email railway_zone division hq",
@@ -557,16 +652,26 @@ const getMembersWithCollectionInitiated = async (req, res) => {
       console.log(`🛡️ Division Fallback: ${divisionId}`);
     }
 
+    // Include sister divisions
+    let allowedDivisions = [];
+    if (divisionId) {
+      allowedDivisions.push(divisionId);
+      const { Division } = require("../Models/divisionSchema");
+      const divDoc = await Division.findById(divisionId).select("sisterDivisions");
+      if (divDoc && divDoc.sisterDivisions && divDoc.sisterDivisions.length > 0) {
+        allowedDivisions.push(...divDoc.sisterDivisions);
+      }
+    }
+
     const { status } = req.query;
     const statusFilter = status ? { status: new RegExp(`^${status}$`, 'i') } : { status: { $in: ["active", "completed"] } };
 
-    console.log(`🔍 Collection Fetch: User=${req.user.id}, Division=${divisionId}, StatusFilter=${JSON.stringify(statusFilter)}`);
+    console.log(`🔍 Collection Fetch: User=${req.user.id}, AllowedDivisions=${allowedDivisions.length}, StatusFilter=${JSON.stringify(statusFilter)}`);
 
     const collections = await Collection.find({
       $or: [
-        { division: divisionId },
-        { beneficiaryId: req.user.id },
-        { isGlobal: true, collectionType: "special" }
+        { division: { $in: allowedDivisions } },
+        { beneficiaryId: req.user.id }
       ],
       ...statusFilter,
     })
@@ -635,6 +740,38 @@ const updateProfilePhoto = async (req, res) => {
       success: false,
       message: "Server error while updating profile photo",
     });
+  }
+};
+
+/**
+ * @desc Get total unsettled amount from active collections for a beneficiary
+ * @route GET /api/member/beneficiary-unsettled-amt/:beneficiaryId
+ */
+const getBeneficiaryUnsettledAmount = async (req, res) => {
+  try {
+    const { beneficiaryId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(beneficiaryId)) {
+      return res.status(400).json({ success: false, message: "Invalid beneficiary ID" });
+    }
+
+    const collections = await Collection.find({
+      beneficiaryId,
+      status: "active"
+    }).select("amount");
+
+    const unsettledAmount = collections.reduce((acc, c) => acc + (c.amount || 0), 0);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        unsettledAmount,
+        activeCollectionsCount: collections.length
+      }
+    });
+  } catch (error) {
+    console.error("Error in getBeneficiaryUnsettledAmount:", error);
+    return res.status(500).json({ success: false, message: "Server error while fetching unsettled amount" });
   }
 };
 
@@ -747,6 +884,9 @@ const getUserHistory = async (req, res) => {
       });
     }
 
+    const ActivityLog = require("../Models/activityLogSchema");
+    const historicalRoles = await ActivityLog.distinct("role", { user: userId });
+
     // ------------------------------
     // 1️⃣ Get all SFA forms submitted by user
     // ------------------------------
@@ -812,6 +952,7 @@ const getUserHistory = async (req, res) => {
         name: user.name,
         sfaId: user.sfaId || null,
         membershipStatus: user.membershipStatus,
+        historicalRoles: historicalRoles || [],
       },
       membershipHistory,
       formHistory,
@@ -1117,6 +1258,45 @@ const getMyBenefits = async (req, res) => {
   }
 };
 
+const getGlobalCollections = async (req, res) => {
+  try {
+    const { status } = req.query;
+    const statusFilter = status ? { status: new RegExp(`^${status}$`, 'i') } : { status: { $in: ["active", "completed"] } };
+
+    const collections = await Collection.find({
+      isGlobal: true,
+      ...statusFilter,
+    })
+      .populate({
+        path: "division",
+        select: "name code",
+      })
+      .populate({
+        path: "beneficiaryId",
+        select: "name email Avatar hrmsId cmsId sfaId designation profilePhoto avatar",
+        populate: {
+          path: "designation",
+          select: "name code",
+        },
+      })
+      .populate({
+        path: "initiatedBy",
+        select: "name",
+      })
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      collections,
+    });
+  } catch (error) {
+    console.error("Error fetching global collections:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while fetching global collections.",
+    });
+  }
+};
 
 module.exports = {
   leaveMembership,
@@ -1131,6 +1311,7 @@ module.exports = {
   isSFAMember,
   getMembersWithCollectionInitiated,
   updateProfilePhoto,
+  getBeneficiaryUnsettledAmount,
   getZones,
   getDivisionsByZone,
   getHQsByDivision,
@@ -1143,4 +1324,5 @@ module.exports = {
   changePassword,
   checkIdentityConflictAPI,
   getMyBenefits,
+  getGlobalCollections,
 };

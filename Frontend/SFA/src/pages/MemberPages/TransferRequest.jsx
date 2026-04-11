@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/services/api/api";
 import { toast } from "react-toastify";
 import { Upload, FileText, Loader2, ArrowRightLeft } from "lucide-react";
@@ -19,6 +19,7 @@ import { useSelector } from "react-redux";
 
 const TransferRequestPage = () => {
   const user = useSelector((state) => state.user.data);
+  const queryClient = useQueryClient();
   const [selectedFile, setSelectedFile] = useState(null);
   const [filePreview, setFilePreview] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -137,6 +138,17 @@ const TransferRequestPage = () => {
     enabled: !!selectedSubDepartment,
   });
 
+  // Fetch user's existing transfer requests to check for pending ones
+  const { data: userRequests = [], isLoading: isRequestsLoading } = useQuery({
+    queryKey: ["userTransferRequests"],
+    queryFn: async () => {
+      const response = await axiosInstance.get("/transfer-requests");
+      return response.data.data || [];
+    },
+  });
+
+  const pendingRequest = userRequests.find(r => r.status === "pending");
+
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -196,6 +208,8 @@ const TransferRequestPage = () => {
 
       toast.success(response.data.message || "Transfer request submitted successfully!");
       
+      queryClient.invalidateQueries(["userTransferRequests"]);
+      
       // Reset form
       setSelectedFile(null);
       setFilePreview(null);
@@ -206,6 +220,50 @@ const TransferRequestPage = () => {
       setIsSubmitting(false);
     }
   };
+
+  if (isRequestsLoading) {
+    return (
+      <div className="flex h-[80vh] items-center justify-center">
+        <Loader2 className="h-10 w-10 animate-spin text-indigo-600" />
+      </div>
+    );
+  }
+
+  if (pendingRequest) {
+    return (
+        <div className="w-full h-[80vh] bg-transparent flex flex-col items-center justify-center p-6 text-center">
+            <div className="max-w-md w-full mx-auto space-y-8 animate-in fade-in zoom-in duration-500">
+               <div className="w-24 h-24 bg-amber-50 text-amber-600 rounded-[2.5rem] flex items-center justify-center mx-auto shadow-sm border border-amber-100">
+                  <ArrowRightLeft className="w-12 h-12" />
+               </div>
+               <div className="space-y-4">
+                  <h1 className="text-3xl font-black text-gray-900 tracking-tighter">Request Pending</h1>
+                  <p className="text-gray-500 font-medium leading-relaxed">
+                     You already have an active <span className="font-black text-gray-900 border-b-2 border-amber-400">ORGANIZATIONAL TRANSFER</span> request currently under review.
+                  </p>
+                  <div className="p-6 bg-white rounded-3xl border-2 border-dashed border-gray-200 text-sm font-bold text-gray-400 uppercase tracking-widest leading-loose mx-auto">
+                     System policy allows only <span className="text-indigo-600">ONE PENDING TRANSFER</span> at a time. Please wait for the current request to be processed or withdrawn.
+                  </div>
+               </div>
+               <div className="flex justify-center items-center gap-4">
+                 <Button 
+                    onClick={() => window.history.back()}
+                    variant="outline"
+                    className="rounded-2xl px-8 h-12 font-black uppercase text-xs tracking-widest border-gray-200"
+                 >
+                    Go Back
+                 </Button>
+                 <Button 
+                    onClick={() => window.location.href = "/member/transfer-history"}
+                    className="rounded-2xl px-8 h-12 font-black uppercase text-xs tracking-widest bg-amber-600 hover:bg-amber-700 text-white"
+                 >
+                    View Status
+                 </Button>
+               </div>
+            </div>
+        </div>
+      )
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8">

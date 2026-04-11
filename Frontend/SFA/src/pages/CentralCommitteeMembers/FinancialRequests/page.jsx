@@ -23,6 +23,36 @@ import { Badge } from "@/components/ui/badge";
 import axiosInstance from "@/services/api/api";
 import { CASE_TYPE_CONFIG } from "@/pages/MemberPages/FinancialAidRequest/utils/caseTypeConfig";
 
+// Spec-compliant Tactical StatCard
+function StatCard({ title, value, icon: Icon, color, trend }) {
+  const colorMap = {
+    amber: "bg-amber-50 text-amber-600 border-amber-100",
+    purple: "bg-purple-50 text-purple-600 border-purple-100",
+    blue: "bg-blue-50 text-blue-600 border-blue-100",
+    red: "bg-red-50 text-red-600 border-red-100",
+    emerald: "bg-emerald-50 text-emerald-600 border-emerald-100",
+  };
+
+  return (
+    <Card className="p-5 border shadow-sm bg-white hover:shadow-xl transition-all duration-300 rounded-3xl group">
+       <div className="flex flex-col gap-3">
+          <div className={`p-2.5 w-fit rounded-2xl shadow-sm ${colorMap[color]}`}>
+             <Icon className="h-5 w-5" />
+          </div>
+          <div className="space-y-1">
+             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{title}</p>
+             <div className="flex items-baseline gap-2">
+                <p className="text-3xl font-black text-slate-900 tracking-tight">{value}</p>
+                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tight opacity-70">
+                   {trend}
+                </span>
+             </div>
+          </div>
+       </div>
+    </Card>
+  );
+}
+
 export default function CentralCommitteeFinancialRequests() {
   const navigate = useNavigate();
   const [requests, setRequests] = useState([]);
@@ -166,45 +196,42 @@ export default function CentralCommitteeFinancialRequests() {
           </div>
 
           {/* Statistics Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <Card className="p-6 border-none shadow-md bg-white overflow-hidden relative group transition-all hover:shadow-xl">
-              <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform">
-                <FileText className="h-20 w-20 text-indigo-600" />
-              </div>
-              <div className="relative z-10">
-                <p className="text-sm font-bold text-slate-500 uppercase tracking-wider">Total Assigned</p>
-                <div className="flex items-end gap-2 mt-2">
-                  <p className="text-4xl font-black text-slate-900">{requests.length}</p>
-                  <span className="text-slate-400 mb-1 font-medium px-2 py-0.5 bg-slate-100 rounded text-xs">GLOBAL</span>
-                </div>
-              </div>
-            </Card>
-            
-            <Card className="p-6 border-none shadow-md bg-white overflow-hidden relative group transition-all hover:shadow-xl">
-              <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform">
-                <Clock className="h-20 w-20 text-amber-600" />
-              </div>
-              <div className="relative z-10">
-                <p className="text-sm font-bold text-amber-600 uppercase tracking-wider">Pending Review</p>
-                <div className="flex items-end gap-2 mt-2">
-                  <p className="text-4xl font-black text-amber-700">{pendingCount}</p>
-                  <span className="text-amber-100 mb-1 font-medium px-2 py-0.5 bg-amber-600 text-white rounded text-xs">REQUIRED</span>
-                </div>
-              </div>
-            </Card>
-
-            <Card className="p-6 border-none shadow-md bg-white overflow-hidden relative group transition-all hover:shadow-xl">
-              <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform">
-                <CheckCircle className="h-20 w-20 text-emerald-600" />
-              </div>
-              <div className="relative z-10">
-                <p className="text-sm font-bold text-emerald-600 uppercase tracking-wider">Reviewed</p>
-                <div className="flex items-end gap-2 mt-2">
-                  <p className="text-4xl font-black text-emerald-700">{reviewedCount}</p>
-                  <span className="text-emerald-100 mb-1 font-medium px-2 py-0.5 bg-emerald-600 text-white rounded text-xs">AUTHORIZED</span>
-                </div>
-              </div>
-            </Card>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+             <StatCard 
+                title="Pending Cases" 
+                value={requests.filter(r => getMyReviewStatus(r) !== "completed").length} 
+                icon={Clock} 
+                color="amber" 
+                trend="Required Review"
+             />
+             <StatCard 
+                title="Death Cases" 
+                value={requests.filter(r => r.caseType === 'death').length} 
+                icon={User} 
+                color="purple" 
+                trend="High Priority"
+             />
+             <StatCard 
+                title="Sick Cases" 
+                value={requests.filter(r => r.caseType === 'sick').length} 
+                icon={FileText} 
+                color="blue" 
+                trend="Medical Review"
+             />
+             <StatCard 
+                title="Emergency Cases" 
+                value={requests.filter(r => r.caseType === 'spad' || r.caseType === 'emergency').length} 
+                icon={AlertCircle} 
+                color="red" 
+                trend="Action Needed"
+             />
+             <StatCard 
+                title="Approved Cases" 
+                value={requests.filter(r => getMyReviewStatus(r) === "completed").length} 
+                icon={CheckCircle} 
+                color="emerald" 
+                trend="Authorized"
+             />
           </div>
         </div>
 

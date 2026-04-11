@@ -152,7 +152,16 @@ export default function CollectionHistoryTab({ isLoading: parentLoading }) {
                         <div className="flex items-center gap-3">
                             <span className="text-xs font-medium text-slate-500 flex items-center gap-1">
                                 <Award className="w-3.5 h-3.5 text-amber-500" />
-                                {entry.caseType === 'death' ? 'Death Case Aid' : 'General Welfare Aid'}
+                                {(() => {
+                                    const mapping = {
+                                      sick: "Medical Assistance",
+                                      death: "Demise of Member Aid",
+                                      removal: "Removal from Service Aid",
+                                      dismissed: "Dismissal from Service Aid",
+                                      spad: "SPAD Case Assistance",
+                                    };
+                                    return mapping[entry.caseType?.toLowerCase()] || entry.caseType || "General Welfare Aid";
+                                })()}
                             </span>
                         </div>
                       </div>

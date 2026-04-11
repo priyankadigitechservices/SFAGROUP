@@ -15,6 +15,7 @@ import NomineeDetails from "./components/NomineeDetails";
 import AdminReviewSection from "./components/AdminReviewSection";
 import GenerateSfaSection from "./components/GenerateSfaSection";
 import ApprovalFlow from "./components/ApprovalFlow";
+import BankingInfo from "./components/BankingInfo";
 
 export default function FormDetails() {
   const { id } = useParams();
@@ -156,6 +157,9 @@ export default function FormDetails() {
 
         {/* Nominee Details Card */}
         <NomineeDetails nominees={formData.nominees} />
+
+        {/* Banking Details Card */}
+        <BankingInfo formData={formData} />
 
         {/* Admin Review Section */}
         <AdminReviewSection

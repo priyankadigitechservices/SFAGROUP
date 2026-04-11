@@ -36,6 +36,15 @@ const divisionSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    workingStatus: {
+      type: String,
+      enum: ["active", "partially_suspended", "fully_suspended"],
+      default: "active",
+    },
+    statusRemarks: {
+      type: String,
+      trim: true
+    },
     
     // SISTER DIVISION CONCEPT
     sisterDivisions: [

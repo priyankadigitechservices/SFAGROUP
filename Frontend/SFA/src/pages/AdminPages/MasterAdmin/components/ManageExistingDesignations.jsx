@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -55,6 +56,7 @@ export default function ManageExistingDesignations() {
   const [editDesigCode, setEditDesigCode] = useState("");
   const [editSelectedDept, setEditSelectedDept] = useState("");
   const [editSelectedSubDept, setEditSelectedSubDept] = useState("");
+  const [editIsVisibleToNewJoiner, setEditIsVisibleToNewJoiner] = useState(true);
 
   // Fetch departments
   const { data: departments = [] } = useQuery({
@@ -90,6 +92,7 @@ export default function ManageExistingDesignations() {
     setEditDesigCode(designation.code || "");
     setEditSelectedDept("");
     setEditSelectedSubDept("");
+    setEditIsVisibleToNewJoiner(designation.isVisibleToNewJoiner !== false);
     setEditDialogOpen(true);
   };
 
@@ -109,6 +112,7 @@ export default function ManageExistingDesignations() {
       setEditDialogOpen(false);
       setEditingDesignation(null);
       queryClient.invalidateQueries(["allDesignations"]);
+      queryClient.invalidateQueries(["departmentAssignments"]);
     },
     onError: (error) => {
       toast.error(error.response?.data?.message || "Failed to update designation");
@@ -126,6 +130,7 @@ export default function ManageExistingDesignations() {
     onSuccess: (data, variables) => {
       toast.success(`Designation ${variables.isActive ? 'deactivated' : 'activated'} successfully`);
       queryClient.invalidateQueries(["allDesignations"]);
+      queryClient.invalidateQueries(["departmentAssignments"]);
     },
     onError: (error) => {
       toast.error(error.response?.data?.message || "Failed to toggle designation status");
@@ -143,6 +148,7 @@ export default function ManageExistingDesignations() {
       setDeleteDialogOpen(false);
       setDeletingDesignation(null);
       queryClient.invalidateQueries(["allDesignations"]);
+      queryClient.invalidateQueries(["departmentAssignments"]);
     },
     onError: (error) => {
       toast.error(error.response?.data?.message || "Failed to delete designation");
@@ -160,6 +166,7 @@ export default function ManageExistingDesignations() {
         name: editDesigName,
         code: editDesigCode,
         subDepartmentId: editSelectedSubDept || null,
+        isVisibleToNewJoiner: editIsVisibleToNewJoiner,
       },
     });
   };
@@ -213,6 +220,7 @@ export default function ManageExistingDesignations() {
                     <TableHead>Code</TableHead>
                     <TableHead>Assignment</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Joiner Visibility</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -229,6 +237,11 @@ export default function ManageExistingDesignations() {
                       <TableCell>
                         <Badge variant={desig.isActive ? "default" : "secondary"}>
                           {desig.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={desig.isVisibleToNewJoiner !== false ? "outline" : "destructive"}>
+                          {desig.isVisibleToNewJoiner !== false ? "Visible" : "Hidden"}
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -347,6 +360,19 @@ export default function ManageExistingDesignations() {
               {!editSelectedDept && (
                 <p className="text-xs text-gray-500">Select department first</p>
               )}
+            </div>
+            <div className="flex items-center justify-between space-x-2 border p-3 rounded-lg md:col-span-2">
+              <div className="space-y-0.5">
+                <Label htmlFor="edit-desig-visibility">Visible to New Joiners</Label>
+                <p className="text-sm text-muted-foreground">
+                  Allow new members to select this designation during registration
+                </p>
+              </div>
+              <Switch
+                id="edit-desig-visibility"
+                checked={editIsVisibleToNewJoiner}
+                onCheckedChange={setEditIsVisibleToNewJoiner}
+              />
             </div>
           </div>
 

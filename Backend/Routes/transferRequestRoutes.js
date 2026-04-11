@@ -5,6 +5,7 @@ const {
   submitTransferRequest,
   getUserTransferRequests,
   getAllPendingTransferRequests,
+  getAllTransferRequests,
   approveTransferRequest,
   rejectTransferRequest,
 } = require("../Controller/transferRequestController");
@@ -46,6 +47,12 @@ router.get(
   "/admin/transfer-requests/pending",
   verifyAccessToken,
   getAllPendingTransferRequests
+);
+
+router.get(
+  "/admin/transfer-requests",
+  verifyAccessToken,
+  getAllTransferRequests
 );
 
 router.put(

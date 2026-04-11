@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -47,6 +48,7 @@ export default function ManageExistingDepartments() {
   const [editDeptName, setEditDeptName] = useState("");
   const [editDeptCode, setEditDeptCode] = useState("");
   const [editDeptDescription, setEditDeptDescription] = useState("");
+  const [editIsVisibleToNewJoiner, setEditIsVisibleToNewJoiner] = useState(true);
 
   // Fetch ALL departments (including inactive)
   const { data: departments = [], isLoading: depsLoading } = useQuery({
@@ -62,6 +64,7 @@ export default function ManageExistingDepartments() {
     setEditDeptName(department.name);
     setEditDeptCode(department.code || "");
     setEditDeptDescription(department.description || "");
+    setEditIsVisibleToNewJoiner(department.isVisibleToNewJoiner !== false); // default to true
     setEditDialogOpen(true);
   };
 
@@ -82,6 +85,7 @@ export default function ManageExistingDepartments() {
       setEditingDepartment(null);
       queryClient.invalidateQueries(["allDepartments"]);
       queryClient.invalidateQueries(["departments"]);
+      queryClient.invalidateQueries(["departmentAssignments"]);
     },
     onError: (error) => {
       toast.error(error.response?.data?.message || "Failed to update department");
@@ -100,6 +104,7 @@ export default function ManageExistingDepartments() {
       toast.success(`Department ${variables.isActive ? 'deactivated' : 'activated'} successfully`);
       queryClient.invalidateQueries(["allDepartments"]);
       queryClient.invalidateQueries(["departments"]);
+      queryClient.invalidateQueries(["departmentAssignments"]);
     },
     onError: (error) => {
       toast.error(error.response?.data?.message || "Failed to toggle department status");
@@ -118,6 +123,7 @@ export default function ManageExistingDepartments() {
       setDeletingDepartment(null);
       queryClient.invalidateQueries(["allDepartments"]);
       queryClient.invalidateQueries(["departments"]);
+      queryClient.invalidateQueries(["departmentAssignments"]);
     },
     onError: (error) => {
       toast.error(error.response?.data?.message || "Failed to delete department");
@@ -135,6 +141,7 @@ export default function ManageExistingDepartments() {
         name: editDeptName,
         code: editDeptCode,
         description: editDeptDescription,
+        isVisibleToNewJoiner: editIsVisibleToNewJoiner,
       },
     });
   };
@@ -191,6 +198,7 @@ export default function ManageExistingDepartments() {
                     <TableHead>Code</TableHead>
                     <TableHead>Description</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Joiner Visibility</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -205,6 +213,11 @@ export default function ManageExistingDepartments() {
                       <TableCell>
                         <Badge variant={dept.isActive ? "default" : "secondary"}>
                           {dept.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={dept.isVisibleToNewJoiner !== false ? "outline" : "destructive"}>
+                          {dept.isVisibleToNewJoiner !== false ? "Visible" : "Hidden"}
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -290,6 +303,19 @@ export default function ManageExistingDepartments() {
                 value={editDeptDescription}
                 onChange={(e) => setEditDeptDescription(e.target.value)}
                 placeholder="Department description"
+              />
+            </div>
+            <div className="flex items-center justify-between space-x-2 border p-3 rounded-lg">
+              <div className="space-y-0.5">
+                <Label htmlFor="edit-dept-visibility">Visible to New Joiners</Label>
+                <p className="text-sm text-muted-foreground">
+                  Allow new members to select this department during registration
+                </p>
+              </div>
+              <Switch
+                id="edit-dept-visibility"
+                checked={editIsVisibleToNewJoiner}
+                onCheckedChange={setEditIsVisibleToNewJoiner}
               />
             </div>
           </div>

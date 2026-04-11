@@ -1,13 +1,5 @@
 // layouts/ZoneAdminLayout.jsx
 import { AppSidebar } from "@/components/app-sidebar";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import React from "react";
 import { useDispatch } from "react-redux";
@@ -16,16 +8,9 @@ import { useQuery } from "@tanstack/react-query";
 import axiosInstance from "@/services/api/api";
 import { setUserProfile } from "@/redux/slice/userProfile";
 import { Header } from "@/layouts/Header";
-import Skeleton from "react-loading-skeleton";
+import GlobalMenuBand from "@/components/GlobalMenuBand";
 import "react-loading-skeleton/dist/skeleton.css";
-
-const breadcrumbMap = {
-  "/dashboard": ["SFA Workspace", "Dashboard"],
-  "/dashboard/my-applications": ["SFA Workspace", "My Applications"],
-  "/dashboard/settings": ["SFA Workspace", "Account", "Settings"],
-  "/dashboard/payments": ["SFA Workspace", "Payments"],
-  "/dashboard/history": ["SFA Workspace", "History"],
-};
+import Skeleton from "react-loading-skeleton";
 
 export default function ZoneAdminLayout() {
   const dispatch = useDispatch();
@@ -45,8 +30,6 @@ export default function ZoneAdminLayout() {
     }
   }, [user, dispatch]);
 
-  const breadcrumbs = breadcrumbMap[location.pathname] || ["SFA Workspace"];
-
   // Skeleton layout
   if (isLoading)
     return (
@@ -65,11 +48,11 @@ export default function ZoneAdminLayout() {
               <Skeleton width="60%" height={30} />
             </div>
 
-            {/* Breadcrumb Skeleton */}
-            <div className="flex items-center gap-2 p-4 bg-gray-50">
-              <Skeleton width="20%" height={20} className="mr-2" />
-              <Skeleton width="15%" height={20} className="mr-2" />
-              <Skeleton width="25%" height={20} />
+            {/* Global Band Skeleton Area */}
+            <div className="flex items-center gap-6 p-4 bg-gray-50">
+               <Skeleton width={120} height={20} />
+               <Skeleton width={120} height={20} />
+               <Skeleton width={120} height={20} />
             </div>
 
             {/* Outlet / page content skeleton */}
@@ -91,24 +74,7 @@ export default function ZoneAdminLayout() {
       <SidebarInset className="w-full transition-all duration-300 mt-[var(--impersonation-banner-height,0px)]">
         <Header userName={user?.name} />
 
-        <div className="flex items-center gap-2 p-4">
-          <Breadcrumb>
-            <BreadcrumbList>
-              {breadcrumbs.map((item, index, arr) => (
-                <React.Fragment key={index}>
-                  <BreadcrumbItem>
-                    {index < arr.length - 1 ? (
-                      <BreadcrumbLink href="#">{item}</BreadcrumbLink>
-                    ) : (
-                      <BreadcrumbPage>{item}</BreadcrumbPage>
-                    )}
-                  </BreadcrumbItem>
-                  {index < arr.length - 1 && <BreadcrumbSeparator />}
-                </React.Fragment>
-              ))}
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
+        <GlobalMenuBand />
 
         <div className="flex flex-1 flex-col gap-6 p-6 pt-0">
           <Outlet />

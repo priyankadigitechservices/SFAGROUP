@@ -106,7 +106,9 @@ export default function LoginForm() {
                     <option value="Zone Admin">Zone Admin</option>
                     <option value="Collection Admin">Collection Admin</option>
                     <option value="Master Admin">Master Admin</option>
-                    <option value="Committee Member">Committee Member</option>
+                    <option value="General Committee Member">
+                      General Committee Member
+                    </option>
                     <option value="Central Committee Member">
                       Central Committee Member
                     </option>

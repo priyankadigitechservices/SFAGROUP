@@ -4,7 +4,9 @@ const nomineeSchema = new mongoose.Schema(
   {
     name: { type: String, default: "Not defined" },
     relation: { type: String, default: "Not defined" },
+    customRelation: { type: String, default: "" },
     dob: { type: Date, default: Date.now },
+    contactNumber: { type: String, default: "Not defined" },
     percentage: { type: Number, default: 0 },
   },
   { _id: false }
@@ -68,12 +70,19 @@ const membershipDetailsSchema = new mongoose.Schema(
       cmsId: { type: String, default: "Not defined" },
       whatsappNumber: { type: String, default: "Not defined" },
 
-      passportPhoto: { type: String, default: "no-pic-available" },
       hrmsScreenshot: { type: String, default: "no-hrms-screenshot" },
       chalakDalScreenshot: { type: String, default: "no-chalakdal-screenshot" },
+      profilePhoto: { type: String, default: "no-profile-photo" },
 
       bloodGroup: { type: String, default: "Not defined" },
       dateOfBirth: { type: String, default: "Not defined" },
+
+      // Banking Details
+      bankName: { type: String, default: "Not defined" },
+      branchName: { type: String, default: "Not defined" },
+      accountNo: { type: String, default: "Not defined" },
+      ifscCode: { type: String, default: "Not defined" },
+      accountHolderName: { type: String, default: "Not defined" },
 
       nominees: [nomineeSchema],
     },

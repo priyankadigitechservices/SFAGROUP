@@ -86,16 +86,16 @@ export default function CollectionCoordinator() {
       queryClient.invalidateQueries(["members"]);
       setAssignModalOpen(false);
       setSelectedMember("");
-      toast.success("✅ Collection Coordinator assigned successfully!");
+      toast.success("✅ Coordinator assigned successfully!");
     },
     onError: (error) => {
       const message =
-        error.response?.data?.message || "Failed to assign Collection Coordinator.";
+        error.response?.data?.message || "Failed to assign Coordinator.";
       toast.error(`❌ ${message}`);
     },
   });
 
-  // Mutation to remove collection coordinator role
+  // Mutation to remove coordinator role
   const revokeMutation = useMutation({
     mutationFn: async (memberId) => {
       await axiosInstance.patch(
@@ -107,11 +107,11 @@ export default function CollectionCoordinator() {
       queryClient.invalidateQueries(["members"]);
       setRevokeDialogOpen(false);
       setCoordinatorToRevoke(null);
-      toast.success("✅ Collection Coordinator role revoked successfully!");
+      toast.success("✅ Coordinator role revoked successfully!");
     },
     onError: (error) => {
       const message =
-        error.response?.data?.message || "Failed to revoke Collection Coordinator role.";
+        error.response?.data?.message || "Failed to revoke Coordinator role.";
       toast.error(`❌ ${message}`);
     },
   });
@@ -147,9 +147,9 @@ export default function CollectionCoordinator() {
               <Shield className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold">Collection Coordinators</h1>
+              <h1 className="text-2xl md:text-3xl font-bold">Coordinators</h1>
               <p className="text-indigo-100 text-sm md:text-base">
-                Manage collection coordinator roles
+                Manage coordinator roles
               </p>
             </div>
           </div>
@@ -162,9 +162,9 @@ export default function CollectionCoordinator() {
             </DialogTrigger>
             <DialogContent className="sm:max-w-lg">
               <DialogHeader>
-                <DialogTitle>Assign Collection Coordinator</DialogTitle>
+                <DialogTitle>Assign Coordinator</DialogTitle>
                 <DialogDescription>
-                  Search and select a member to assign as a collection coordinator
+                  Search and select a member to assign as a coordinator
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
@@ -433,9 +433,9 @@ export default function CollectionCoordinator() {
       <AlertDialog open={revokeDialogOpen} onOpenChange={setRevokeDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Revoke Collection Coordinator Role?</AlertDialogTitle>
+            <AlertDialogTitle>Revoke Coordinator Role?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to revoke the collection coordinator role from{" "}
+              Are you sure you want to revoke the coordinator role from{" "}
               <span className="font-semibold text-gray-900 dark:text-white">
                 {coordinatorToRevoke?.name}
               </span>

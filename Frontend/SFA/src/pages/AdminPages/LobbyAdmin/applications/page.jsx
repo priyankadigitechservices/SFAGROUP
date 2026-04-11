@@ -90,19 +90,28 @@ export default function ApplicationsPage() {
     let bg = "bg-red-50";
     const status = app.adminStatus?.toLowerCase() || "pending";
 
-    if (status === "approved") {
-      icon = CheckCircle;
-      color = "text-green-600";
-      bg = "bg-green-50";
-    } else if (status === "pending") {
+    let displayStatus = status.charAt(0).toUpperCase() + status.slice(1);
+    if (status === "pending") {
+      displayStatus = app.currentStage === "HQ" ? "Pending HQ Approval" : "Pending Division Approval";
       icon = Clock;
       color = "text-amber-600";
       bg = "bg-amber-50";
+    } else if (status === "approved" || app.currentStage === "Completed") {
+      displayStatus = "Approved";
+      icon = CheckCircle;
+      color = "text-green-600";
+      bg = "bg-green-50";
+    } else if (status === "rejected") {
+      displayStatus = "Rejected";
+      icon = AlertTriangle;
+      color = "text-red-600";
+      bg = "bg-red-50";
     }
 
     return {
       ...app,
-      status,
+      status, // for filtering
+      statusLabel: displayStatus,
       statusColor: color,
       statusBg: bg,
       statusIcon: icon,
@@ -318,7 +327,7 @@ function ApplicationList({ applications }) {
                       className={`flex items-center gap-1 ${app.statusBg} ${app.statusColor} border-0`}
                     >
                       <app.statusIcon className="h-3.5 w-3.5" />
-                      <span>{app.status}</span>
+                      <span>{app.statusLabel}</span>
                     </Badge>
                   </td>
                   <td className="p-2">{app.note || "-"}</td>

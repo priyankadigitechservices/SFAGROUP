@@ -20,7 +20,23 @@ const { verifyAccessToken } = require("../Middleware/authMiddleware");
 const {
   verifyMasterAdmin,
 } = require("../Middleware/verifyMasterAdminMiddleware");
-const { changePassword, getAllMembers, getDashboardStats } = require("../Controller/masterAdminController");
+const { 
+  changePassword, 
+  getAllMembers, 
+  getDashboardStats, 
+  getAdminStaff, 
+  updateStaffRole, 
+  getMasterRecentApplications, 
+  initiateManualCollection, 
+  getPastMembers,
+  getAllActiveCollections,
+  overrideCollection,
+  sendEmergencyBroadcast,
+  updateStructuralStatus,
+  getMembershipConfig,
+  updateMembershipConfig
+} = require("../Controller/masterAdminController");
+const { getAidConfig, updateAidConfig } = require("../Controller/configController");
 
 const {
   getAllDepartmentsIncludingInactive,
@@ -41,6 +57,8 @@ const {
   getAllSubDepartmentsManage,
   deleteSubDepartment,
   updateProfilePhoto,
+  getDepartmentAssignments,
+  removeDepartmentAssignment,
 } = require("../Controller/dept.subDepart.designation.masterDataController");
 
 const {
@@ -441,9 +459,45 @@ masterAdminRoute.delete(
   deleteDesignation
 );
 
+// ===========================
+// ASSIGNMENT MANAGEMENT ROUTES
+// ===========================
+masterAdminRoute.get(
+  "/get-department-assignments",
+  verifyAccessToken,
+  verifyMasterAdmin,
+  getDepartmentAssignments
+);
+
+masterAdminRoute.put(
+  "/remove-department-assignment/:userId",
+  verifyAccessToken,
+  verifyMasterAdmin,
+  removeDepartmentAssignment
+);
+
 masterAdminRoute.put("/update-profile-photo", verifyAccessToken, verifyMasterAdmin, upload.single('profilePhoto'), updateProfilePhoto);
 masterAdminRoute.get("/get-dashboard-stats", verifyAccessToken, verifyMasterAdmin, getDashboardStats);
 masterAdminRoute.get("/get-all-members", verifyAccessToken, verifyMasterAdmin, getAllMembers);
+masterAdminRoute.get("/get-admin-staff", verifyAccessToken, verifyMasterAdmin, getAdminStaff);
+masterAdminRoute.get("/get-recent-applications", verifyAccessToken, verifyMasterAdmin, getMasterRecentApplications);
+masterAdminRoute.post("/update-staff-role", verifyAccessToken, verifyMasterAdmin, updateStaffRole);
 masterAdminRoute.post("/change-password", verifyAccessToken, verifyMasterAdmin, changePassword);
+masterAdminRoute.post("/initiate-manual-collection", verifyAccessToken, verifyMasterAdmin, initiateManualCollection);
+masterAdminRoute.get("/get-past-members", verifyAccessToken, verifyMasterAdmin, getPastMembers);
+
+// Global Aid Config
+masterAdminRoute.get("/aid-config", verifyAccessToken, verifyMasterAdmin, getAidConfig);
+masterAdminRoute.put("/aid-config", verifyAccessToken, verifyMasterAdmin, updateAidConfig);
+
+// Emergency Control routes
+masterAdminRoute.get("/get-all-active-collections", verifyAccessToken, verifyMasterAdmin, getAllActiveCollections);
+masterAdminRoute.post("/override-collection/:collectionId", verifyAccessToken, verifyMasterAdmin, overrideCollection);
+masterAdminRoute.post("/send-emergency-broadcast", verifyAccessToken, verifyMasterAdmin, sendEmergencyBroadcast);
+masterAdminRoute.post("/update-structural-status", verifyAccessToken, verifyMasterAdmin, updateStructuralStatus);
+
+// Membership Joining Rules
+masterAdminRoute.get("/membership-config", verifyAccessToken, verifyMasterAdmin, getMembershipConfig);
+masterAdminRoute.put("/membership-config", verifyAccessToken, verifyMasterAdmin, updateMembershipConfig);
 
 module.exports = masterAdminRoute;

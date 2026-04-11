@@ -25,11 +25,14 @@ const authSlice = createSlice({
     setImpersonation: (state, action) => {
       state.isImpersonating = action.payload;
     },
+    setCurrentRole: (state, action) => {
+      state.currentRole = action.payload;
+    },
     logout: (state) => {
       return initialState;
     },
   },
 });
-export const { loginSuccess, logout, setImpersonation } = authSlice.actions;
+export const { loginSuccess, logout, setImpersonation, setCurrentRole } = authSlice.actions;
 export const selectAuth = (state) => state.auth;
 export default authSlice.reducer;

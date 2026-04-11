@@ -41,10 +41,10 @@ export default function AssignCollectionCoordinatorToMember() {
           <div className="p-3 bg-white/20 backdrop-blur-sm rounded-xl">
             <UserPlus className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl md:text-3xl font-bold">Collection Coordinator Management</h1>
+          <h1 className="text-2xl md:text-3xl font-bold">Coordinator Management</h1>
         </div>
         <p className="text-blue-100 text-sm md:text-base">
-          Assign and manage collection coordinators for members
+          Assign and manage coordinators for members
         </p>
       </div>
 

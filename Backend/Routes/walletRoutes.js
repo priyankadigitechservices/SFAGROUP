@@ -31,7 +31,22 @@ const {
   getCoordinatorManualPaymentHistory,
   toggleMemberAutoDeduct,
   deductFromMemberWallet,
+  adminGetManualPaymentHistory,
+  getCoordinatorMonthlyReport,
+  getCoordinatorYearlyReport,
+  getCoordinatorDashboardStats,
+  sendNotificationToAssignedMembers,
+  getHQAdminMonthlyReport,
+  getHQAdminYearlyReport,
+  getHQAdminMemberReport,
+  getDivisionAdminMonthlyReport,
+  getDivisionAdminYearlyReport
 } = require("../Controller/walletController");
+
+const {
+  coordinatorReviewRequest,
+  getCoordinatorFinancialRequests
+} = require("../Controller/financialRequestController");
 
 // ─────────────────────────────────────────────
 // MIDDLEWARE: verifies Collection Admin or HQ Admin role
@@ -164,6 +179,52 @@ walletRouter.post(
   deductFromMemberWallet
 );
 
+// 📊 Coordinator: Monthly & Yearly Reports
+walletRouter.get(
+  "/coordinator/monthly-report",
+  verifyAccessToken,
+  verifyCoordinatorOrAdmin,
+  getCoordinatorMonthlyReport
+);
+
+walletRouter.get(
+  "/coordinator/yearly-report",
+  verifyAccessToken,
+  verifyCoordinatorOrAdmin,
+  getCoordinatorYearlyReport
+);
+
+// 📊 Coordinator: Dashboard Stats (Summary Cards)
+walletRouter.get(
+  "/coordinator/dashboard-stats",
+  verifyAccessToken,
+  verifyCoordinatorOrAdmin,
+  getCoordinatorDashboardStats
+);
+
+// 🔔 Coordinator: Send Notification to assigned members
+walletRouter.post(
+  "/coordinator/send-notification",
+  verifyAccessToken,
+  verifyCoordinatorOrAdmin,
+  sendNotificationToAssignedMembers
+);
+
+// ✅ Coordinator: First Stage Financial Request Verification
+walletRouter.put(
+  "/coordinator/financial-request/:requestId/verify",
+  verifyAccessToken,
+  verifyCoordinatorOrAdmin,
+  coordinatorReviewRequest
+);
+
+walletRouter.get(
+  "/coordinator/financial-requests",
+  verifyAccessToken,
+  verifyCoordinatorOrAdmin,
+  getCoordinatorFinancialRequests
+);
+
 // ═══════════════════════════════════════════════════════════
 // HQ ADMIN / DIVISION ADMIN ROUTES
 // ═══════════════════════════════════════════════════════════
@@ -265,6 +326,51 @@ walletRouter.post(
   verifyAccessToken,
   verifyAdminAny,
   reverseTransaction
+);
+
+// 📜 Admin: Get global manual payment history (Approved/Rejected)
+walletRouter.get(
+  "/admin/manual-payment-history",
+  verifyAccessToken,
+  verifyAdminAny,
+  adminGetManualPaymentHistory
+);
+
+// 📊 HQ Admin: Monthly & Yearly Reports
+walletRouter.get(
+  "/hq-admin/monthly-report",
+  verifyAccessToken,
+  verifyLobbyAdmin, // Strictly HQ
+  getHQAdminMonthlyReport
+);
+
+walletRouter.get(
+  "/hq-admin/yearly-report",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  getHQAdminYearlyReport
+);
+
+walletRouter.get(
+  "/hq-admin/member-report/:memberId",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  getHQAdminMemberReport
+);
+
+// 📊 Division Admin: Monthly & Yearly Reports
+walletRouter.get(
+  "/division-admin/monthly-report",
+  verifyAccessToken,
+  verifyAdminAny, // Allows Division, Master
+  getDivisionAdminMonthlyReport
+);
+
+walletRouter.get(
+  "/division-admin/yearly-report",
+  verifyAccessToken,
+  verifyAdminAny,
+  getDivisionAdminYearlyReport
 );
 
 module.exports = walletRouter;

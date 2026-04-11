@@ -169,10 +169,12 @@ export default function MemberRequestsPage() {
                           <div className="flex items-center gap-3">
                             <Avatar>
                               <AvatarFallback>
-                                {request.name
-                                  .split(" ")
-                                  .map((n) => n[0])
-                                  .join("")}
+                                  {request.name
+                                    .split(" ")
+                                    .map((n) => n[0])
+                                    .join("")
+                                    .toUpperCase()
+                                    .slice(0, 2)}
                               </AvatarFallback>
                             </Avatar>
                             <div>

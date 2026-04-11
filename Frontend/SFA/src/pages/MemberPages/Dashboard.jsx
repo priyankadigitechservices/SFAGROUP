@@ -1,6 +1,6 @@
 import React from "react";
 import { useSelector } from "react-redux";
-import { Navigate } from "react-router-dom";
+import { Navigate, Link } from "react-router-dom";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import {
@@ -12,7 +12,7 @@ import {
 } from "react-icons/fa";
 import { MdAnnouncement, MdPayments } from "react-icons/md";
 import { PiIdentificationBadge } from "react-icons/pi";
-import { Wallet, User, TrendingUp, Calendar } from "lucide-react";
+import { Wallet, User, TrendingUp, Calendar, ChevronRight, ShieldCheck, Landmark, BadgeCheck, CreditCard, ArrowRight } from "lucide-react";
 
 import { getDetailedJoinDuration } from "@/utils/dateUtils";
 import AnnouncementsPreview from "@/components/AnnouncementsPreview";
@@ -24,14 +24,25 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { getBeneficiaryCollections } from "@/services/api/beneficiaryCollection.api";
+import { getMyWallet, getMyCoordinators } from "@/services/api/wallet.api";
 import ManualPaymentModal from "./components/ManualPaymentModal";
 
 function Dashboard() {
   const user = useSelector((state) => state.user.data);
-  const role = useSelector((state) => state.auth.currentRole);
+  const currentRole = useSelector((state) => state.auth.currentRole);
+
+  if (currentRole === "HQ Admin") return <Navigate to="/lobby-admin/dashboard" replace />;
+  if (currentRole === "Division Admin") return <Navigate to="/division-admin/dashboard" replace />;
+  if (currentRole === "Master Admin") return <Navigate to="/master-admin/dashboard" replace />;
+  if (currentRole === "zone-admin") return <Navigate to="/zone-admin/dashboard" replace />;
+  if (currentRole === "Collection Admin") return <Navigate to="/collection-admin/dashboard" replace />;
+  if (currentRole === "General Committee Member") return <Navigate to="/committee/dashboard" replace />;
+  if (currentRole === "Central Committee Member") return <Navigate to="/central-committee/dashboard" replace />;
+
   const queryClient = useQueryClient();
   const [showPayModal, setShowPayModal] = React.useState(false);
   const [selectedCollection, setSelectedCollection] = React.useState(null);
+  const [isBeneficiaryListView, setIsBeneficiaryListView] = React.useState(false);
 
   // Invalidate and refetch user data when dashboard mounts
   React.useEffect(() => {
@@ -63,6 +74,23 @@ function Dashboard() {
     enabled: !!user && user?.membershipStatus === "approved", // Only fetch if user is approved member
     select: (data) => (data || []).filter(c => c.status?.trim().toLowerCase() === "active"),
   });
+  
+  // Fetch Wallet Data
+  const { data: walletData, isLoading: walletLoading } = useQuery({
+    queryKey: ["myWallet"],
+    queryFn: getMyWallet,
+    enabled: !!user,
+  });
+
+  // Fetch Coordinator Data
+  const { data: coordinatorData, isLoading: coordinatorLoading } = useQuery({
+    queryKey: ["myCoordinators"],
+    queryFn: getMyCoordinators,
+    enabled: !!user,
+  });
+
+  const wallet = walletData?.data?.[0]; // Usually returned as an array or single object
+  const currentCoordinator = coordinatorData?.data?.find(c => c.isCurrent);
 
   // Handle API Errors
   React.useEffect(() => {
@@ -72,30 +100,35 @@ function Dashboard() {
   }, [collectionsError]);
 
   // Show full page skeleton while user or collections are loading
-  if (!user || formStatusLoading || collectionsLoading) {
+  if (!user || formStatusLoading || collectionsLoading || walletLoading || coordinatorLoading) {
     return (
-      <div className="container w-full mx-auto space-y-6 p-4">
-        {/* Announcements Skeleton */}
-        <div className="w-full h-48 rounded-xl bg-muted/50 p-4">
-          <Skeleton height="100%" borderRadius="0.75rem" />
+      <div className="container w-full mx-auto space-y-4 p-4">
+        {/* Welcome Skeleton */}
+        <div className="w-full h-32 rounded-xl bg-muted/50 p-4">
+           <Skeleton height="100%" borderRadius="0.75rem" />
         </div>
         
-        {/* Grid Skeleton */}
-        <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-          <div className="h-64 rounded-xl bg-muted/50 p-4">
+        {/* Top Grid Skeleton */}
+        <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
+          <div className="h-48 rounded-xl bg-muted/50 p-4">
              <Skeleton height="100%" borderRadius="0.75rem" />
           </div>
-          <div className="h-64 rounded-xl bg-muted/50 p-4">
-             <Skeleton height="100%" borderRadius="0.75rem" />
-          </div>
-          <div className="h-64 rounded-xl bg-muted/50 p-4">
+          <div className="h-48 rounded-xl bg-muted/50 p-4">
              <Skeleton height="100%" borderRadius="0.75rem" />
           </div>
         </div>
 
-        {/* Info Skeleton */}
-        <div className="h-96 rounded-xl bg-muted/50 p-4">
-           <Skeleton height="100%" borderRadius="0.75rem" />
+        {/* Action Grid Skeleton */}
+        <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+          <div className="h-48 rounded-xl bg-muted/50 p-4">
+             <Skeleton height="100%" borderRadius="0.75rem" />
+          </div>
+          <div className="h-48 rounded-xl bg-muted/50 p-4">
+             <Skeleton height="100%" borderRadius="0.75rem" />
+          </div>
+          <div className="h-48 rounded-xl bg-muted/50 p-4">
+             <Skeleton height="100%" borderRadius="0.75rem" />
+          </div>
         </div>
       </div>
     );
@@ -116,23 +149,25 @@ function Dashboard() {
 
     const stageConfig = {
       HQ: {
-        label: "Lobby Verification",
-        admin: "Lobby Admin",
-        description: "Your application is currently being reviewed by the Lobby Admin. You will be notified once your membership is approved."
+        label: "HQ Approval",
+        admin: "HQ Admin",
+        description: "Your application is currently being reviewed by the HQ Admin. You will be notified once it is forwarded to the Division Admin."
       },
       Division: {
-        label: "Divisional Audit",
-        admin: "Divisional Admin",
-        description: "Your application has cleared the Lobby review and is now being audited by the Divisional Admin."
+        label: "Division Approval",
+        admin: "Division Admin",
+        description: "Your application has cleared HQ review and is now under final audit by the Division Admin. Approval here completes your membership."
       },
-      Zone: {
-        label: "Zonal Finalization",
-        admin: "Zonal Admin",
-        description: "Your application is in the final stage of zonal review for SFA ID issuance."
+      Completed: {
+        label: "Approved",
+        admin: "Division Admin",
+        description: "Your application has been approved! Your SFA ID is being generated — this usually takes a few minutes."
       }
     };
 
-    const currentStageInfo = stageConfig[stage] || stageConfig.HQ;
+    // Normalize legacy "Zone" stage (pre-fix data) → treat as Completed
+    const normalizedStage = stage === "Zone" ? "Completed" : (stage || "HQ");
+    const currentStageInfo = stageConfig[normalizedStage] || stageConfig.HQ;
 
     return (
       <div className="container w-full mx-auto p-4 flex items-center justify-center min-h-[80vh]">
@@ -179,7 +214,7 @@ function Dashboard() {
               <div className="flex items-center justify-center gap-3">
                 <div className={`w-3 h-3 rounded-full animate-pulse ${isRejected ? "bg-red-500" : "bg-yellow-500"}`}></div>
                 <p className="text-xl font-semibold text-gray-800 dark:text-gray-200">
-                  {isRejected ? "Action Required" : `Awaiting ${currentStageInfo.admin} Approval`}
+                  {isRejected ? "Action Required" : (normalizedStage === "Completed" ? "Approved" : `Awaiting ${currentStageInfo.admin} Approval`)}
                 </p>
               </div>
               
@@ -206,7 +241,7 @@ function Dashboard() {
                   ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300" 
                   : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300"
               }`}>
-                Status: {isRejected ? "Rejected" : `Pending (${currentStageInfo.label})`}
+                Status: {isRejected ? "Rejected" : (normalizedStage === "Completed" ? "Approved" : `Pending ${currentStageInfo.label}`)}
               </Badge>
 
               {isRejected && (
@@ -249,10 +284,10 @@ function Dashboard() {
 
 
   return (
-    <div className="container w-full mx-auto space-y-6 p-2 sm:p-4">
+    <div className="container w-full mx-auto space-y-4 p-2 sm:p-4 min-h-screen bg-transparent">
       
   {/* Welcome Banner with Animation */}
-  <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-6 md:p-8 shadow-2xl animate-gradient">
+  <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-4 md:p-6 shadow-2xl animate-gradient">
     <div className="absolute inset-0 bg-black/10"></div>
     <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
 
@@ -307,7 +342,7 @@ function Dashboard() {
       <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
         {/* Announcements Section */}
         <section className="w-full animate-slideUp" style={{ animationDelay: "0.1s" }}>
-          <Card className="rounded-2xl shadow-xl border-none bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-800 dark:to-gray-900 overflow-hidden hover:shadow-2xl transition-all duration-500 hover:scale-[1.01] h-full">
+          <Card className="rounded-2xl shadow-xl border-none bg-white dark:bg-gray-900 overflow-hidden hover:shadow-2xl transition-all duration-500 hover:scale-[1.01] h-full shadow-primary/5">
             <CardHeader className="pb-3 border-b border-gray-200/50 dark:border-gray-700/50">
               <CardTitle className="flex items-center gap-3 text-xl font-bold">
                 <div className="p-2 bg-blue-600 rounded-lg">
@@ -318,8 +353,8 @@ function Dashboard() {
                 </span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4">
-              <AnnouncementsPreview limit={3} />
+            <CardContent className="p-4 max-h-[350px] overflow-y-auto custom-scrollbar">
+              <AnnouncementsPreview limit={10} />
             </CardContent>
           </Card>
         </section>
@@ -352,105 +387,157 @@ function Dashboard() {
           </section>
         ) : collections && collections.length > 0 ? (
           <section className="w-full animate-slideUp" style={{ animationDelay: "0.2s" }}>
-            <Card className="rounded-2xl shadow-xl border-none bg-white dark:bg-gray-800 overflow-hidden hover:shadow-2xl transition-all duration-500 h-full">
-              <div className="h-2 bg-gradient-to-r from-purple-500 via-pink-500 to-rose-500"></div>
-              <CardHeader className="pb-3 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-gray-700 dark:to-gray-600">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                  <CardTitle className="flex items-center gap-3 text-xl font-bold">
-                    <div className="p-2 bg-purple-600 rounded-lg">
-                      <Wallet className="text-white" />
+            {!isBeneficiaryListView ? (
+              <Card 
+                onClick={() => setIsBeneficiaryListView(true)}
+                className="rounded-2xl shadow-xl border-none bg-white dark:bg-gray-800 overflow-hidden hover:shadow-2xl transition-all duration-500 hover:scale-[1.02] cursor-pointer group h-full relative"
+              >
+                <div className="h-1.5 bg-gradient-to-r from-purple-500 via-pink-500 to-rose-500"></div>
+                <CardContent className="p-6 flex flex-col items-center justify-center text-center h-full space-y-4">
+                  <div className="relative">
+                    <div className="absolute inset-0 bg-purple-400 rounded-2xl blur-2xl opacity-20 group-hover:opacity-40 transition-opacity"></div>
+                    <div className="relative p-4 bg-gradient-to-br from-purple-100 to-pink-100 dark:from-purple-900/40 dark:to-pink-900/40 rounded-3xl group-hover:scale-110 transition-transform duration-500 shadow-inner">
+                      <Wallet className="w-10 h-10 text-purple-600 dark:text-purple-400" />
                     </div>
-                    <span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-                      Beneficiary Collections
-                    </span>
-                  </CardTitle>
-                  <div className="flex flex-col items-end">
-                    <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300">
-                      {collections?.length || 0} {(collections?.length || 0) === 1 ? "Collection" : "Collections"}
-                    </Badge>
-                    <p className="text-xl font-black text-purple-700 dark:text-purple-300 mt-1">₹{(collections || []).reduce((acc, c) => acc + (c.amount || 0), 0)?.toLocaleString() || 0}</p>
                   </div>
-                </div>
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-3">
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Collections initiated for you by division admins
-                  </p>
-                  <button
-                    onClick={() => setShowPayModal(true)}
-                    className="w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl font-black text-sm shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
-                  >
-                    <MdPayments className="w-5 h-5" /> Pay Total
-                  </button>
-                </div>
-              </CardHeader>
-              {/* Pay Modal Rendering (Will be added below) */}
-              <CardContent className="p-6 max-h-[400px] overflow-y-auto">
-                <div className="space-y-4">
-                  <div className="grid gap-3 sm:grid-cols-1">
-                    {(collections || []).map((collection, index) => (
+                  
+                  <div className="space-y-2">
+                    <h3 className="text-xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent uppercase tracking-tight">
+                      Beneficiary Collections
+                    </h3>
+                    <p className="text-gray-500 dark:text-gray-400 font-medium">
+                      Manage contributions for active cases
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 w-full pt-4 border-t border-gray-100 dark:border-gray-700/50">
+                    <div className="flex flex-col items-center p-3 rounded-2xl bg-purple-50/50 dark:bg-purple-900/20 border border-purple-100 dark:border-purple-800/50">
+                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Beneficiaries</span>
+                      <span className="text-xl font-black text-purple-700 dark:text-purple-300">{collections.length}</span>
+                    </div>
+                    <div className="flex flex-col items-center p-3 rounded-2xl bg-pink-50/50 dark:bg-pink-900/20 border border-pink-100 dark:border-pink-800/50">
+                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Per Member Share</span>
+                      <span className="text-xl font-black text-pink-700 dark:text-pink-300">₹{((collections || []).reduce((acc, c) => acc + (c.contributionPerMember || 0), 0)).toLocaleString()}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-purple-600 font-bold text-sm pt-2 group-hover:translate-x-1 transition-transform">
+                    View All Collections <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              <Card className="rounded-2xl shadow-xl border-none bg-white dark:bg-gray-800 overflow-hidden hover:shadow-2xl transition-all duration-500 h-full">
+                <div className="h-2 bg-gradient-to-r from-purple-500 via-pink-500 to-rose-500"></div>
+                <CardHeader className="pb-3 bg-gradient-to-r from-purple-50 to-pink-50 dark:from-gray-700 dark:to-gray-600">
+                  <div className="flex flex-col gap-2">
+                    <button 
+                      onClick={() => setIsBeneficiaryListView(false)} 
+                      className="flex items-center gap-2 text-xs font-bold text-gray-400 hover:text-purple-600 transition-colors w-fit mb-1 bg-white/50 dark:bg-gray-800/50 px-3 py-1 rounded-full border border-purple-100 dark:border-purple-800"
+                    >
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                      Back
+                    </button>
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                      <CardTitle className="flex items-center gap-3 text-xl font-bold">
+                        <div className="p-2 bg-purple-600 rounded-lg">
+                          <Wallet className="text-white" />
+                        </div>
+                        <span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                          Beneficiary Collections
+                        </span>
+                      </CardTitle>
+                      <div className="flex flex-col items-end">
+                        <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300">
+                          {collections?.length || 0} {(collections?.length || 0) === 1 ? "Collection" : "Collections"}
+                        </Badge>
+                        <p className="text-sm font-bold text-gray-500 uppercase tracking-wider mt-2 mb-0.5">Contribution per member</p>
+                        <p className="text-2xl font-black text-purple-700 dark:text-purple-300 leading-none">₹{(collections || []).reduce((acc, c) => acc + (c.contributionPerMember || 0), 0)?.toLocaleString() || 0}</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-3 pt-3 border-t border-purple-100 dark:border-purple-800/50">
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      Collections initiated for you by division admins
+                    </p>
+                    <button
+                      onClick={() => setShowPayModal(true)}
+                      className="w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl font-black text-sm shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
+                    >
+                      <MdPayments className="w-5 h-5" /> Pay Total
+                    </button>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-6 max-h-[450px] overflow-y-auto custom-scrollbar bg-gray-50/30 dark:bg-gray-900/20">
+                  <div className="grid gap-4 grid-cols-1">
+                    {Object.entries((collections || []).reduce((acc, c) => {
+                      const type = c.caseType || c.collectionType || 'General';
+                      if (!acc[type]) acc[type] = { type, amount: 0, items: [] };
+                      acc[type].amount += (c.contributionPerMember || 0);
+                      acc[type].items.push(c);
+                      return acc;
+                    }, {})).map(([type, group], index) => (
                       <div
-                        key={collection._id}
-                        onClick={() => setSelectedCollection(collection)}
-                        className="group flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 rounded-xl hover:shadow-lg hover:border-purple-300 dark:hover:border-purple-600 cursor-pointer transition-all duration-300 animate-fadeIn"
+                        key={type}
+                        className="group flex flex-col p-6 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-3xl hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:border-primary/30 dark:hover:border-primary/50 transition-all duration-300 animate-fadeIn relative overflow-hidden"
                         style={{ animationDelay: `${index * 0.1}s` }}
                       >
-                        <div className="flex items-center gap-4">
-                          <Avatar className="w-12 h-12 border-2 border-white dark:border-gray-800 shadow-sm group-hover:scale-105 transition-transform duration-300">
-                            <AvatarImage src={collection.beneficiaryId?.profilePhoto} />
-                            <AvatarFallback className="bg-gradient-to-br from-purple-500 to-indigo-600 text-white font-bold text-sm">
-                              {collection.beneficiaryId?.name
-                                ?.split(" ")
-                                .map((n) => n[0])
-                                .join("")
-                                .toUpperCase()
-                                .slice(0, 2) || "NA"}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex flex-col">
-                            <h3 className="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                              {collection.beneficiaryId?.name || "Unknown"}
-                            </h3>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-xs font-mono text-gray-500 dark:text-gray-400">
-                                {collection.beneficiaryId?.sfaId || "N/A"}
-                              </span>
-                              <Badge
-                                variant="outline"
-                                className={`text-[9px] px-1.5 py-0 h-4 border ${
-                                  collection.status === "active"
-                                    ? "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800"
-                                    : "bg-gray-50 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700"
-                                }`}
-                              >
-                                {collection.status}
-                              </Badge>
+                         <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/5 rounded-full -mr-16 -mt-16 blur-3xl group-hover:bg-purple-500/10 transition-colors" />
+                         
+                         <div className="flex items-center justify-between gap-4 mb-4">
+                            <div className="flex items-center gap-4">
+                               <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-lg">
+                                 <Wallet className="w-6 h-6" />
+                               </div>
+                               <div>
+                                 <h3 className="font-black text-gray-900 dark:text-gray-100 text-lg uppercase tracking-tight">
+                                   {type} Collection
+                                 </h3>
+                                 <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">
+                                   {group.items.length} ACTIVE {group.items.length === 1 ? 'CASE' : 'CASES'} 
+                                 </p>
+                               </div>
                             </div>
-                          </div>
-                        </div>
-                        
-                        <div className="mt-3 sm:mt-0 pt-3 sm:pt-0 border-t sm:border-0 border-gray-100 dark:border-gray-700 flex items-center justify-between sm:justify-end gap-6">
-                           {collection.initiatedBy && (
-                             <div className="hidden md:flex flex-col text-right">
-                               <span className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 dark:text-gray-500">Initiated By</span>
-                               <span className="text-xs font-medium text-gray-700 dark:text-gray-300">Divisional Admin ({collection.initiatedBy.name.split(' ')[0]})</span>
-                             </div>
-                           )}
-                           <div className="flex flex-col sm:items-end w-full sm:w-auto text-left sm:text-right">
-                             <span className="text-[10px] uppercase tracking-wider font-semibold text-purple-600/70 dark:text-purple-400/70">Amount</span>
-                             <span className="text-lg font-black text-purple-700 dark:text-purple-400">₹{collection.amount?.toLocaleString()}</span>
-                           </div>
-                           <div className="text-purple-400 dark:text-purple-500 group-hover:translate-x-1 transition-transform">
-                              <svg className="w-5 h-5 hidden sm:block" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                              </svg>
-                           </div>
-                        </div>
+                            <div className="text-right">
+                               <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Combined Share</p>
+                               <p className="text-2xl font-black text-purple-700 dark:text-purple-300 leading-none">₹{group.amount.toLocaleString()}</p>
+                            </div>
+                         </div>
+
+                         <div className="space-y-2 pt-4 border-t border-gray-50 dark:border-gray-800">
+                            <p className="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] mb-3">Beneficiaries in this cycle</p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                               {group.items.map(coll => (
+                                 <div 
+                                   key={coll._id} 
+                                   onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedCollection(coll);
+                                   }}
+                                   className="flex items-center gap-3 p-2 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-transparent hover:border-purple-200 dark:hover:border-purple-900/50 hover:bg-white dark:hover:bg-gray-800 transition-all cursor-pointer group/item"
+                                 >
+                                    <Avatar className="w-8 h-8 border border-white dark:border-gray-700 shadow-sm">
+                                      <AvatarImage src={coll.beneficiaryId?.profilePhoto} />
+                                      <AvatarFallback className="bg-purple-100 text-purple-700 text-[10px] font-bold">
+                                        {coll.beneficiaryId?.name?.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-[11px] font-bold text-gray-700 dark:text-gray-200 truncate group-hover/item:text-purple-600 transition-colors">{coll.beneficiaryId?.name}</p>
+                                      <p className="text-[9px] font-medium text-gray-400 uppercase">{coll.beneficiaryId?.sfaId}</p>
+                                    </div>
+                                    <ChevronRight className="w-3 h-3 text-gray-300 group-hover/item:text-purple-400 transition-all transform group-hover/item:translate-x-0.5" />
+                                 </div>
+                               ))}
+                            </div>
+                         </div>
                       </div>
                     ))}
                   </div>
-                </div>
-              </CardContent>
-            </Card>
+
+                </CardContent>
+              </Card>
+            )}
           </section>
         ) : (
           <section className="w-full animate-slideUp" style={{ animationDelay: "0.2s" }}>
@@ -477,56 +564,116 @@ function Dashboard() {
         )}
       </div>
 
-      {/* Quick Stats Grid */}
+      {/* Financial Intelligence and Coordination Grid */}
       <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
         
-        {/* Payment Collection Card */}
-        <Card className="rounded-2xl shadow-xl border-none bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 overflow-hidden hover:shadow-2xl transition-all duration-500 hover:scale-[1.02] animate-slideUp" style={{ animationDelay: "0.3s" }}>
-          <div className="h-2 bg-gradient-to-r from-yellow-500 via-orange-500 to-red-500"></div>
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg font-bold">
-              <div className="p-2 bg-yellow-100 dark:bg-yellow-900 rounded-lg">
-                <MdPayments className="text-yellow-600 dark:text-yellow-400" />
+        {/* Wallet Balance Tile */}
+        <Card className="rounded-2xl shadow-xl border-none bg-white dark:bg-gray-800 overflow-hidden hover:shadow-2xl transition-all duration-500 hover:scale-[1.02] animate-slideUp" style={{ animationDelay: "0.3s" }}>
+          <div className="h-1.5 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+          <CardContent className="p-6 flex flex-col justify-between h-full min-h-[220px]">
+            <div className="flex justify-between items-start">
+              <div className="space-y-1">
+                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Available Balance</p>
+                <h3 className="text-3xl font-black text-gray-900 dark:text-white">₹{wallet?.balance?.toLocaleString() || 0}</h3>
               </div>
-              Payment Collection
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-center min-h-[280px]">
-            <div className="text-center space-y-4">
-              <div className="relative inline-block">
-                <div className="absolute inset-0 bg-yellow-400 rounded-full blur-xl opacity-30 animate-pulse"></div>
-                <div className="relative bg-gradient-to-br from-yellow-100 to-orange-100 dark:from-yellow-900 dark:to-orange-900 p-6 rounded-full">
-                  <MdPayments className="text-5xl text-yellow-600 dark:text-yellow-400" />
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-900/30 rounded-2xl text-emerald-600">
+                <Landmark className="w-6 h-6" />
+              </div>
+            </div>
+
+            <div className="space-y-4">
+               <div className="flex items-center gap-2 text-xs font-bold text-gray-500">
+                  <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                  Automatic Deduction: <span className={wallet?.autoDeduct ? "text-emerald-600" : "text-amber-600"}>{wallet?.autoDeduct ? "ENABLED" : "DISABLED"}</span>
+               </div>
+               <Link to="/member/wallet" className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-900/50 rounded-2xl group/link hover:bg-emerald-50 transition-all border border-transparent hover:border-emerald-100">
+                  <span className="text-xs font-black text-gray-700 dark:text-gray-300 uppercase tracking-wider">Wallet Ledger</span>
+                  <ArrowRight className="w-4 h-4 text-gray-400 group-hover/link:text-emerald-600 group-hover/link:translate-x-1 transition-all" />
+               </Link>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* My Coordinator Tile */}
+        <Card className="rounded-2xl shadow-xl border-none bg-white dark:bg-gray-800 overflow-hidden hover:shadow-2xl transition-all duration-500 hover:scale-[1.02] animate-slideUp" style={{ animationDelay: "0.4s" }}>
+          <div className="h-1.5 bg-gradient-to-r from-indigo-500 to-blue-500"></div>
+          <CardContent className="p-6 flex flex-col justify-between h-full min-h-[220px]">
+             <div className="flex justify-between items-start">
+                <div className="space-y-1 flex-1 min-w-0">
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Assigned Coordinator</p>
+                  <h3 className="text-xl font-black text-gray-900 dark:text-white truncate pr-2">{currentCoordinator?.coordinator?.name || "Not Assigned"}</h3>
                 </div>
-              </div>
-              <div>
-                <p className="text-lg font-bold text-gray-700 dark:text-gray-300">
-                  Payment Module
-                </p>
-                <Badge className="mt-2 bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300 hover:bg-yellow-200">
-                  Coming Soon
-                </Badge>
+                <div className="p-3 bg-indigo-50 dark:bg-indigo-900/30 rounded-2xl text-indigo-600 shrink-0">
+                  <ShieldCheck className="w-6 h-6" />
+                </div>
+             </div>
+
+             <div className="space-y-4">
+                {currentCoordinator ? (
+                  <>
+                    <div className="flex items-center gap-3">
+                       <div className="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-lg text-blue-600">
+                          <CreditCard className="w-4 h-4" />
+                       </div>
+                       <div className="min-w-0">
+                          <p className="text-[10px] font-black text-gray-400 uppercase leading-none mb-1">UPI Info</p>
+                          <p className="text-sm font-bold text-gray-700 dark:text-gray-200 truncate">{currentCoordinator?.paymentDetails?.upiId || "View Details"}</p>
+                       </div>
+                    </div>
+                    <Link to="/member/my-coordinators" className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-900/50 rounded-2xl group/link hover:bg-indigo-50 transition-all border border-transparent hover:border-indigo-100">
+                        <span className="text-xs font-black text-gray-700 dark:text-gray-300 uppercase tracking-wider">Contact Profile</span>
+                        <ArrowRight className="w-4 h-4 text-gray-400 group-hover/link:text-indigo-600 group-hover/link:translate-x-1 transition-all" />
+                    </Link>
+                  </>
+                ) : (
+                  <div className="py-4 text-center border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-2xl">
+                     <p className="text-xs text-gray-400 font-bold italic">No coordinator assigned</p>
+                  </div>
+                )}
+             </div>
+          </CardContent>
+        </Card>
+
+        {/* Payment Collection Card */}
+        <Card className="rounded-2xl shadow-xl border-none bg-white dark:bg-gray-800 overflow-hidden hover:shadow-2xl transition-all duration-500 hover:scale-[1.02] animate-slideUp" style={{ animationDelay: "0.5s" }}>
+          <div className="h-1.5 bg-gradient-to-r from-yellow-500 to-orange-500"></div>
+          <CardContent className="p-6 flex flex-col justify-between h-full min-h-[220px]">
+            <div className="flex justify-between items-start">
+               <div className="space-y-1">
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Payments</p>
+                  <h3 className="text-xl font-black text-gray-900 dark:text-white">Fee Module</h3>
+               </div>
+               <div className="p-3 bg-yellow-50 dark:bg-yellow-900/30 rounded-2xl text-yellow-600">
+                  <MdPayments className="w-6 h-6" />
+               </div>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="p-6 bg-yellow-50/50 dark:bg-yellow-900/10 rounded-2xl text-center">
+                  <p className="text-xs font-bold text-yellow-700 dark:text-yellow-500 uppercase tracking-widest">System Update Pending</p>
+                  <Badge className="mt-2 bg-yellow-100 text-yellow-700 border-none">COMING SOON</Badge>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Chart Card */}
-        <Card className="rounded-2xl shadow-xl border-none bg-gradient-to-br from-white to-gray-50 dark:from-gray-800 dark:to-gray-900 overflow-hidden hover:shadow-2xl transition-all duration-500 hover:scale-[1.02] md:col-span-2 lg:col-span-1 animate-slideUp" style={{ animationDelay: "0.4s" }}>
+      </div>
+
+      {/* Activity Overview Card */}
+      <Card className="rounded-[2.5rem] shadow-xl border-none bg-white dark:bg-gray-800 overflow-hidden hover:shadow-2xl transition-all duration-500 animate-slideUp" style={{ animationDelay: "0.6s" }}>
           <div className="h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg font-bold">
-              <div className="p-2 bg-indigo-100 dark:bg-indigo-900 rounded-lg">
-                <TrendingUp className="text-indigo-600 dark:text-indigo-400" />
+          <CardHeader className="pb-3 p-8">
+            <CardTitle className="flex items-center gap-2 text-xl font-black tracking-tight text-gray-900 dark:text-white uppercase tracking-tighter">
+              <div className="p-3 bg-indigo-50 dark:bg-indigo-900 rounded-2xl text-indigo-600">
+                <TrendingUp className="w-6 h-6" />
               </div>
-              Activity Overview
+              Financial Pulse
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-2 flex items-center justify-center min-h-[280px]">
+          <CardContent className="p-8 pt-2 flex items-center justify-center min-h-[300px]">
             <PaymentsChart />
           </CardContent>
-        </Card>
-      </div>
+      </Card>
 
       <style>{`
         @keyframes slideUp {
@@ -592,7 +739,7 @@ function Dashboard() {
       {showPayModal && (
         <ManualPaymentModal
           onClose={() => setShowPayModal(false)}
-          totalAmount={(collections || []).reduce((acc, c) => acc + (c.amount || 0), 0)}
+          totalAmount={(collections || []).reduce((acc, c) => acc + (c.contributionPerMember || 0), 0)}
         />
       )}
 
@@ -666,11 +813,11 @@ function Dashboard() {
               {/* Amount Showcase */}
               <div className="bg-gradient-to-br from-purple-50 via-white to-pink-50 dark:from-purple-900/20 dark:via-gray-900 dark:to-pink-900/20 rounded-2xl p-5 border border-purple-100 dark:border-purple-800/50 flex items-center justify-between shadow-sm">
                 <div className="flex flex-col">
-                  <span className="text-sm font-bold text-gray-900 dark:text-gray-100">Collection Amount</span>
-                  <span className="text-xs font-medium text-gray-500 dark:text-gray-400 mt-0.5">Pending Payment Due</span>
+                  <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Per Member Contribution</span>
+                  <span className="text-sm font-bold text-gray-900 dark:text-gray-100 mt-0.5">Pending Payment Due</span>
                 </div>
                 <span className="text-3xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-                  ₹{selectedCollection.amount?.toLocaleString()}
+                  ₹{(selectedCollection.contributionPerMember || 0)?.toLocaleString()}
                 </span>
               </div>
             </div>

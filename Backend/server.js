@@ -15,6 +15,7 @@ const server = require("http").createServer(app);
 const lobbyRoutes = require("./Routes/lobbyRoutes");
 const hqAdminRoutes = require("./Routes/hqAdminRoutes");
 const divisionAdminRouter = require("./Routes/divisionAdminRoutes");
+const zoneAdminRouter = require("./Routes/zoneAdminRoutes");
 const publicRoutes = require("./Routes/publicRoutes");
 const masterAdminRoute = require("./Routes/masterAdminRoutes");
 const { otpRouter } = require("./Routes/otpRoutes");
@@ -27,6 +28,8 @@ const logger = require('./utils/logger');
 const activityLogger = require('./Middleware/activityLogger');
 const activityLogRoutes = require('./Routes/activityLogRoutes');
 const rawPaymentRoutes = require('./Routes/rawPaymentRoutes');
+const deathClaimRoutes = require('./Routes/deathClaimRoutes');
+const notificationRoutes = require('./Routes/notificationRoutes');
 
 // ===================================================
 //  GLOBAL REQUEST LOGGER
@@ -130,8 +133,11 @@ app.use(activityLogger);
 app.use("/api", authRoutes);
 app.use("/api", memberRoutes);
 app.use("/api/hq-admin", lobbyRoutes);
+app.use("/api/lobby-admin", lobbyRoutes);
 app.use("/api/hq-admin", hqAdminRoutes);
+app.use("/api/lobby-admin", hqAdminRoutes);
 app.use("/api/division-admin", divisionAdminRouter);
+app.use("/api/zone-admin", zoneAdminRouter);
 app.use("/api/public", publicRoutes);
 app.use("/api/master-admin", masterAdminRoute);
 app.use("/api/committee-member", committeeMemberRoutes);
@@ -139,6 +145,8 @@ app.use("/api/wallet", walletRoutes);
 app.use("/api/otp", otpRouter);
 app.use("/api/activity-logs", activityLogRoutes);
 app.use("/api/raw-payments", rawPaymentRoutes);
+app.use("/api/death-claim", deathClaimRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 // ===================================================
 // ERROR HANDLER

@@ -17,6 +17,8 @@ import {
   XCircle,
   Clock,
   ExternalLink,
+  Shield,
+  Award,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -343,29 +345,80 @@ export default function RequestReview() {
 
           {/* Sidebar Audit Form */}
           <div className="space-y-8">
-             {/* HQ Admin Review Insight */}
-             {request.hqAdminReview && request.hqAdminReview.decision !== "pending" && (
-              <Card className="p-6 border-none shadow-md bg-white rounded-3xl border-l-4 border-l-emerald-400">
-                <h2 className="text-sm font-black text-slate-900 mb-4 flex items-center gap-2 uppercase tracking-widest">
-                  <CheckCircle className="h-4 w-4 text-emerald-500" />
-                  HQ Audit Feedback
-                </h2>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-slate-50 flex items-center justify-center font-black text-slate-400 text-xs shadow-inner">
-                      HQ
+             {/* Tiered Admin Feedback Audit Trail */}
+             <div className="space-y-4">
+                {/* Coordinator Remark */}
+                {request.coordinatorReview?.notes && (
+                  <Card className="p-6 border-none shadow-md bg-white rounded-3xl border-l-4 border-l-blue-400">
+                    <h2 className="text-sm font-black text-slate-900 mb-4 flex items-center gap-2 uppercase tracking-widest">
+                      <Shield className="h-4 w-4 text-blue-500" />
+                      Coordinator Insight
+                    </h2>
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center font-black text-blue-400 text-[10px] shadow-inner">
+                          CO
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Verifier</p>
+                          <p className="text-xs font-black text-slate-700">{request.coordinatorReview.reviewerName}</p>
+                        </div>
+                      </div>
+                      <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 italic text-xs text-slate-600 font-medium leading-relaxed">
+                        "{request.coordinatorReview.notes}"
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Reviewer</p>
-                      <p className="text-xs font-black text-slate-700">{request.hqAdminReview.reviewerName}</p>
+                  </Card>
+                )}
+
+                {/* HQ Admin Remark */}
+                {request.hqAdminReview?.notes && (
+                  <Card className="p-6 border-none shadow-md bg-white rounded-3xl border-l-4 border-l-emerald-400">
+                    <h2 className="text-sm font-black text-slate-900 mb-4 flex items-center gap-2 uppercase tracking-widest">
+                      <CheckCircle className="h-4 w-4 text-emerald-500" />
+                      HQ Audit Feedback
+                    </h2>
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-emerald-50 flex items-center justify-center font-black text-emerald-400 text-[10px] shadow-inner">
+                          HQ
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Reviewer</p>
+                          <p className="text-xs font-black text-slate-700">{request.hqAdminReview.reviewerName}</p>
+                        </div>
+                      </div>
+                      <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 italic text-xs text-slate-600 font-medium leading-relaxed">
+                        "{request.hqAdminReview.notes}"
+                      </div>
                     </div>
-                  </div>
-                  <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 italic text-xs text-slate-600 font-medium">
-                    "{request.hqAdminReview.notes}"
-                  </div>
-                </div>
-              </Card>
-            )}
+                  </Card>
+                )}
+
+                {/* Division Admin Remark */}
+                {request.divisionAdminReview?.notes && (
+                  <Card className="p-6 border-none shadow-md bg-white rounded-3xl border-l-4 border-l-indigo-400">
+                    <h2 className="text-sm font-black text-slate-900 mb-4 flex items-center gap-2 uppercase tracking-widest">
+                      <Award className="h-4 w-4 text-indigo-500" />
+                      Division Override Notes
+                    </h2>
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-indigo-50 flex items-center justify-center font-black text-indigo-400 text-[10px] shadow-inner">
+                          DV
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Commanding Officer</p>
+                          <p className="text-xs font-black text-slate-700">{request.divisionAdminReview.reviewerName}</p>
+                        </div>
+                      </div>
+                      <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 italic text-xs text-slate-600 font-medium leading-relaxed">
+                        "{request.divisionAdminReview.notes}"
+                      </div>
+                    </div>
+                  </Card>
+                )}
+             </div>
 
             {/* Decision Actions */}
             <Card className="p-8 border-none shadow-2xl bg-white rounded-[40px] sticky top-10">

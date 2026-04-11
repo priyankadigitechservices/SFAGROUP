@@ -16,7 +16,11 @@ const {
   updateProfilePhoto,
   terminateMembership,
   resetMemberPassword,
-  changePassword
+  changePassword,
+  manualMemberCreation,
+  getPastMembers,
+  getHQCollectionProgress,
+  getHQOperationalStats
 } = require("../Controller/lobbyAdminController");
 
 const { verifyAccessToken } = require("../Middleware/authMiddleware");
@@ -138,12 +142,44 @@ lobbyRoutes.post(
   resetMemberPassword
 );
 
-// Change own password
+lobbyRoutes.post(
+  "/manual-member",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  upload.fields([
+    { name: "profilePhoto", maxCount: 1 },
+    { name: "hrmsScreenshot", maxCount: 1 },
+    { name: "chalakDalScreenshot", maxCount: 1 },
+  ]),
+  manualMemberCreation
+);
+
 lobbyRoutes.post(
   "/change-password",
   verifyAccessToken,
   verifyLobbyAdmin,
   changePassword
+);
+
+lobbyRoutes.get(
+  "/collection-progress",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  getHQCollectionProgress
+);
+
+lobbyRoutes.get(
+  "/operational-stats",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  getHQOperationalStats
+);
+
+lobbyRoutes.get(
+  "/past-members",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  getPastMembers
 );
 
 module.exports = lobbyRoutes;

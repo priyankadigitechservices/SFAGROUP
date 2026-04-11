@@ -7,10 +7,198 @@ const { Collection } = require("../Models/collectionSchema");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 const { SfaCounter } = require("../Models/sfaCounterSchema");
 const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
+const { notify } = require("../utils/notifUtils");
+const logger = require("../utils/logger");
 const { LegacyHistory } = require("../Models/legacyHistorySchema");
 const { MemberAssignment } = require("../Models/memberSchema");
 const { MemberContribution } = require("../Models/memberContributionSchema");
+const FinancialHelpRequest = require("../Models/financialRequestSchema");
 const checkIdentityConflict = require("../utils/checkIdentityConflict");
+const FormReferenceNumberGenerator = require("../utils/FormReferenceNumberGenerator");
+const { TransferRequest } = require("../Models/transferRequestSchema");
+const bcrypt = require("bcrypt");
+
+const getPastMembers = async (req, res) => {
+  try {
+    const { division } = req.user;
+    if (!division) {
+      return res.status(400).json({ success: false, message: "Division identification missing." });
+    }
+
+    // Members who transferred OUT of this division
+    const pastMembers = await TransferRequest.find({
+      oldDivision: division,
+      newDivision: { $ne: division },
+      status: "approved"
+    })
+    .populate("userId", "name email phone sfaId avatar Avatar")
+    .populate("newHQ", "name")
+    .populate("newDivision", "name")
+    .sort({ reviewedAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      members: pastMembers
+    });
+  } catch (error) {
+    console.error("Error fetching division past members:", error);
+    return res.status(500).json({ success: false, message: "Server error while fetching historical database" });
+  }
+};
+
+const manualMemberCreation = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const {
+      name,
+      fatherName,
+      pfNumber,
+      hrmsId,
+      cmsId,
+      dateOfBirth,
+      phone,
+      whatsappNumber,
+      email,
+      designation,
+      bloodGroup,
+      currentStatus,
+      nominees,
+      notes,
+      hqId, // Selected Lobby ID
+    } = req.body;
+
+    const { division, zone } = req.user;
+
+    // 1. Check for duplicates
+    const hasConflict = await checkIdentityConflict({
+      session,
+      hrmsId,
+      cmsId,
+      pfNumber,
+    });
+
+    if (hasConflict) {
+      throw new Error("IDENTITY_CONFLICT");
+    }
+
+    const emailExists = await User.findOne({ email }).session(session);
+    if (emailExists) {
+      throw new Error("EMAIL_EXISTS");
+    }
+
+    // 2. Generate Credentials
+    let last4PF = "12345";
+    if (pfNumber && pfNumber.length >= 4) {
+      last4PF = pfNumber.slice(-4);
+    }
+    const defaultPassword = `SFA@${last4PF}`;
+    const hashedPassword = await bcrypt.hash(defaultPassword, 10);
+
+    // 3. Create User
+    const newUser = new User({
+      name: name.toUpperCase(),
+      email: email.toLowerCase(),
+      phone,
+      password: hashedPassword,
+      dob: dateOfBirth ? new Date(dateOfBirth) : null,
+      division,
+      railway_zone: zone,
+      hq: hqId,
+      designation,
+      role: ["Member"],
+      membershipStatus: "pending",
+      hasAcceptedTnC: true,
+    });
+
+    await newUser.save({ session });
+
+    // 4. File Uploads
+    const hrmsScreenshot = req.files?.hrmsScreenshot?.[0];
+    const chalakDalScreenshot = req.files?.chalakDalScreenshot?.[0];
+
+    const uploadPromises = [];
+    uploadPromises.push(
+      hrmsScreenshot
+        ? uploadToCloudinary(hrmsScreenshot.buffer)
+        : Promise.resolve({ secure_url: "no-hrms-screenshot" })
+    );
+    uploadPromises.push(
+      chalakDalScreenshot
+        ? uploadToCloudinary(chalakDalScreenshot.buffer)
+        : Promise.resolve({ secure_url: "no-chalakdal-screenshot" })
+    );
+
+    const [hrmsFile, chalakDalFile] = await Promise.all(uploadPromises);
+
+    // 5. Create Application Form
+    const parsedNominees = typeof nominees === "string" ? JSON.parse(nominees) : nominees || [];
+
+    const newForm = new Form({
+      userId: newUser._id,
+      formId: FormReferenceNumberGenerator("SFA"),
+      formStatus: "pending",
+      isActive: true,
+      formName: "SFA Membership Enrollment (Manual Entry)",
+      workingStatus: currentStatus?.toLowerCase() || "working",
+      joiningDate: new Date(),
+      currentStage: "HQ",
+      formData: {
+        fatherName,
+        pfNumber: pfNumber?.toUpperCase(),
+        hrmsId: hrmsId?.toUpperCase(),
+        cmsId: cmsId?.toUpperCase(),
+        bloodGroup,
+        dateOfBirth,
+        whatsappNumber,
+        hrmsScreenshot: hrmsFile.secure_url,
+        chalakDalScreenshot: chalakDalFile.secure_url,
+        nominees: parsedNominees,
+        notes,
+      },
+    });
+
+    await newForm.save({ session });
+
+    await session.commitTransaction();
+    session.endSession();
+
+    return res.status(201).json({
+      success: true,
+      message: "Member created successfully and is now awaiting verification.",
+      credentials: {
+        username: email,
+        password: defaultPassword,
+      },
+      formId: newForm.formId,
+    });
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+
+    if (error.message === "IDENTITY_CONFLICT") {
+      return res.status(409).json({
+        success: false,
+        message: "A member with this HRMS ID, CMS ID, or PF Number already exists.",
+      });
+    }
+
+    if (error.message === "EMAIL_EXISTS") {
+      return res.status(409).json({
+        success: false,
+        message: "A user with this email address already exists.",
+      });
+    }
+
+    console.error("❌ Error in manualMemberCreation (Division):", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while creating member manually.",
+    });
+  }
+};
+
 
 
 
@@ -20,19 +208,44 @@ const getDivisionDashboardStats = async (req, res) => {
 
     const hqApprovedFilter = {
       division: divisionId,
-      "approvalFlow.HqAdmin.status": "approved", // Note: Verify casing of hqAdmin
+      "approvalFlow.hqAdmin.status": "approved", // FIXED CASE
     };
 
     // Parallelize counting for maximum speed
     const [
       totalMembers,
-      totalApplications,
+      pendingJoinRequests,
+      totalHelpRequests,
+      totalCoordinators,
       activeCollectionsCount,
       totalAmountResult,
       hqs
     ] = await Promise.all([
-      User.countDocuments({ division: divisionId, role: "Member" }),
-      Form.countDocuments(hqApprovedFilter),
+      User.countDocuments({ division: divisionId, role: "Member", sfaId: { $ne: null }, isActive: true }),
+      Form.countDocuments({ ...hqApprovedFilter, formStatus: "pending" }),
+      // Optimized Help Request Count for Division using Aggregation
+      (async () => {
+        try {
+          const result = await FinancialHelpRequest.aggregate([
+            {
+              $lookup: {
+                from: "users",
+                localField: "memberId",
+                foreignField: "_id",
+                as: "member"
+              }
+            },
+            { $unwind: "$member" },
+            { $match: { "member.division": new mongoose.Types.ObjectId(divisionId) } },
+            { $count: "total" }
+          ]);
+          return result[0]?.total || 0;
+        } catch (err) {
+          console.error("Aggregation Error counting help requests:", err);
+          return 0;
+        }
+      })(),
+      User.countDocuments({ division: divisionId, role: "Collection Admin" }),
       Collection.countDocuments({ division: divisionId, status: "active" }),
       Collection.aggregate([
         { $match: { division: new mongoose.Types.ObjectId(divisionId), status: "active" } },
@@ -43,11 +256,12 @@ const getDivisionDashboardStats = async (req, res) => {
 
     const activeCollectionAmount = totalAmountResult[0]?.total || 0;
 
-
     return res.status(200).json({
       success: true,
       totalMembers,
-      totalApplications,
+      pendingJoinRequests,
+      totalHelpRequests,
+      totalCoordinators,
       totalHQs: hqs.length,
       activeCollectionsCount,
       activeCollectionAmount,
@@ -189,6 +403,158 @@ const getMembersHQWise = async (req, res) => {
   }
 };
 
+const getDivisionRegistry = async (req, res) => {
+  try {
+    const divisionId = req.user.division;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const sortField = req.query.sortField || "name";
+    const sortOrder = req.query.sortOrder === "desc" ? -1 : 1;
+    
+    const { 
+      filter, 
+      hqId, 
+      bloodGroup, 
+      department, 
+      coordinatorId, 
+      status 
+    } = req.query;
+
+    const filterObj = { 
+      division: divisionId, 
+      role: "Member"
+    };
+
+    if (status && status !== 'all' && status !== 'undefined' && status !== 'null') {
+      if (status === 'active') {
+        filterObj.membershipStatus = "approved";
+        filterObj.isActive = true;
+      } else if (status === 'blocked') {
+        filterObj.isActive = false;
+      } else if (status === 'terminated') {
+        filterObj.membershipStatus = "withdrawn";
+      } else {
+        filterObj.membershipStatus = status;
+      }
+    } else if (!filter) {
+      filterObj.isActive = true;
+      filterObj.sfaId = { $ne: null };
+    }
+
+    if (filter && filter.trim() !== '') {
+      filterObj.$or = [
+        { name: { $regex: filter.trim(), $options: "i" } },
+        { sfaId: { $regex: filter.trim(), $options: "i" } }
+      ];
+    }
+
+    if (hqId && hqId !== 'all' && hqId !== 'undefined' && hqId !== 'null') {
+      filterObj.hq = hqId;
+    }
+    
+    if (department && department !== 'all' && department !== 'undefined' && department !== 'null') {
+      filterObj.department = department;
+    }
+
+    if (coordinatorId && coordinatorId !== 'all' && coordinatorId !== 'undefined' && coordinatorId !== 'null') {
+      try {
+        const assignedMemberIds = await MemberAssignment.find({ 
+          coordinator: coordinatorId 
+        }).distinct("member");
+        filterObj._id = { $in: assignedMemberIds };
+      } catch (err) {
+        console.error("Error filtering by coordinator:", err);
+      }
+    }
+
+    const totalMembers = await User.countDocuments(filterObj);
+    const totalPages = Math.ceil(totalMembers / limit);
+
+    const members = await User.find(filterObj)
+      .populate("designation", "name")
+      .populate("railway_zone", "name")
+      .populate("division", "name")
+      .populate("department", "name")
+      .populate("hq", "name code")
+      .populate("membershipRecordId")
+      .sort({ [sortField]: sortOrder })
+      .skip((page - 1) * limit)
+      .limit(limit);
+
+    const membersWithDetails = await Promise.all(
+      members.map(async (member) => {
+        let totalContributions = 0;
+        let totalAidReceived = 0;
+        let assignment = null;
+
+        try {
+          // Explicitly cast to ObjectId for aggregation
+          const memberIdForAgg = new mongoose.Types.ObjectId(member._id);
+          
+          const stats = await Promise.all([
+            MemberContribution.aggregate([
+              { $match: { memberId: memberIdForAgg, paymentStatus: "paid" } },
+              { $group: { _id: null, total: { $sum: "$amountPaid" } } }
+            ]),
+            Collection.aggregate([
+              { $match: { beneficiaryId: memberIdForAgg, status: "completed" } },
+              { $group: { _id: null, total: { $sum: "$amount" } } }
+            ]),
+            MemberAssignment.findOne({ member: member._id }).populate("coordinator", "name")
+          ]);
+
+          totalContributions = stats[0][0]?.total || 0;
+          totalAidReceived = stats[1].length > 0 ? stats[1][0]?.total || 0 : 0;
+          assignment = stats[2];
+        } catch (err) {
+          console.error(`Member details fetch failed for ${member._id}:`, err.message);
+        }
+
+        const [totalApplications, applications] = await Promise.all([
+          Form.countDocuments({ userId: member._id }),
+          Form.find({ userId: member._id }).sort({ createdAt: -1 }).limit(5)
+        ]);
+
+        return {
+          member,
+          totalApplications,
+          applications,
+          assignment: {
+            coordinatorName: assignment?.coordinator?.name || "UNASSIGNED",
+            assignedAt: assignment?.assignedAt || null,
+          },
+          financialStats: {
+              totalContributions: totalContributions,
+              totalAidReceived: totalAidReceived,
+          }
+        };
+      })
+    );
+
+    let finalMembers = membersWithDetails;
+    if (bloodGroup && bloodGroup !== 'all') {
+      finalMembers = membersWithDetails.filter(m => 
+        m.member.membershipRecordId?.formData?.bloodGroup === bloodGroup
+      );
+    }
+
+    return res.status(200).json({
+      members: finalMembers,
+      page,
+      totalPages,
+      totalMembers,
+    });
+  } catch (error) {
+    console.error("Registry Fetch Fatal Error:", error);
+    return res.status(500).json({
+      message: "An internal server error occurred while retrieving the member registry.",
+      error: process.env.NODE_ENV === "development" ? error.message : undefined
+    });
+  }
+};
+
+
+
 const getAllHQAdmins = async (req, res) => {
   try {
     const division = req.user.division;
@@ -247,7 +613,7 @@ const getDivisionMembers = async (req, res) => {
   try {
     const division = req.user.division;
 
-    const members = await User.find({ division, role: "Member", isActive: true })
+    const members = await User.find({ division, role: "Member", isActive: true, sfaId: { $ne: null } })
       .select("_id name email hrmsId cmsId profilePhoto");
 
     return res.status(200).json({ success: true, members });
@@ -259,6 +625,15 @@ const getDivisionMembers = async (req, res) => {
 // Initiate new collection (single)
 const initiateCollection = async (req, res) => {
   try {
+    const { Division } = require("../Models/divisionSchema");
+    const div = await Division.findById(req.user.division).populate("zone");
+    
+    if (div && (div.workingStatus !== "active" || div.zone?.workingStatus !== "active")) {
+      return res.status(403).json({ 
+        success: false, 
+        message: `Action Blocked: Systems for this unit are currently ${div.workingStatus || div.zone?.workingStatus || 'suspended'} by Master Admin.` 
+      });
+    }
     const { beneficiaryId, amount, collectionType = "general" } = req.body;
 
     // Check if beneficiary is active
@@ -288,33 +663,29 @@ const initiateCollection = async (req, res) => {
 // Initiate bulk collections (multiple beneficiaries)
 const initiateBulkCollection = async (req, res) => {
   try {
-    const { beneficiaryIds, collectionType, divisions, amount } = req.body;
+    const { Division } = require("../Models/divisionSchema");
+    const div = await Division.findById(req.user.division).populate("zone");
+
+    if (div && (div.workingStatus !== "active" || div.zone?.workingStatus !== "active")) {
+      return res.status(403).json({ 
+        success: false, 
+        message: `Action Blocked: Systems for this unit are currently ${div.workingStatus || div.zone?.workingStatus || 'suspended'} by Master Admin.` 
+      });
+    }
+    const { beneficiaries, contributingDivisions } = req.body;
 
     // Validate inputs
-    if (!beneficiaryIds || !Array.isArray(beneficiaryIds) || beneficiaryIds.length === 0) {
+    if (!beneficiaries || !Array.isArray(beneficiaries) || beneficiaries.length === 0) {
       return res.status(400).json({ success: false, message: "No beneficiaries selected" });
     }
 
-    if (!collectionType || !["general", "special"].includes(collectionType)) {
-      return res.status(400).json({ success: false, message: "Invalid collection type" });
-    }
-
-    if (!divisions || !Array.isArray(divisions) || divisions.length === 0) {
+    if (!contributingDivisions || !Array.isArray(contributingDivisions) || contributingDivisions.length === 0) {
       return res.status(400).json({ success: false, message: "No divisions selected" });
     }
 
-    if (!amount || amount <= 0) {
-      return res.status(400).json({ success: false, message: "Invalid amount" });
-    }
-
-    beneficiaries.forEach(b => {
-      // Logic to find beneficiary and check isActive could be added here if not verified earlier
-    });
-
-    const collectionsToCreate = [];
-    
     // Validate all beneficiaries are ACTIVE before proceeding
-    const selectedUsers = await User.find({ _id: { $in: beneficiaries.map(b => b.memberId || b.requestId) } });
+    const selectedUserIds = beneficiaries.map(b => b.memberId || b.requestId);
+    const selectedUsers = await User.find({ _id: { $in: selectedUserIds } });
     const inactiveFound = selectedUsers.some(u => !u.isActive);
 
     if (inactiveFound) {
@@ -323,14 +694,35 @@ const initiateBulkCollection = async (req, res) => {
         message: "Action Blocked: One or more selected beneficiaries are deactivated. Please remove them from the list." 
       });
     }
+
+    // Get member counts for each division to calculate TOTAL POOL
+    const divisionCounts = await Promise.all(
+      contributingDivisions.map(async (divId) => {
+        const count = await User.countDocuments({ division: divId, role: "Member", sfaId: { $ne: null }, isActive: true });
+        return { divId, count };
+      })
+    );
+
+    const collectionsToCreate = [];
     
-    for (const beneficiaryId of beneficiaryIds) {
-      for (const divisionId of divisions) {
+    for (const b of beneficiaries) {
+      const beneficiaryId = b.memberId || b.requestId;
+      const contributionPerMember = Number(b.amount || 0); // Amount from frontend is the individual share
+      const caseType = b.caseType || 'general';
+      const collectionType = b.collectionType || 'general';
+      const isGlobal = !!b.isGlobal;
+      
+      for (const divInfo of divisionCounts) {
+        const totalFundAmount = contributionPerMember * divInfo.count; // Total pool target for this beneficiary in this division
+        
         collectionsToCreate.push({
           beneficiaryId,
-          amount,
+          amount: totalFundAmount || contributionPerMember, // Fallback if count is 0
+          contributionPerMember: contributionPerMember,
+          caseType,
           collectionType,
-          division: divisionId,
+          isGlobal,
+          division: divInfo.divId,
           initiatedBy: req.user.id,
         });
       }
@@ -340,13 +732,13 @@ const initiateBulkCollection = async (req, res) => {
 
     return res.status(201).json({ 
       success: true, 
-      message: `Created ${createdCollections.length} collections`,
+      message: `Created ${createdCollections.length} collections successfully!`,
       count: createdCollections.length,
       collections: createdCollections 
     });
   } catch (err) {
     console.error("Error initiating bulk collection:", err);
-    return res.status(500).json({ success: false, message: "Server error" });
+    return res.status(500).json({ success: false, message: "Server error", error: err.message });
   }
 };
 
@@ -441,6 +833,205 @@ const deleteCollection = async (req, res) => {
   }
 };
 
+/**
+ * @route   POST /api/division-admin/finalize-collection
+ * @desc    Complete a collection cycle and apply non-payment rules (3-month block logic)
+ * @access  Division Admin
+ */
+const finalizeCollection = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  try {
+    const { collectionId } = req.body;
+    const adminDivisionId = req.user.division;
+
+    const collection = await Collection.findById(collectionId).session(session);
+    if (!collection) {
+      return res.status(404).json({ success: false, message: "Collection not found" });
+    }
+
+    if (collection.division.toString() !== adminDivisionId.toString()) {
+      return res.status(403).json({ success: false, message: "Unauthorized: This collection does not belong to your division." });
+    }
+
+    if (collection.status === "completed") {
+      return res.status(400).json({ success: false, message: "Collection already finalized." });
+    }
+
+    // 1. Mark as completed
+    collection.status = "completed";
+    await collection.save({ session });
+
+    // 2. Identify Non-Payers
+    // Logic: Identify all members in the contributing divisions (or just the local division)
+    // For now, assume it's the division that initiated it.
+    const allMembersInDivision = await User.find({ 
+      division: collection.division, 
+      role: "Member",
+      isActive: true 
+    }).session(session);
+
+    const { MemberContribution } = require("../Models/memberContributionSchema");
+    const contributions = await MemberContribution.find({ 
+      collectionId: collection._id,
+      paymentStatus: "paid"
+    }).session(session);
+
+    const paidMemberIds = new Set(contributions.map(c => c.memberId.toString()));
+    const nonPayers = allMembersInDivision.filter(m => !paidMemberIds.has(m._id.toString()));
+
+    const { MemberWallet } = require("../Models/walletSchema");
+
+    for (const member of nonPayers) {
+      // Update wallet tracking
+      let wallet = await MemberWallet.findOne({ memberId: member._id }).session(session);
+      
+      if (!wallet) {
+        // Create wallet if not exists (should normally exist)
+        wallet = new MemberWallet({
+          memberId: member._id,
+          division: member.division,
+          hq: member.hq
+        });
+      }
+
+      wallet.consecutiveUnpaidCycles = (wallet.consecutiveUnpaidCycles || 0) + 1;
+      wallet.totalDue = (wallet.totalDue || 0) + (collection.contributionPerMember || 0);
+
+      // Rule: Month 3 (3 consecutive cycles) = Block
+      if (wallet.consecutiveUnpaidCycles >= 3) {
+        member.isActive = false;
+        member.membershipStatus = "suspended";
+        await member.save({ session });
+      }
+
+      await wallet.save({ session });
+    }
+
+    await session.commitTransaction();
+    return res.status(200).json({ 
+      success: true, 
+      message: `Collection finalized successfully. ${nonPayers.length} members flagged for non-payment.`,
+      nonPayersCount: nonPayers.length
+    });
+
+  } catch (err) {
+    await session.abortTransaction();
+    console.error("Finalize Error:", err);
+    return res.status(500).json({ success: false, message: "Server error while finalizing collection" });
+  } finally {
+    session.endSession();
+  }
+};
+
+/**
+ * @route   GET /api/coordinator/monthly-report
+ * @desc    Get summary of collections for the current month
+ * @access  Coordinator (Collection Admin)
+ */
+const getCoordinatorMonthlyReport = async (req, res) => {
+  try {
+    const coordinatorId = req.user.id;
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+    const { WalletTransaction } = require("../Models/walletSchema");
+    const { MemberAssignment } = require("../Models/memberAssignmentSchema");
+
+    // 1. Get total members assigned
+    const membersCount = await MemberAssignment.countDocuments({ coordinator: coordinatorId });
+
+    // 2. Get credits (deposits) this month
+    const deposits = await WalletTransaction.aggregate([
+      {
+        $match: {
+          coordinatorId: new mongoose.Types.ObjectId(coordinatorId),
+          direction: "credit",
+          type: { $in: ["deposit", "coordinator_deposit_credit"] },
+          createdAt: { $gte: startOfMonth, $lte: endOfMonth }
+        }
+      },
+      { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } }
+    ]);
+
+    // 3. Get collection deductions this month
+    const deductions = await WalletTransaction.aggregate([
+      {
+        $match: {
+          coordinatorId: new mongoose.Types.ObjectId(coordinatorId),
+          direction: "debit",
+          type: { $in: ["collection_deduction", "coordinator_collection_debit"] },
+          createdAt: { $gte: startOfMonth, $lte: endOfMonth }
+        }
+      },
+      { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } }
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      report: {
+        month: now.toLocaleString('en-US', { month: 'long' }),
+        year: now.getFullYear(),
+        assignedMembers: membersCount,
+        collectionPeriod: { start: startOfMonth, end: endOfMonth },
+        stats: {
+          totalCollected: deposits[0]?.total || 0,
+          collectionCount: deposits[0]?.count || 0,
+          totalDisbursed: deductions[0]?.total || 0,
+          deductionCount: deductions[0]?.count || 0
+        }
+      }
+    });
+  } catch (error) {
+    console.error("Monthly Report Error:", error);
+    return res.status(500).json({ success: false, message: "Failed to generate monthly report" });
+  }
+};
+
+/**
+ * @route   GET /api/coordinator/yearly-report
+ * @desc    Get summary of collections for the current year
+ * @access  Coordinator (Collection Admin)
+ */
+const getCoordinatorYearlyReport = async (req, res) => {
+  try {
+    const coordinatorId = req.user.id;
+    const now = new Date();
+    const startOfYear = new Date(now.getFullYear(), 0, 1);
+    const endOfYear = new Date(now.getFullYear(), 11, 31);
+
+    const { WalletTransaction } = require("../Models/walletSchema");
+
+    const monthlyBreakdown = await WalletTransaction.aggregate([
+      {
+        $match: {
+          coordinatorId: new mongoose.Types.ObjectId(coordinatorId),
+          direction: "credit",
+          createdAt: { $gte: startOfYear, $lte: endOfYear }
+        }
+      },
+      {
+        $group: {
+          _id: { month: { $month: "$createdAt" } },
+          total: { $sum: "$amount" }
+        }
+      },
+      { $sort: { "_id.month": 1 } }
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      report: {
+        year: now.getFullYear(),
+        monthlyBreakdown
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: "Failed to generate yearly report" });
+  }
+};
+
 // collection controller ends
 
 
@@ -513,7 +1104,7 @@ const revokeHQAdmin = async (req, res) => {
 
 const createAnnouncement = async (req, res) => {
   try {
-    const { title, message, priority, rolesAllowedToView, targetHQ, scope } =
+    const { title, message, priority, rolesAllowedToView, targetHQ, scope, type } =
       req.body;
     // Extract user details from token/session
     const { id: userId, zone, division } = req.user;
@@ -539,6 +1130,7 @@ const createAnnouncement = async (req, res) => {
         : ["Member", "HQ Admin", "Division Admin"], // default roles
       rolesAllowedToCreate: ["Division Admin"],
       priority: priority || "Medium",
+      announcementType: type || "General",
       targetScope: scope,
       targetZone: new mongoose.Types.ObjectId(zone),
       targetDivision: new mongoose.Types.ObjectId(division),
@@ -745,7 +1337,6 @@ const getDivisionAdminApplications = async (req, res) => {
 
     const matchCondition = {
       "user.division": new mongoose.Types.ObjectId(division),
-      "approvalFlow.hqAdmin.status": "approved", // FIXED CASE
     };
 
     // Dynamic fields
@@ -906,6 +1497,11 @@ const updateDivisionApprovalStatus = async (req, res) => {
       throw new Error("FORM_NOT_FOUND");
     }
 
+    // Block review if withdrawn
+    if (form.isWithdrawn || form.formStatus === "withdrawn") {
+      throw new Error("FORM_WITHDRAWN");
+    }
+
     /* ===============================
        PRE-CONDITIONS
     =============================== */
@@ -993,10 +1589,10 @@ const updateDivisionApprovalStatus = async (req, res) => {
         throw new Error("IDENTITY_CONFLICT");
       }
 
-      // ✅ Safe to approve
+      // ✅ Safe to approve — Division is the final stage
       form.rejectionNote = "";
-      form.formStatus = "pending";
-      form.currentStage = "Zone";
+      form.formStatus = "approved";
+      form.currentStage = "Completed";
 
       form.approvalFlow.divisionAdmin = {
         status: "approved",
@@ -1042,6 +1638,13 @@ const updateDivisionApprovalStatus = async (req, res) => {
       return res.status(403).json({
         success: false,
         message: "Decision has already been finalized and cannot be changed.",
+      });
+    }
+
+    if (error.message === "FORM_WITHDRAWN") {
+      return res.status(403).json({
+        success: false,
+        message: "This application has been withdrawn by the member and cannot be modified.",
       });
     }
 
@@ -1416,12 +2019,18 @@ const generateSfaId = async (req, res) => {
         cmsId: form.formData.cmsId,
         whatsappNumber: form.formData.whatsappNumber,
 
-        passportPhoto: form.formData.passportPhoto,
         hrmsScreenshot: form.formData.hrmsScreenshot,
         chalakDalScreenshot: form.formData.chalakDalScreenshot,
+        profilePhoto: form.formData.profilePhoto,
 
         bloodGroup: form.formData.bloodGroup,
         dateOfBirth: form.formData.dateOfBirth,
+
+        bankName: form.formData.bankName,
+        branchName: form.formData.branchName,
+        accountNo: form.formData.accountNo,
+        ifscCode: form.formData.ifscCode,
+        accountHolderName: form.formData.accountHolderName,
 
         nominees: form.formData.nominees || [],
       },
@@ -1439,6 +2048,16 @@ const generateSfaId = async (req, res) => {
     user.activeFormId = null;
 
     await user.save();
+
+    // 8️⃣ NOTIFY USER
+    await notify({
+      recipientId: user._id,
+      title: "Membership Approved 🎉",
+      message: `Congratulations! Your SFA membership has been approved. Your SFA ID is ${finalSfaId}.`,
+      type: "APPROVAL",
+      link: "/member/myprofile",
+      metadata: { sfaId: finalSfaId }
+    });
 
     // =================================================
     // 7️⃣ FINAL RESPONSE
@@ -1556,6 +2175,143 @@ const terminateMembership = async (req, res) => {
   }
 };
 
+const markMemberAsDeceased = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  try {
+    const { memberId, reason } = req.body;
+    const adminDivision = req.user.division;
+    const { FinancialHelpRequest } = require("../Models/financialRequestSchema");
+
+    // 1. Validate Member
+    const member = await User.findById(memberId).session(session);
+    if (!member) {
+      return res.status(404).json({ success: false, message: "Member not found" });
+    }
+
+    // 2. Authorization Check (Same Division)
+    if (member.division.toString() !== adminDivision.toString()) {
+      return res.status(403).json({ 
+        success: false, 
+        message: "Unauthorized: Member does not belong to your division." 
+      });
+    }
+
+    // 3. Handle Death Certificate Upload
+    let deathCertificateUrl = "";
+    if (req.file) {
+      const result = await uploadToCloudinary(req.file.buffer);
+      deathCertificateUrl = result.secure_url;
+    }
+
+    // 4. Update Membership Record
+    if (member.membershipRecordId) {
+      await SfaMembershipDetails.findByIdAndUpdate(member.membershipRecordId, {
+        isActive: false,
+        endDate: new Date(),
+        endReason: "deceased",
+        userEndReason: reason || "Marked as deceased by Division Admin",
+        $set: { "formData.deathCertificate": deathCertificateUrl }
+      }).session(session);
+    }
+
+    // 5. Update User Status
+    member.membershipStatus = "deceased";
+    member.isActive = false;
+    member.statusHistory.push({
+      isActive: false,
+      reason: reason || "Member marked as deceased",
+      updatedBy: req.user.id,
+      updatedAt: new Date()
+    });
+
+    await member.save({ session });
+
+    // 6. GENERATE DEATH CLAIM HELP REQUEST (AUTOMATIC)
+    const today = new Date();
+    const requestMonth = today.toLocaleString('default', { month: 'long' });
+    const requestYear = today.getFullYear();
+
+    // Check if request already exists for this month/year to avoid duplicates
+    const existingRequest = await FinancialHelpRequest.findOne({
+      memberId: member._id,
+      caseType: "death",
+      requestMonth,
+      requestYear
+    }).session(session);
+
+    if (!existingRequest) {
+      // Get Committee Members for automatic assignment
+      const committeeMembers = await User.find({
+        division: member.division,
+        role: "General Committee Member",
+        isActive: true
+      }).session(session);
+
+      const committeeReviews = committeeMembers.map(cm => ({
+        committeeMemberId: cm._id,
+        memberName: cm.name,
+        memberDesignation: "General Committee Member",
+        isLocked: false
+      }));
+
+      const deathClaimRequest = new FinancialHelpRequest({
+        memberId: member._id,
+        memberName: member.name,
+        memberCMSID: member.cmsId || member.hrmsId,
+        requestMonth,
+        requestYear,
+        briefDescription: `System Generated Death Claim: ${reason || "No specific remarks provided by administrator."}`,
+        caseType: "death",
+        verifiedStrategy: 'general',
+        currentStatus: "division_committee_review",
+        isManualInitiation: true,
+        initiatedBy: {
+          adminId: req.user.id,
+          adminName: req.user.name,
+          adminRole: "Division Admin"
+        },
+        paySlipFile: deathCertificateUrl || "DEATH_CERT_REQUIRED", 
+        declarationAccepted: true,
+        committeeReviews
+      });
+
+      deathClaimRequest.addHistory(
+        "MANUAL_INITIATION_DECEASED",
+        req.user.id,
+        req.user.name,
+        "Division Admin",
+        `Member marked as deceased. Automatic death claim case initiated. Remarks: ${reason || "None"}`,
+        "none",
+        "division_committee_review"
+      );
+
+      await deathClaimRequest.save({ session });
+    }
+
+    await session.commitTransaction();
+    session.endSession();
+
+    return res.status(200).json({
+      success: true,
+      message: "Member marked as deceased and Death Claim initiated.",
+      data: {
+        membershipStatus: "deceased",
+        deathCertificate: deathCertificateUrl
+      }
+    });
+
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+    console.error("Error in markMemberAsDeceased:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while marking member as deceased.",
+    });
+  }
+};
+
 /**
  * POST /change-password
  * Allow Division Admin to change their own password
@@ -1632,12 +2388,224 @@ const changePassword = async (req, res) => {
   }
 };
 
+/**
+ * @route   POST /api/division-admin/initiate-manual-request
+ * @desc    Initiate a financial aid request manually for a member
+ * @access  Division Admin
+ */
+const initiateManualHelpRequest = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { 
+      memberId, 
+      requestMonth, 
+      requestYear, 
+      briefDescription, 
+      caseType,
+      amount,
+      notes 
+    } = req.body;
+
+    // Validation
+    if (!memberId || !requestMonth || !requestYear || !briefDescription || !caseType || !amount) {
+      return res.status(400).json({ message: "Missing required fields for manual initiation." });
+    }
+
+    const member = await User.findById(memberId);
+    if (!member) {
+      return res.status(404).json({ message: "Beneficiary member not found." });
+    }
+
+    // Logic for existing request check
+    const existing = await FinancialHelpRequest.findOne({ 
+      memberId, 
+      requestMonth, 
+      requestYear 
+    }).session(session);
+
+    if (existing) {
+      await session.abortTransaction();
+      return res.status(400).json({ message: "Request already exists for this member in the specified period." });
+    }
+
+    // NEW: Automatic Assignment to all committee members in the division
+    const committeeMembers = await User.find({
+      division: member.division,
+      role: "General Committee Member",
+      isActive: true
+    }).session(session);
+
+    const committeeReviews = committeeMembers.map(cm => ({
+      committeeMemberId: cm._id,
+      memberName: cm.name,
+      memberDesignation: "General Committee Member",
+      isLocked: false
+    }));
+
+    // Create the manual request
+    const manualRequest = new FinancialHelpRequest({
+      memberId,
+      memberName: member.name,
+      memberCMSID: member.cmsId || member.hrmsId,
+      requestMonth,
+      requestYear,
+      briefDescription,
+      caseType: caseType || 'general',
+      verifiedStrategy: 'general', // Default, committee can change
+      currentStatus: "division_committee_review", // Points to first node in manual workflow
+      isManualInitiation: true,
+      initiatedBy: {
+        adminId: req.user.id,
+        adminName: req.user.name,
+        adminRole: "Division Admin"
+      },
+      // Cache the target amount (important for activation)
+      // Note: We use a placeholder paySlipFile or similar if it's mandatory in schema
+      paySlipFile: "MANUAL_INITIATION_OVERRIDE", 
+      declarationAccepted: true,
+      committeeReviews // NEW: Pre-assigned reviewers
+    });
+
+    // Add History
+    manualRequest.addHistory(
+      "MANUAL_INITIATION",
+      req.user.id,
+      req.user.name,
+      "Division Admin",
+      notes || "Manual recruitment for aid initiated by administration.",
+      "none",
+      "division_committee_review"
+    );
+
+    await manualRequest.save({ session });
+    await session.commitTransaction();
+
+    return res.status(201).json({
+      success: true,
+      message: "Manual aid request initiated and forwarded to Division Committee.",
+      data: manualRequest
+    });
+
+  } catch (error) {
+    await session.abortTransaction();
+    console.error("Error in manual initiation:", error);
+    return res.status(500).json({ message: "Internal server error during manual initiation." });
+  } finally {
+    session.endSession();
+  }
+};
+
+/**
+ * @route   POST /api/division-admin/initiate-bulk-manual-requests
+ * @desc    Initiate multiple aid requests (Admin Recruitment)
+ * @access  Division Admin
+ */
+const initiateBulkManualRequests = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const { 
+      requestMonth, 
+      requestYear, 
+      cases // Array of { memberId, briefDescription, caseType, amount, documents: [{url, remark}] }
+    } = req.body;
+
+    if (!cases || !Array.isArray(cases)) {
+      return res.status(400).json({ message: "No cases provided for bulk initiation." });
+    }
+
+    const results = [];
+
+    for (const caseData of cases) {
+      const member = await User.findById(caseData.memberId);
+      if (!member) continue;
+
+      // Check existing
+      const existing = await FinancialHelpRequest.findOne({
+        memberId: caseData.memberId,
+        requestMonth,
+        requestYear
+      }).session(session);
+
+      if (existing) continue;
+
+      // NEW: Automatic Assignment to all committee members in the division
+      const committeeMembers = await User.find({
+        division: member.division,
+        role: "General Committee Member",
+        isActive: true
+      }).session(session);
+
+      const committeeReviews = committeeMembers.map(cm => ({
+        committeeMemberId: cm._id,
+        memberName: cm.name,
+        memberDesignation: "General Committee Member",
+        isLocked: false
+      }));
+
+      const newRequest = new FinancialHelpRequest({
+        memberId: caseData.memberId,
+        memberName: member.name,
+        memberCMSID: member.cmsId,
+        requestMonth,
+        requestYear,
+        briefDescription: caseData.briefDescription,
+        caseType: caseData.caseType,
+        verifiedStrategy: 'general',
+        currentStatus: "division_committee_review",
+        isManualInitiation: true,
+        initiatedBy: {
+          adminId: req.user.id,
+          adminName: req.user.name,
+          adminRole: "Division Admin"
+        },
+        paySlipFile: caseData.documents?.[0]?.url || "MANUAL_INITIATION_OVERRIDE",
+        declarationAccepted: true,
+        committeeReviews // NEW: Pre-assigned reviewers
+      });
+
+      // Add audit history with document remarks
+      const docRemarks = caseData.documents?.map(d => `[Doc: ${d.remark}]`).join(" | ");
+      newRequest.addHistory(
+        "BULK_MANUAL_INITIATION",
+        req.user.id,
+        req.user.name,
+        "Division Admin",
+        `Bulk enrollment. Remarks: ${caseData.notes || ""}. Evidence: ${docRemarks}`,
+        "none",
+        "division_committee_review"
+      );
+
+      await newRequest.save({ session });
+      results.push(newRequest._id);
+    }
+
+    await session.commitTransaction();
+    return res.status(201).json({
+      success: true,
+      message: `Enrolled ${results.length} members for aid collection. Forwarded to Committee.`,
+      count: results.length
+    });
+
+  } catch (error) {
+    await session.abortTransaction();
+    console.error("Bulk initiation error:", error);
+    return res.status(500).json({ message: "Internal server error during bulk initiation." });
+  } finally {
+    session.endSession();
+  }
+};
+
 module.exports = {
   getDivisionDashboardStats,
   getDivisionHQs,
   getMembersHQWise,
   getAllHQAdmins,
   getAllMembers,
+  getDivisionRegistry,
   assignHQAdmin,
   revokeHQAdmin,
   createAnnouncement,
@@ -1660,5 +2628,13 @@ module.exports = {
   checkLegacyHistory,
   bypassLegacyHistoryBulk,
   changePassword,
-  getCollectionContributions
+  getCollectionContributions,
+  initiateManualHelpRequest,
+  initiateBulkManualRequests,
+  finalizeCollection,
+  getCoordinatorMonthlyReport,
+  getCoordinatorYearlyReport,
+  manualMemberCreation,
+  getPastMembers,
+  markMemberAsDeceased
 };

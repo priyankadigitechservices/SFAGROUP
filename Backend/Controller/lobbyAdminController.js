@@ -1,12 +1,233 @@
 const { User } = require("../Models/userSchema");
+const { MemberContribution } = require("../Models/memberContributionSchema");
+const { Collection } = require("../Models/collectionSchema");
 const { Form } = require("../Models/Forms");
 const { MemberAssignment } = require("../Models/memberSchema");
 const { MemberWallet } = require("../Models/walletSchema");
-const {SfaMembershipDetails} = require("../Models/membershipDetailsSchema")
+const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
+const { TransferRequest } = require("../Models/transferRequestSchema");
+const FinancialHelpRequest = require("../Models/financialRequestSchema");
 const checkIdentityConflict = require("../utils/checkIdentityConflict");
+const FormReferenceNumberGenerator = require("../utils/FormReferenceNumberGenerator");
+const GlobalConfig = require("../Models/globalConfigSchema");
 
 const mongoose = require("mongoose");
+const bcrypt = require("bcrypt");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
+
+const manualMemberCreation = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  try {
+    const {
+      name,
+      fatherName,
+      pfNumber,
+      hrmsId,
+      cmsId,
+      dateOfBirth,
+      phone,
+      whatsappNumber,
+      email,
+      designation,
+      bloodGroup,
+      currentStatus,
+      nominees,
+      notes,
+      gender,
+    } = req.body;
+
+    const { hq, division, zone } = req.user;
+
+    // 0. Age Limit Check
+    const config = await GlobalConfig.findOne({ configType: "membership_rules" });
+    const minAge = config?.minJoinAge || 18;
+    const maxAge = config?.maxJoinAge || 60;
+
+    const birthDate = new Date(dateOfBirth);
+    const today = new Date();
+    let years = today.getFullYear() - birthDate.getFullYear();
+    const m = today.getMonth() - birthDate.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+      years--;
+    }
+
+    if (years < minAge) {
+      throw new Error(`AGE_TOO_YOUNG|${minAge}`);
+    }
+    if (years >= maxAge) {
+      throw new Error(`AGE_TOO_OLD|${maxAge}`);
+    }
+
+    // 1. Check for duplicates
+    const hasConflict = await checkIdentityConflict({
+      session,
+      hrmsId,
+      cmsId,
+      pfNumber,
+    });
+
+    if (hasConflict) {
+      throw new Error("IDENTITY_CONFLICT");
+    }
+
+    const emailExists = await User.findOne({ email }).session(session);
+    if (emailExists) {
+      throw new Error("EMAIL_EXISTS");
+    }
+
+    // 2. Generate Credentials
+    // Default password: SFA@ + last 4 digits of PF (or 12345)
+    let last4PF = "12345";
+    if (pfNumber && pfNumber.length >= 4) {
+      last4PF = pfNumber.slice(-4);
+    }
+    const defaultPassword = `SFA@${last4PF}`;
+    const hashedPassword = await bcrypt.hash(defaultPassword, 10);
+
+    // 3. Create User
+    const newUser = new User({
+      name: name.toUpperCase(),
+      email: email.toLowerCase(),
+      phone,
+      password: hashedPassword,
+      dob: dateOfBirth ? new Date(dateOfBirth) : null,
+      division,
+      railway_zone: zone,
+      hq,
+      designation,
+      role: ["Member"],
+      membershipStatus: "pending",
+      gender: gender || "not specified",
+      hasAcceptedTnC: true, // Admin is adding them, assume acceptance
+    });
+
+    await newUser.save({ session });
+
+    // 4. File Uploads
+    const hrmsScreenshot = req.files?.hrmsScreenshot?.[0];
+    const chalakDalScreenshot = req.files?.chalakDalScreenshot?.[0];
+    const profilePhoto = req.files?.profilePhoto?.[0];
+
+    const uploadPromises = [];
+    uploadPromises.push(
+      hrmsScreenshot
+        ? uploadToCloudinary(hrmsScreenshot.buffer)
+        : Promise.resolve({ secure_url: "no-hrms-screenshot" })
+    );
+    uploadPromises.push(
+      chalakDalScreenshot
+        ? uploadToCloudinary(chalakDalScreenshot.buffer)
+        : Promise.resolve({ secure_url: "no-chalakdal-screenshot" })
+    );
+    uploadPromises.push(
+      profilePhoto
+        ? uploadToCloudinary(profilePhoto.buffer)
+        : Promise.resolve({ secure_url: "" })
+    );
+
+    const [hrmsFile, chalakDalFile, profilePhotoFile] = await Promise.all(uploadPromises);
+
+    // Provide default avatar or use uploaded one
+    if (profilePhotoFile.secure_url) {
+      newUser.avatar = profilePhotoFile.secure_url;
+    } else {
+      newUser.avatar = "https://upload.wikimedia.org/wikipedia/commons/8/89/Portrait_Placeholder.png";
+    }
+
+    // 5. Create Application Form
+    const parsedNominees = typeof nominees === "string" ? JSON.parse(nominees) : nominees || [];
+
+    const newForm = new Form({
+      userId: newUser._id,
+      formId: FormReferenceNumberGenerator("SFA"),
+      formStatus: "pending",
+      isActive: true,
+      formName: "SFA Membership Enrollment (Manual Entry)",
+      workingStatus: currentStatus?.toLowerCase() || "working",
+      joiningDate: new Date(),
+      currentStage: "HQ",
+      formData: {
+        fatherName,
+        pfNumber: pfNumber?.toUpperCase(),
+        hrmsId: hrmsId?.toUpperCase(),
+        cmsId: cmsId?.toUpperCase(),
+        gender,
+        bloodGroup,
+        dateOfBirth,
+        whatsappNumber,
+        hrmsScreenshot: hrmsFile.secure_url,
+        chalakDalScreenshot: chalakDalFile.secure_url,
+        profilePhoto: profilePhotoFile.secure_url,
+        nominees: parsedNominees,
+        notes,
+      },
+    });
+
+    await newForm.save({ session });
+
+    await session.commitTransaction();
+    session.endSession();
+
+    return res.status(201).json({
+      success: true,
+      message: "Member created successfully. Account is now pending lobby verification.",
+      credentials: {
+        username: email,
+        password: defaultPassword,
+      },
+      formId: newForm.formId,
+    });
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+
+    if (error.message === "IDENTITY_CONFLICT") {
+      return res.status(409).json({
+        success: false,
+        message: "A member with this HRMS ID, CMS ID, or PF Number already exists.",
+      });
+    }
+
+    if (error.message.startsWith("AGE_TOO_YOUNG")) {
+      const min = error.message.split("|")[1];
+      return res.status(400).json({
+        success: false,
+        message: `Member must be at least ${min} years old to join SFA.`,
+      });
+    }
+
+    if (error.message.startsWith("AGE_TOO_OLD")) {
+      const max = error.message.split("|")[1];
+      return res.status(400).json({
+        success: false,
+        message: `Member exceeded the maximum joining age of ${max} years,`,
+      });
+    }
+
+    if (error.message === "INVALID_WORKING_STATUS") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Working Status! Only 'Working' and allowed statuses are permitted.",
+      });
+    }
+
+    if (error.message === "EMAIL_EXISTS") {
+      return res.status(409).json({
+        success: false,
+        message: "A user with this email address already exists.",
+      });
+    }
+
+    console.error("❌ Error in manualMemberCreation:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while creating member manually.",
+    });
+  }
+};
+
 const getLobbyAdminApplications = async (req, res) => {
   try {
     const { hq } = req.user;
@@ -118,6 +339,30 @@ const getLobbyAdminApplications = async (req, res) => {
   }
 };
 
+const getPastMembers = async (req, res) => {
+  try {
+    const { hq } = req.user;
+    if (!hq) {
+      return res.status(400).json({ success: false, message: "Lobby HQ not found" });
+    }
+
+    const pastMembers = await TransferRequest.find({
+      oldHQ: hq,
+      status: "approved"
+    })
+    .populate("userId", "name email phone sfaId avatar Avatar")
+    .populate("newHQ", "name")
+    .sort({ reviewedAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      members: pastMembers
+    });
+  } catch (error) {
+    console.error("Error fetching past members:", error);
+    return res.status(500).json({ success: false, message: "Error fetching past members" });
+  }
+};
 
 const updateLobbyApprovalStatus = async (req, res) => {
   const session = await mongoose.startSession();
@@ -142,6 +387,11 @@ const updateLobbyApprovalStatus = async (req, res) => {
     const form = await Form.findOne({ formId }).session(session);
     if (!form) {
       throw new Error("FORM_NOT_FOUND");
+    }
+
+    // Block review if withdrawn
+    if (form.isWithdrawn || form.formStatus === "withdrawn") {
+      throw new Error("FORM_WITHDRAWN");
     }
 
     /* ===============================
@@ -303,7 +553,7 @@ const getAllMembers = async (req, res) => {
   try {
     const hq = req.user.hq;
     const members = await User.find(
-      { hq },
+      { hq, role: "Member", sfaId: { $ne: null }, isActive: true },
       { password: 0, refreshToken: 0, __v: 0 }
     ); // Exclude sensitive fields
     res.status(200).json({
@@ -323,10 +573,11 @@ const getApplicationStatusCounts = async (req, res) => {
   try {
     const hqId = req.user.hq; // HQ ID from logged-in user
 
-    // ---------- 1️⃣ Count all members in this HQ ----------
-    const totalMembers = await User.countDocuments({ hq: hqId });
+    // ---------- 1️⃣ Count all members and coordinators in this HQ ----------
+    const totalMembers = await User.countDocuments({ hq: hqId, role: "Member", sfaId: { $ne: null }, isActive: true });
+    const totalCoordinators = await User.countDocuments({ hq: hqId, role: "Collection Admin" });
 
-    // ---------- 2️⃣ Count forms based on formStatus for users in this HQ ----------
+    // ---------- 2️⃣ Count forms based on formStatus for users in this HQ (Join Requests) ----------
     const statusCounts = await Form.aggregate([
       {
         $lookup: {
@@ -340,6 +591,7 @@ const getApplicationStatusCounts = async (req, res) => {
       {
         $match: {
           "user.hq": hqId,
+          formName: { $regex: /enrollment/i } // Specifically enrollment forms
         },
       },
       {
@@ -350,18 +602,81 @@ const getApplicationStatusCounts = async (req, res) => {
       },
     ]);
 
+    // ---------- 3️⃣ Real-time Treasury Breakdown ----------
+    const treasuryData = await User.aggregate([
+      { $match: { hq: new mongoose.Types.ObjectId(hqId) } },
+      { $group: { _id: null, totalBalance: { $sum: "$walletBalance" } } }
+    ]);
+
+    // ---------- 4️⃣ Financial Help Requests ----------
+    const helpRequests = await FinancialHelpRequest.aggregate([
+      {
+        $lookup: {
+          from: "users",
+          localField: "memberId",
+          foreignField: "_id",
+          as: "member"
+        }
+      },
+      { $unwind: "$member" },
+      {
+        $match: {
+          "member.hq": hqId,
+          currentStatus: { $in: ["submitted", "coordinator_approved", "hq_review"] }
+        }
+      },
+      { $count: "count" }
+    ]);
+
+    // ---------- 5️⃣ Active Collections for the Division ----------
+    const activeCollections = await Collection.countDocuments({ 
+       division: req.user.division, 
+       status: "active" 
+    });
+
+    const dueMembers = await User.countDocuments({ 
+       hq: hqId, 
+       role: "Member", 
+       sfaId: { $ne: null },
+       isActive: true,
+       walletBalance: { $lt: 200 } // General threshold for being "due" or low balance
+    });
+
     // Default response structure
     const counts = {
       approved: 0,
       pending: 0,
       rejected: 0,
       totalMembers,
+      totalCoordinators,
+      helpRequests: helpRequests[0]?.count || 0,
+      activeCollections,
+      dueMembers,
+      treasury: treasuryData[0]?.totalBalance || 0,
+      unassignedMembers: 0,
     };
 
     // Fill counts dynamically
     statusCounts.forEach((item) => {
-      counts[item._id] = item.count;
+      if (counts.hasOwnProperty(item._id)) {
+        counts[item._id] = item.count;
+      }
     });
+
+    // ---------- 6️⃣ Unassigned members in HQ ----------
+    try {
+       const assignedMemberIds = await MemberAssignment.find().distinct("member");
+       const unassignedCount = await User.countDocuments({
+          role: "Member",
+          hq: hqId,
+          isActive: true,
+          sfaId: { $ne: null },
+          _id: { $nin: assignedMemberIds }
+       });
+       counts.unassignedMembers = unassignedCount;
+    } catch(err) {
+       console.error("Error computing unassigned members", err);
+    }
 
     return res.status(200).json({
       success: true,
@@ -393,6 +708,8 @@ const getAllUnassignedMembersWithCollectionCoordinator = async (req, res) => {
         $match: {
           role: "Member",
           hq: new mongoose.Types.ObjectId(hq),
+          isActive: true,
+          sfaId: { $ne: null },
           _id: { $nin: assignedMemberIds.map(id => new mongoose.Types.ObjectId(id)) }
         }
       },
@@ -741,7 +1058,7 @@ const unassignMemberFromCollectionCoordinator = async (req, res) => {
 const getAllCoordinatorAssignments = async (req, res) => {
   try {
     const hq = req.user.hq;
-
+    console.log(`[DEBUG] getAllCoordinatorAssignments for HQ: ${hq}`);
     const data = await MemberAssignment.aggregate([
       // Match all assignments
       { $match: {} },
@@ -1178,6 +1495,143 @@ const changePassword = async (req, res) => {
   }
 };
 
+/**
+ * Get detailed collection progress for the HQ
+ */
+const getHQCollectionProgress = async (req, res) => {
+  try {
+    const lobbyAdminId = req.user.id;
+    const { collectionId } = req.query;
+
+    if (!collectionId) {
+      return res.status(400).json({ success: false, message: "Collection ID is required" });
+    }
+
+    const lobbyAdmin = await User.findById(lobbyAdminId);
+    if (!lobbyAdmin) return res.status(404).json({ success: false, message: "Admin not found" });
+
+    const hqId = lobbyAdmin.hq;
+    if (!hqId) {
+      return res.status(400).json({ success: false, message: "No HQ assigned to this admin" });
+    }
+
+    // Get all active members in this HQ
+    const members = await User.find({ hq: hqId, isActive: true })
+      .select('name sfaId phone collectionCoordinator designation')
+      .populate('collectionCoordinator', 'name');
+    
+    // Get all contributions for this collection in this HQ
+    const contributions = await MemberContribution.find({ 
+      collectionId, 
+      memberId: { $in: members.map(m => m._id) } 
+    });
+
+    const contributionMap = contributions.reduce((acc, c) => {
+      acc[c.memberId.toString()] = c;
+      return acc;
+    }, {});
+
+    const stats = {
+      total: members.length,
+      paid: contributions.filter(c => c.paymentStatus === 'paid').length,
+      pending: contributions.filter(c => c.paymentStatus === 'pending').length,
+      unpaid: members.length - contributions.length,
+      totalAmount: contributions.filter(c => c.paymentStatus === 'paid').reduce((sum, c) => sum + (c.amountPaid || 0), 0)
+    };
+
+    const results = members.map(m => {
+      const contribution = contributionMap[m._id.toString()];
+      return {
+        _id: m._id,
+        name: m.name,
+        sfaId: m.sfaId,
+        phone: m.phone,
+        designation: m.designation,
+        coordinatorName: m.collectionCoordinator?.name || 'Unassigned',
+        status: contribution ? contribution.paymentStatus : 'unpaid',
+        amountPaid: contribution ? contribution.amountPaid : 0,
+        paidAt: contribution ? contribution.paidAt : null
+      };
+    });
+
+    res.status(200).json({ 
+      success: true, 
+      data: {
+        stats,
+        members: results
+      } 
+    });
+  } catch (error) {
+    logger.error("Error fetching HQ collection progress:", error);
+    res.status(500).json({ success: false, message: "Server Error" });
+  }
+};
+
+/**
+ * Get Operational Statistics for HQ
+ */
+const getHQOperationalStats = async (req, res) => {
+  try {
+    const lobbyAdminId = req.user.id;
+    const lobbyAdmin = await User.findById(lobbyAdminId);
+    if (!lobbyAdmin) return res.status(404).json({ success: false, message: "Admin not found" });
+
+    const hqId = lobbyAdmin.hq;
+    if (!hqId) return res.status(400).json({ success: false, message: "No HQ assigned" });
+
+    // 1. Coordinator Performance
+    const coordinators = await User.find({ hq: hqId, role: { $in: ['Collection Admin'] } }).select('name sfaId');
+
+    const performance = await Promise.all(coordinators.map(async (c) => {
+      const assignedMembers = await User.countDocuments({ collectionCoordinator: c._id, isActive: true });
+      return {
+        _id: c._id,
+        name: c.name,
+        sfaId: c.sfaId,
+        memberCount: assignedMembers
+      };
+    }));
+
+    // 2. Member Demographics (Designations)
+    const demographics = await User.aggregate([
+      { $match: { hq: hqId, isActive: true } },
+      { $group: { _id: "$designation", count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+      { $limit: 5 }
+    ]);
+
+    // 3. Application Throughput (Last 30 days)
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    
+    const applicationsTrend = await Form.aggregate([
+      { $match: { hqId, createdAt: { $gte: thirtyDaysAgo } } },
+      { $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
+          total: { $sum: 1 },
+          approved: { $sum: { $cond: [{ $eq: ["$submissionStatus", "approved"] }, 1, 0] } }
+      }},
+      { $sort: { "_id": 1 } }
+    ]);
+
+    res.status(200).json({ 
+      success: true, 
+      data: {
+        performance,
+        demographics,
+        applicationsTrend,
+        summary: {
+          totalCoordinators: coordinators.length,
+          totalActiveMembers: await User.countDocuments({ hq: hqId, isActive: true })
+        }
+      } 
+    });
+  } catch (error) {
+    logger.error("Error fetching HQ operational stats:", error);
+    res.status(500).json({ success: false, message: "Server Error" });
+  }
+};
+
 module.exports = {
   getLobbyAdminApplications,
   updateLobbyApprovalStatus,
@@ -1195,5 +1649,9 @@ module.exports = {
   updateProfilePhoto,
   terminateMembership,
   resetMemberPassword,
-  changePassword
+  changePassword,
+  manualMemberCreation,
+  getPastMembers,
+  getHQCollectionProgress,
+  getHQOperationalStats,
 };

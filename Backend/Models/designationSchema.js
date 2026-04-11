@@ -22,6 +22,10 @@ const designationSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    isVisibleToNewJoiner: {
+      type: Boolean,
+      default: true,
+    },
     SubDepartmentID:{
       type: mongoose.Schema.Types.ObjectId,
       ref: "SubDepartment",

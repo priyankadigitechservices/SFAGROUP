@@ -37,6 +37,13 @@ const FinancialHelpRequestSchema = new mongoose.Schema({
     index: true
   },
   
+  // Strategy/Category determined by committee
+  verifiedStrategy: {
+    type: String,
+    enum: ['general', 'special', 'emergency', 'spad'],
+    default: 'general'
+  },
+  
   // Case-specific documents (categorized by document type)
   caseSpecificDocuments: [
     {
@@ -179,19 +186,63 @@ const FinancialHelpRequestSchema = new mongoose.Schema({
   currentStatus: {
     type: String,
     enum: [
-      "submitted",           // Initial submission by member
-      "hq_review",          // Under HQ Admin review
-      "hq_approved",        // HQ Admin approved
-      "hq_rejected",        // HQ Admin rejected
-      "in_committee_review", // With decision committee
-      "committee_approved",  // All committee members approved
-      "committee_rejected",  // Any committee member rejected
-      "verified_by_division_admin", // Division admin reviewed and verified
-      "collection_initiated", // Division admin started collection
-      "completed"            // Process completed
+      "submitted",                    // Initial submission by member
+      "coordinator_review",           // Under Coordinator review
+      "coordinator_approved",         // Coordinator approved
+      "hq_review",                    // Under HQ Admin review
+      "hq_approved",                  // HQ Admin approved
+      "hq_rejected",                  // HQ Admin rejected
+      "hq_manual_initiated",          // Initiated by HQ Admin manually
+      "manual_initiated",             // Initiated by Div Admin manually
+      "division_review",              // Under Division Admin review (Forwarded from HQ)
+      "ready_for_committee",          // Division Admin approved, ready for committee assignment
+      "division_rejected",            // Division Admin rejected
+      "division_committee_review",    // Under Division Committee review (Manual flow)
+      "central_committee_review",     // Under Central Committee review (Manual flow)
+      "central_committee_approved",   // Central Committee approved
+      "ready_for_activation",         // Approved by all tiers, back to Div Admin/Committee for launch
+      "in_committee_review",          // With decision committee (Standard flow)
+      "committee_approved",           // All committee members approved (Standard flow)
+      "committee_rejected",           // Any committee member rejected
+      "verified_by_division_admin",   // Division admin reviewed and verified
+      "collection_initiated",         // Division admin started collection
+      "completed",                     // Process completed
+      "withdrawn",                      // Withdrawn by member
+      "clarification_requested"         // Back to requester/admin for more info
     ],
     default: "submitted",
     index: true
+  },
+
+  isManualInitiation: {
+    type: Boolean,
+    default: false
+  },
+
+  initiatedBy: {
+    adminId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    adminName: String,
+    adminRole: String
+  },
+
+  // ========== COORDINATOR REVIEW (First Stage) ==========
+  coordinatorReview: {
+    reviewerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    reviewerName: String,
+    reviewedAt: Date,
+    decision: {
+      type: String,
+      enum: ["approved", "rejected", "pending"],
+      default: "pending"
+    },
+    notes: {
+      type: String,
+      trim: true
+    }
   },
   
   // ========== HQ ADMIN REVIEW ==========
@@ -330,18 +381,45 @@ const FinancialHelpRequestSchema = new mongoose.Schema({
     initiatedAt: Date
   },
   
-  // ========== COMMITTEE ASSIGNED CLASSIFICATION ==========
-  verifiedStrategy: {
-    type: String,
-    enum: ['general', 'special'],
-    default: 'general'
+  // ========== CENTRAL COMMITTEE REVIEW (Final Stage) ==========
+  centralCommitteeReview: {
+    reviewerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    reviewerName: String,
+    reviewedAt: Date,
+    decision: {
+      type: String,
+      enum: ["approved", "rejected", "clarify", "pending"],
+      default: "pending"
+    },
+    remarks: {
+      type: String,
+      trim: true
+    },
+    finalApprovedAmount: {
+      type: Number,
+      default: 0
+    },
+    collectionType: {
+      type: String,
+      enum: ['Normal Collection', 'Emergency Collection', 'Special Collection', 'Joint Division Collection'],
+      default: 'Normal Collection'
+    },
+    contributionPerMember: {
+      type: Number,
+      default: 0
+    },
+    jointDivisions: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Division"
+      }
+    ]
   },
-  verifiedScope: {
-    type: String,
-    enum: ['local', 'global'],
-    default: 'local'
-  },
-  
+
   // ========== WORKFLOW STATUSES & HISTORY ==========
   history: [
     {

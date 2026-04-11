@@ -1,4 +1,6 @@
 import { Card } from "@/components/ui/card";
+import { X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 export default function IneligibilityCard({ eligibility }) {
   const eligibleDate = eligibility.eligibleAfter 
@@ -8,10 +10,19 @@ export default function IneligibilityCard({ eligibility }) {
         day: 'numeric'
       })
     : 'Unknown';
+    
+  const navigate = useNavigate();
 
   return (
     <div className="flex flex-col items-center justify-center min-h-screen w-full bg-gray-100 p-4">
-      <Card className="w-full max-w-2xl p-8 shadow-lg bg-white rounded-lg border-t-4 border-red-500">
+      <Card className="w-full max-w-2xl p-8 shadow-lg bg-white rounded-lg border-t-4 border-red-500 relative">
+        <button
+          onClick={() => navigate(-1)}
+          className="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-600"
+          title="Close"
+        >
+          <X className="h-5 w-5" />
+        </button>
         <div className="text-center space-y-6">
           {/* Icon */}
           <div className="flex justify-center">

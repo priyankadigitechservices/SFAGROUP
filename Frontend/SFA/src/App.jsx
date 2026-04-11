@@ -11,11 +11,13 @@ import ZoneAdminLayout from "./layouts/ZoneAdminLayout";
 // Pages
 import Login from "./pages/AuthPages/login";
 import Register from "./pages/AuthPages/register";
+import EmergencyControl from "./pages/AdminPages/MasterAdmin/EmergencyControl";
+import MembershipJoinRules from "./pages/AdminPages/MasterAdmin/MembershipJoinRules";
 import About from "./pages/LandingPages/About";
 import Unauthorized from "./pages/Unauthorized";
 
-// Collections routes
 import CurrentCollection from "./pages/MemberPages/Collections/CurrentCollection";
+import GlobalCollections from "./pages/MemberPages/Collections/GlobalCollections";
 import CollectionHistory from "./pages/MemberPages/Collections/CollectionHistory";
 import MonthlyHistory from "./pages/MemberPages/Collections/MonthlyHistory";
 import YearlyHistory from "./pages/MemberPages/Collections/YearlyHistory";
@@ -58,6 +60,7 @@ import { ProfileContent } from "./pages/ProfilePage";
 import RegistrationSuccess from "./pages/AuthPages/RegistrationSuccess";
 import MainFormLayout from "./pages/JoinSfaApplicationForm/MainFormLayout";
 import SFAProtectedRoute from "./pages/SFAProtectedRoutes";
+import NotificationPage from "./pages/MemberPages/NotificationPage";
 import LobbiesPage from "./pages/AdminPages/DivisionAdmin/Lobbies/page";
 import LobbyMembersPage from "./pages/AdminPages/DivisionAdmin/Members/page";
 import DivisionReportsPage from "./pages/AdminPages/DivisionAdmin/Reports/page";
@@ -68,6 +71,7 @@ import CollectionDashboardLayout from "./layouts/CollectionAdminLayout";
 import ViewAnnouncementPage from "./pages/AdminPages/DivisionAdmin/Announcement/ViewAnnouncementPage";
 import AllAnnouncements from "./pages/Announcements/AllAnnouncements";
 import DivisionalApplicationsPage from "./pages/AdminPages/DivisionAdmin/applications/page";
+import DivisionalHelpRequestsPage from "./pages/AdminPages/DivisionAdmin/applications/DivisionalHelpRequestsPage";
 import AssignCollectionCoordinator from "./pages/AdminPages/LobbyAdmin/AssignCollectionCoordinator/page";
 import AssignCollectionCoordinatorToMember from "./pages/AdminPages/LobbyAdmin/AssignCollectionCoordinatorToMember/page";
 import ViewCommonAnnouncementPage from "./pages/ViewCommonAnnouncementPage";
@@ -104,12 +108,26 @@ import CoordinatorWalletPage from "./pages/AdminPages/CollectionAdmin/Coordinato
 import AssignedMembers from "./pages/AdminPages/CollectionAdmin/AssignedMembers";
 import CollectionsPage from "./pages/AdminPages/CollectionAdmin/CollectionsPage";
 import PaymentRecordsPage from "./pages/AdminPages/CollectionAdmin/PaymentRecordsPage";
+import CollectionAidRequestsPage from "./pages/AdminPages/CollectionAdmin/FinancialRequests/page";
 import CollectionCyclePage from "./pages/AdminPages/DivisionAdmin/CollectionCycle/CollectionCyclePage";
 import SisterDivisionsPage from "./pages/AdminPages/DivisionAdmin/SisterDivisions/SisterDivisionsPage";
 import DivisionCollectionsPage from "./pages/AdminPages/DivisionAdmin/Collections/CollectionsPage";
 import ActivityLog from "./pages/AdminPages/Common/ActivityLog";
 import ImpersonationBanner from "./components/ImpersonationBanner";
 import ImpersonationSession from "./pages/AdminPages/MasterAdmin/ImpersonationSession";
+import AdminStaffManagement from "./pages/AdminPages/MasterAdmin/AdminStaffManagement";
+import AdminPaymentRecordsPage from "./pages/AdminPages/MasterAdmin/AdminPaymentRecordsPage";
+import RunningLocations from "./pages/Common/RunningLocations";
+import AidConfig from "./pages/AdminPages/MasterAdmin/AidConfig";
+import ZoneMembersPage from "./pages/AdminPages/ZoneAdmin/Members/page";
+import ZoneDivisionsPage from "./pages/AdminPages/ZoneAdmin/Divisions/ZoneDivisionsPage";
+import ZoneHelpRequestsPage from "./pages/AdminPages/ZoneAdmin/HelpRequests/ZoneHelpRequestsPage";
+import ZoneCollectionsPage from "./pages/AdminPages/ZoneAdmin/Collections/ZoneCollectionsPage";
+import ZoneBroadcastCenterPage from "./pages/AdminPages/ZoneAdmin/Notifications/ZoneBroadcastCenterPage";
+import ZoneReportsPage from "./pages/AdminPages/ZoneAdmin/Reports/ZoneReportsPage";
+import HQCollectionMonitoring from "./pages/AdminPages/LobbyAdmin/CollectionMonitoring/page";
+
+import PublicDeathClaimForm from "./pages/PublicPages/PublicDeathClaimForm";
 
 export default function App() {
   return (
@@ -124,12 +142,13 @@ export default function App() {
           <Route path="register" element={<Register />} />
           <Route path="about" element={<About />} />
           <Route path="forgot-password" element={<ForgotPasswordForm />} />
-          <Route path="/reset-password" element={<ResetPasswordForm />} />
+          <Route path="reset-password" element={<ResetPasswordForm />} />
           <Route path="unauthorized" element={<Unauthorized />} />
           <Route path="success" element={<RegistrationSuccess />} />
           <Route path="terms&conditions" element={<TermsAndConditions />} />
           <Route path="privacy-policy" element={<PrivacyPolicy />} />
           <Route path="terms-of-service" element={<TermsOfService />} />
+          <Route path="claim/death/:sfaId/:token" element={<PublicDeathClaimForm />} />
 
           {/* fix this registration page as it is not showing up  */}
         </Route>
@@ -144,44 +163,48 @@ export default function App() {
             <Route path="my-applications" element={<MyApplication />} />
             <Route path="form-details/:id" element={<FormDetails />} />
 
-            <Route element={<SFAProtectedRoute />}>
-              {/* Collection Tabs */}
-              <Route path="current-collection" element={<CurrentCollection />} />
-              <Route path="collection-history" element={<CollectionHistory />} />
-              <Route path="collection-history/monthly" element={<MonthlyHistory />} />
-              <Route path="collection-history/yearly" element={<YearlyHistory />} />
-              <Route path="beneficiary-list" element={<BeneficiaryList />} />
-              
-              <Route
-                path="transfer-request"
-                element={<TransferRequestPage />}
-              />
-              <Route
-                path="transfer-history"
-                element={<TransferRequestHistory />}
-              />
-              <Route path="all-announcements" element={<AllAnnouncements />} />
-              <Route path="history" element={<HistoryPage />} />
-              <Route path="payments" element={<PaymentPage />} />
-              <Route path="my-benefits" element={<BenefitsReceived />} />
-              <Route path="stripe" element={<StripePayment />} />
               <Route path="settings" element={<SettingPage />} />
               <Route path="myprofile" element={<ProfileContent />} />
-              <Route
-                path="financial-aid-request"
-                element={<FinancialAidRequestPage />}
-              />
-              <Route
-                path="financial-aid-request-history"
-                element={<FinancialAidRequestHistory />}
-              />
-              <Route
-                path="financial-aid-request/:id"
-                element={<FinancialAidRequestDetails />}
-              />
-              <Route path="wallet" element={<MemberWalletPage />} />
-              <Route path="my-coordinators" element={<MyCoordinatorsPage />} />
-            </Route>
+              <Route path="notifications" element={<NotificationPage />} />
+              
+              <Route element={<SFAProtectedRoute />}>
+                {/* Collection Tabs */}
+                <Route path="current-collection" element={<CurrentCollection />} />
+                <Route path="global-collections" element={<GlobalCollections />} />
+                <Route path="collection-history" element={<CollectionHistory />} />
+                <Route path="collection-history/monthly" element={<MonthlyHistory />} />
+                <Route path="collection-history/yearly" element={<YearlyHistory />} />
+                <Route path="beneficiary-list" element={<BeneficiaryList />} />
+                <Route path="running-locations" element={<RunningLocations />} />
+                
+                <Route
+                  path="transfer-request"
+                  element={<TransferRequestPage />}
+                />
+                <Route
+                  path="transfer-history"
+                  element={<TransferRequestHistory />}
+                />
+                <Route path="all-announcements" element={<AllAnnouncements />} />
+                <Route path="history" element={<HistoryPage />} />
+                <Route path="payments" element={<PaymentPage />} />
+                <Route path="my-benefits" element={<BenefitsReceived />} />
+                <Route path="stripe" element={<StripePayment />} />
+                <Route
+                  path="financial-aid-request"
+                  element={<FinancialAidRequestPage />}
+                />
+                <Route
+                  path="financial-aid-request-history"
+                  element={<FinancialAidRequestHistory />}
+                />
+                <Route
+                  path="financial-aid-request/:id"
+                  element={<FinancialAidRequestDetails />}
+                />
+                <Route path="wallet" element={<MemberWalletPage />} />
+                <Route path="my-coordinators" element={<MyCoordinatorsPage />} />
+              </Route>
             <Route path="cancel" element={<Cancel />} />
           </Route>
         </Route>
@@ -193,6 +216,8 @@ export default function App() {
             <Route path="activity" element={<ActivityLog />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="myprofile" element={<ProfileContent />} />
+            <Route path="settings" element={<SettingPage />} />
+            <Route path="running-locations" element={<RunningLocations />} />
 
             <Route path="applications" element={<ApplicationsPage />} />
             <Route path="applications/:id" element={<FormDetails />} />
@@ -239,6 +264,13 @@ export default function App() {
               path="wallet-management"
               element={<AdminWalletDashboard />}
             />
+            <Route
+              path="collection-monitoring"
+              element={<HQCollectionMonitoring />}
+            />
+            {/* Personal Member Routes for Admin */}
+            <Route path="wallet" element={<MemberWalletPage />} />
+            <Route path="global-collections" element={<GlobalCollections />} />
           </Route>
         </Route>
 
@@ -264,14 +296,21 @@ export default function App() {
             <Route path="activity" element={<ActivityLog />} />
             <Route path="lobbies" element={<LobbiesPage />} />
             <Route path="myprofile" element={<ProfileContent />} />
+            <Route path="settings" element={<SettingPage />} />
             <Route path="reports" element={<DivisionReportsPage />} />
             <Route path="manage-collections" element={<ManageCollection />} />
+            <Route path="registry" element={<LobbyMembersPage isDivisionRegistry={true} />} />
             <Route path="collections" element={<DivisionCollectionsPage />} />
             <Route path="collection-cycle" element={<CollectionCyclePage />} />
             <Route path="sister-divisions" element={<SisterDivisionsPage />} />
+            <Route path="running-locations" element={<RunningLocations />} />
             <Route
               path="applications"
               element={<DivisionalApplicationsPage />}
+            />
+            <Route
+              path="aid-requests"
+              element={<DivisionalHelpRequestsPage />}
             />
             <Route
               path="applications/application/:id"
@@ -307,13 +346,30 @@ export default function App() {
               element={<ViewAnnouncementPage />}
             />
             <Route path="manage-committee" element={<ManageCommittee />} />
+            {/* Personal Member Routes for Admin */}
+            <Route path="wallet" element={<MemberWalletPage />} />
+            <Route path="global-collections" element={<GlobalCollections />} />
+            <Route path="all-announcements" element={<AllAnnouncements />} />
           </Route>
         </Route>
 
         {/* Zone Admin Dashboard */}
-        <Route element={<RequireRole allowedRoles={["zone-admin"]} />}>
+        <Route element={<RequireRole allowedRoles={["Zone Admin"]} />}>
           <Route path="/zone-admin" element={<ZoneAdminLayout />}>
             <Route path="dashboard" element={<ZoneDashboard />} />
+            <Route path="members" element={<ZoneMembersPage />} />
+            <Route path="divisions" element={<ZoneDivisionsPage />} />
+            <Route path="help-requests" element={<ZoneHelpRequestsPage />} />
+            <Route path="collections" element={<ZoneCollectionsPage />} />
+            <Route path="notifications" element={<ZoneBroadcastCenterPage />} />
+            <Route path="reports" element={<ZoneReportsPage />} />
+            <Route path="running-locations" element={<RunningLocations />} />
+            {/* Personal Member Routes for Admin */}
+            <Route path="myprofile" element={<ProfileContent />} />
+            <Route path="settings" element={<SettingPage />} />
+            <Route path="wallet" element={<MemberWalletPage />} />
+            <Route path="global-collections" element={<GlobalCollections />} />
+            <Route path="all-announcements" element={<AllAnnouncements />} />
           </Route>
         </Route>
 
@@ -325,11 +381,18 @@ export default function App() {
           >
             <Route path="dashboard" element={<CollectionAdminDashboard />} />
             <Route path="activity" element={<ActivityLog />} />
+            <Route path="myprofile" element={<ProfileContent />} />
+            <Route path="settings" element={<SettingPage />} />
             <Route path="coordinator-wallet" element={<CoordinatorWalletPage />} />
             <Route path="assigned-members" element={<AssignedMembers />} />
+            <Route path="aid-requests" element={<CollectionAidRequestsPage />} />
             <Route path="collections" element={<CollectionsPage />} />
             <Route path="payments" element={<PaymentRecordsPage />} />
             <Route path="all-announcements" element={<AllAnnouncements />} />
+            <Route path="running-locations" element={<RunningLocations />} />
+            {/* Personal Member Routes for Admin */}
+            <Route path="wallet" element={<MemberWalletPage />} />
+            <Route path="global-collections" element={<GlobalCollections />} />
           </Route>
         </Route>
 
@@ -338,9 +401,16 @@ export default function App() {
           <Route path="/master-admin" element={<MasterAdminLayout />}>
             <Route path="dashboard" element={<MasterDashboard />} />
             <Route path="activity" element={<ActivityLog />} />
+            <Route path="myprofile" element={<ProfileContent />} />
+            <Route path="settings" element={<SettingPage />} />
+            <Route path="running-locations" element={<RunningLocations />} />
             <Route
               path="manage-zones-divisions-hqs"
               element={<ManageZonesDivisionsHQs />}
+            />
+            <Route
+              path="wallet-management"
+              element={<AdminWalletDashboard />}
             />
             <Route
               path="manage-designations"
@@ -354,22 +424,54 @@ export default function App() {
               path="member-registry"
               element={<MemberRegistry />}
             />
+            <Route
+              path="admin-management"
+              element={<AdminStaffManagement />}
+            />
+            <Route
+              path="payments"
+              element={<AdminPaymentRecordsPage />}
+            />
+            <Route
+              path="aid-config"
+              element={<AidConfig />}
+            />
+            <Route
+              path="emergency-control"
+              element={<EmergencyControl />}
+            />
+            <Route
+              path="membership-rules"
+              element={<MembershipJoinRules />}
+            />
+            {/* Personal Member Routes for Admin */}
+            <Route path="wallet" element={<MemberWalletPage />} />
+            <Route path="global-collections" element={<GlobalCollections />} />
+            <Route path="all-announcements" element={<AllAnnouncements />} />
           </Route>
         </Route>
-        {/* Committee Member Dashboard */}
-        {/* Committee Member Dashboard */}
-        <Route element={<RequireRole allowedRoles={["Committee Member"]} />}>
+        {/* General Committee Member Dashboard */}
+        <Route element={<RequireRole allowedRoles={["General Committee Member", "Committee Member"]} />}>
           <Route path="/committee" element={<CommitteeMembersLayout />}>
             <Route path="dashboard" element={<CommitteeFinancialRequests />} />
+            <Route path="activity" element={<ActivityLog />} />
             <Route
               path="financial-request/:requestId/review"
               element={<RequestReview />}
             />
+            <Route path="myprofile" element={<ProfileContent />} />
+            <Route path="settings" element={<SettingPage />} />
+            <Route path="rules" element={<TermsAndConditions />} />
+            <Route path="running-locations" element={<RunningLocations />} />
+            {/* Personal Member Routes for Committee */}
+            <Route path="wallet" element={<MemberWalletPage />} />
+            <Route path="global-collections" element={<GlobalCollections />} />
+            <Route path="all-announcements" element={<AllAnnouncements />} />
           </Route>
         </Route>
         {/* Central Committee Member Dashboard */}
         <Route
-          element={<RequireRole allowedRoles={["Central Committee Member"]} />}
+          element={<RequireRole allowedRoles={["Central Committee Member", "Committee Member"]} />}
         >
           <Route
             path="/central-committee"
@@ -379,10 +481,19 @@ export default function App() {
               path="dashboard"
               element={<CentralCommitteeFinancialRequests />}
             />
+            <Route path="activity" element={<ActivityLog />} />
+            <Route path="myprofile" element={<ProfileContent />} />
             <Route
               path="financial-request/:requestId/review"
               element={<CentralCommitteeRequestReview />}
             />
+            <Route path="rules" element={<TermsAndConditions />} />
+            <Route path="settings" element={<SettingPage />} />
+            <Route path="running-locations" element={<RunningLocations />} />
+            {/* Personal Member Routes for Central Committee */}
+            <Route path="wallet" element={<MemberWalletPage />} />
+            <Route path="global-collections" element={<GlobalCollections />} />
+            <Route path="all-announcements" element={<AllAnnouncements />} />
           </Route>
         </Route>
       </Routes>

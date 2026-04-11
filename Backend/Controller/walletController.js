@@ -8,6 +8,7 @@ const {
 } = require("../Models/walletSchema");
 const { MemberAssignment } = require("../Models/memberSchema");
 const { User } = require("../Models/userSchema");
+const { MemberContribution } = require("../Models/memberContributionSchema");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 
 // ─────────────────────────────────────────────────────────────
@@ -354,6 +355,7 @@ exports.getMemberCoordinatorsHistory = async (req, res, next) => {
           whatsapp: coordWallet.whatsapp || "",
           upiId: coordWallet.upiId || "",
           bankName: coordWallet.bankName || "",
+          accountHolderName: coordWallet.accountHolderName || "",
           bankAccountNo: coordWallet.bankAccountNo || "",
           bankIfsc: coordWallet.bankIfsc || "",
           bankBranch: coordWallet.bankBranch || "",
@@ -509,22 +511,143 @@ exports.coordinatorGetMemberWallet = async (req, res, next) => {
 // ⑥ ADMIN — List all wallets (member wallets overview)
 //    GET /api/wallet/admin/all-member-wallets
 // ════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
+// ⑥ ADMIN — List all wallets (member wallets overview)
+//    Returns ALL approved members in the admin's scope
+//    with their coordinator and wallet info (if exists).
+//    GET /api/wallet/admin/all-member-wallets
+// ════════════════════════════════════════════════════════════
 exports.adminGetAllMemberWallets = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, coordinatorId, hqId } = req.query;
+    const { page = 1, limit = 10, coordinatorId, hqId, divisionId, search } = req.query;
+    const currentRole = req.user.currentRole;
 
-    const filter = {};
-    if (coordinatorId) filter.coordinatorId = coordinatorId;
+    const pipeline = [];
 
-    const wallets = await MemberWallet.find(filter)
-      .populate("memberId", "name email sfaId hq division")
-      .populate("coordinatorId", "name email sfaId")
-      .sort({ balance: -1 })
-      .skip((page - 1) * limit)
-      .limit(Number(limit))
-      .lean();
+    // 1. Initial Match (Approved Members in Scope)
+    const match = { 
+      role: "Member", 
+      membershipStatus: "approved" 
+    };
 
-    const total = await MemberWallet.countDocuments(filter);
+    // Filter by Admin Scope automatically if not provided
+    if (currentRole === "HQ Admin" || hqId) {
+      match.hq = new mongoose.Types.ObjectId(hqId || req.user.hq);
+    } else if (currentRole === "Division Admin" || divisionId) {
+      match.division = new mongoose.Types.ObjectId(divisionId || req.user.division);
+    } else if (currentRole === "Zone Admin" && req.user.zone) {
+      match.railway_zone = new mongoose.Types.ObjectId(req.user.zone);
+    }
+
+    // Specific coordinator filter (for drill down)
+    if (coordinatorId) {
+       // We'll filter after lookup or here if we know the assignment
+    }
+
+    // Search filter
+    if (search) {
+      match.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { sfaId: { $regex: search, $options: "i" } }
+      ];
+    }
+
+    pipeline.push({ $match: match });
+
+    // 2. Lookup Member Wallet
+    pipeline.push({
+      $lookup: {
+        from: "memberwallets",
+        localField: "_id",
+        foreignField: "memberId",
+        as: "wallet"
+      }
+    });
+    pipeline.push({ $unwind: { path: "$wallet", preserveNullAndEmptyArrays: true } });
+
+    // 3. Lookup Coordinator (Priority: Wallet coordinator, fallback to Assignment)
+    // If wallet exists, it has a coordinatorId.
+    // If not, we find it from MemberAssignment.
+    pipeline.push({
+      $lookup: {
+        from: "memberassignments",
+        localField: "_id",
+        foreignField: "member",
+        as: "assignment"
+      }
+    });
+    pipeline.push({ $unwind: { path: "$assignment", preserveNullAndEmptyArrays: true } });
+
+    // 4. Join with User to get coordinator details
+    pipeline.push({
+      $lookup: {
+        from: "users",
+        localField: "wallet.coordinatorId", // Try wallet first
+        foreignField: "_id",
+        as: "walletCoord"
+      }
+    });
+    pipeline.push({ $unwind: { path: "$walletCoord", preserveNullAndEmptyArrays: true } });
+
+    pipeline.push({
+      $lookup: {
+        from: "users",
+        localField: "assignment.coordinator", // Try assignment second
+        foreignField: "_id",
+        as: "assignCoord"
+      }
+    });
+    pipeline.push({ $unwind: { path: "$assignCoord", preserveNullAndEmptyArrays: true } });
+
+    // 5. Final Shape
+    pipeline.push({
+      $project: {
+        _id: { $ifNull: ["$wallet._id", "$_id"] }, // Key for React
+        memberId: {
+          _id: "$_id",
+          name: "$name",
+          email: "$email",
+          sfaId: "$sfaId",
+          hq: "$hq",
+          division: "$division"
+        },
+        coordinatorId: {
+          $cond: {
+            if: { $ifNull: ["$walletCoord", false] },
+            then: { _id: "$walletCoord._id", name: "$walletCoord.name", sfaId: "$walletCoord.sfaId" },
+            else: {
+              $cond: {
+                if: { $ifNull: ["$assignCoord", false] },
+                then: { _id: "$assignCoord._id", name: "$assignCoord.name", sfaId: "$assignCoord.sfaId" },
+                else: null
+              }
+            }
+          }
+        },
+        balance: { $ifNull: ["$wallet.balance", 0] },
+        totalDeposited: { $ifNull: ["$wallet.totalDeposited", 0] },
+        totalDeducted: { $ifNull: ["$wallet.totalDeducted", 0] },
+        isLocked: { $ifNull: ["$wallet.isLocked", false] },
+        lastTransactionAt: "$wallet.lastTransactionAt"
+      }
+    });
+
+    // Post-lookup coordinator filter if requested
+    if (coordinatorId) {
+      pipeline.push({ $match: { "coordinatorId._id": new mongoose.Types.ObjectId(coordinatorId) } });
+    }
+
+    // 6. Sorting
+    pipeline.push({ $sort: { "memberId.name": 1 } });
+
+    // 7. Pagination
+    const totalCountArr = await User.aggregate([...pipeline, { $count: "total" }]);
+    const total = totalCountArr[0]?.total || 0;
+
+    pipeline.push({ $skip: (page - 1) * limit });
+    pipeline.push({ $limit: Number(limit) });
+
+    const wallets = await User.aggregate(pipeline);
 
     return res.status(200).json({
       success: true,
@@ -538,23 +661,96 @@ exports.adminGetAllMemberWallets = async (req, res, next) => {
   }
 };
 
+
 // ════════════════════════════════════════════════════════════
 // ⑦ ADMIN — List all coordinator wallets
+//    Returns ALL users with 'Collection Admin' role
+//    in the admin's scope with their wallet info.
 //    GET /api/wallet/admin/all-coordinator-wallets
 // ════════════════════════════════════════════════════════════
 exports.adminGetAllCoordinatorWallets = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20 } = req.query;
+    const { page = 1, limit = 10, search, hqId, divisionId } = req.query;
+    const currentRole = req.user.currentRole;
 
-    const wallets = await CoordinatorWallet.find()
-      .populate("coordinatorId", "name email sfaId")
-      .populate("hqId", "name")
-      .sort({ balance: -1 })
-      .skip((page - 1) * limit)
-      .limit(Number(limit))
-      .lean();
+    const pipeline = [];
 
-    const total = await CoordinatorWallet.countDocuments();
+    // 1. Match Collection Admins in scope
+    const match = { 
+      role: "Collection Admin",
+      isActive: true
+    };
+
+    if (currentRole === "HQ Admin" || hqId) {
+      match.hq = new mongoose.Types.ObjectId(hqId || req.user.hq);
+    } else if (currentRole === "Division Admin" || divisionId) {
+      match.division = new mongoose.Types.ObjectId(divisionId || req.user.division);
+    } else if (currentRole === "Zone Admin" && req.user.zone) {
+      match.railway_zone = new mongoose.Types.ObjectId(req.user.zone);
+    }
+
+    if (search) {
+      match.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { sfaId: { $regex: search, $options: "i" } }
+      ];
+    }
+
+    pipeline.push({ $match: match });
+
+    // 2. Lookup Coordinator Wallet
+    pipeline.push({
+      $lookup: {
+        from: "coordinatorwallets",
+        localField: "_id",
+        foreignField: "coordinatorId",
+        as: "wallet"
+      }
+    });
+    pipeline.push({ $unwind: { path: "$wallet", preserveNullAndEmptyArrays: true } });
+
+    // 3. Lookup HQ Name
+    pipeline.push({
+      $lookup: {
+        from: "hqs",
+        localField: "hq",
+        foreignField: "_id",
+        as: "hqData"
+      }
+    });
+    pipeline.push({ $unwind: { path: "$hqData", preserveNullAndEmptyArrays: true } });
+
+    // 4. Shape
+    pipeline.push({
+      $project: {
+        _id: { $ifNull: ["$wallet._id", "$_id"] },
+        coordinatorId: {
+          _id: "$_id",
+          name: "$name",
+          sfaId: "$sfaId",
+          email: "$email"
+        },
+        hqId: {
+          _id: "$hqData._id",
+          name: "$hqData.name"
+        },
+        balance: { $ifNull: ["$wallet.balance", 0] },
+        totalCollected: { $ifNull: ["$wallet.totalCollected", 0] },
+        totalTransferred: { $ifNull: ["$wallet.totalTransferred", 0] },
+        totalRefunded: { $ifNull: ["$wallet.totalRefunded", 0] },
+        lastTransactionAt: "$wallet.lastTransactionAt"
+      }
+    });
+
+    pipeline.push({ $sort: { "coordinatorId.name": 1 } });
+
+    const totalCountArr = await User.aggregate([...pipeline, { $count: "total" }]);
+    const total = totalCountArr[0]?.total || 0;
+
+    pipeline.push({ $skip: (page - 1) * limit });
+    pipeline.push({ $limit: Number(limit) });
+
+    const wallets = await User.aggregate(pipeline);
 
     return res.status(200).json({
       success: true,
@@ -1157,6 +1353,7 @@ exports.updateCoordinatorPaymentDetails = async (req, res, next) => {
       whatsapp,
       upiId,
       bankName,
+      accountHolderName,
       bankAccountNo,
       bankIfsc,
       bankBranch,
@@ -1191,6 +1388,7 @@ exports.updateCoordinatorPaymentDetails = async (req, res, next) => {
     wallet.whatsapp = whatsapp ?? wallet.whatsapp;
     wallet.upiId = upiId ?? wallet.upiId;
     wallet.bankName = bankName ?? wallet.bankName;
+    wallet.accountHolderName = accountHolderName ?? wallet.accountHolderName;
     wallet.bankAccountNo = bankAccountNo ?? wallet.bankAccountNo;
     wallet.bankIfsc = bankIfsc ?? wallet.bankIfsc;
     wallet.bankBranch = bankBranch ?? wallet.bankBranch;
@@ -1304,9 +1502,14 @@ exports.verifyManualPaymentProof = async (req, res, next) => {
 
     if (status === "approved") {
       const { memberId, amount, proofDocument } = submission;
-      const coordinatorUser = await User.findById(coordinatorId).select("hq").session(session);
+      const coordinatorUser = await User.findById(coordinatorId).select("hq role").session(session);
 
       if (!coordinatorUser) throw new Error("Coordinator user record not found.");
+
+      // 🔒 COORDINATOR REMOVAL RULE: Re-verify role from DB
+      if (!coordinatorUser.role.includes("Collection Admin")) {
+        throw new Error("COORDINATOR_REMOVED: Your collection coordinator rights have been revoked.");
+      }
 
       // Verify assignment again before balance update
       const assignment = await MemberAssignment.findOne({ member: memberId, coordinator: coordinatorId }).session(session);
@@ -1321,6 +1524,13 @@ exports.verifyManualPaymentProof = async (req, res, next) => {
       // Update balances (with session)
       const mWallet = await creditMemberWallet(memberId, amount, session);
       const cWallet = await creditCoordinatorWallet(coordinatorId, amount, session);
+
+      // 🔄 Reset Non-payment tracking
+      if (mWallet) {
+        mWallet.consecutiveUnpaidCycles = 0;
+        mWallet.totalDue = Math.max(0, (mWallet.totalDue || 0) - amount);
+        await mWallet.save({ session });
+      }
 
       // If this is a collection payment, create a Payment record
       if (submission.type === "collection" && submission.collectionId) {
@@ -1391,6 +1601,25 @@ exports.verifyManualPaymentProof = async (req, res, next) => {
     await submission.save({ session });
     await session.commitTransaction();
 
+    // 🔔 Notify Member
+    const { notify } = require("../utils/notifUtils");
+    try {
+      await notify({
+        recipientId: memberId,
+        senderId: coordinatorId,
+        title: status === "approved" ? "Payment Receipt Confirmed ✅" : "Payment Proof Rejected ❌",
+        message: status === "approved" 
+          ? (submission.type === "recharge" 
+              ? `Your wallet has been recharged with ₹${amount}. Current balance: ₹${mWallet.balance}`
+              : `Your collection payment of ₹${amount} has been verified and added to your record.`)
+          : `Your payment proof of ₹${submission.amount} was rejected. Note: ${remarks || 'No remarks provided'}. Please contact your coordinator.`,
+        type: status === "approved" ? "FINANCIAL_AID" : "REJECTION",
+        metadata: { submissionId: submission._id, status }
+      });
+    } catch (notifErr) {
+      console.error("Payment Verification Notification Error:", notifErr);
+    }
+
     return res.status(200).json({
       success: true,
       message: `Manual payment ${status} successfully.`,
@@ -1432,6 +1661,48 @@ exports.getCoordinatorManualPaymentHistory = async (req, res, next) => {
       coordinatorId,
       status: { $in: ["approved", "rejected"] },
     });
+
+    return res.status(200).json({
+      success: true,
+      data: submissions,
+      pagination: {
+        total,
+        page: parseInt(page),
+        limit: parseInt(limit),
+        pages: Math.ceil(total / limit),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ════════════════════════════════════════════════════════════
+// ㉑.b Admin — Get All Manual Payment History (Approved/Rejected)
+//    GET /api/wallet/admin/manual-payment-history
+// ════════════════════════════════════════════════════════════
+exports.adminGetManualPaymentHistory = async (req, res, next) => {
+  try {
+    const { page = 1, limit = 20 } = req.query;
+    const skip = (page - 1) * limit;
+
+    const filter = { status: { $in: ["approved", "rejected"] } };
+
+    // Basic role-based filtering:
+    const currentRole = req.user.currentRole;
+    if (currentRole === "HQ Admin" || currentRole === "Division Admin") {
+      // In advanced implementations, this would map up the hierarchy. 
+      // For now, if you are a Master Admin, you get everything.
+    }
+
+    const submissions = await ManualPaymentProof.find(filter)
+      .populate("memberId", "name sfaId email phone avatar")
+      .populate("coordinatorId", "name sfaId email phone")
+      .sort({ verifiedAt: -1 })
+      .skip(skip)
+      .limit(parseInt(limit));
+
+    const total = await ManualPaymentProof.countDocuments(filter);
 
     return res.status(200).json({
       success: true,
@@ -1493,6 +1764,18 @@ exports.deductFromMemberWallet = async (req, res, next) => {
       throw new Error("Member is not assigned to you.");
     }
 
+    // 🔒 COORDINATOR REMOVAL RULE: Re-verify role from DB
+    const coordinatorUser = await User.findById(coordinatorId).select("role");
+    if (!coordinatorUser || !coordinatorUser.role.includes("Collection Admin")) {
+      throw new Error("COORDINATOR_REMOVED: Your collection coordinator rights have been revoked.");
+    }
+    
+    // Check if member already contributed
+    const existingContribution = await MemberContribution.findOne({ memberId, collectionId }).session(session);
+    if (existingContribution) {
+      throw new Error("Contribution already recorded for this collection (no further updates can be made).");
+    }
+
     const mWallet = await MemberWallet.findOne({ memberId }).session(session);
     if (!mWallet || mWallet.balance < amount) {
       throw new Error("Insufficient member wallet balance.");
@@ -1534,7 +1817,44 @@ exports.deductFromMemberWallet = async (req, res, next) => {
       performedByRole: "Collection Admin",
     }], { session });
 
+    // 3. Record MemberContribution
+    await MemberContribution.create([{
+      collectionId,
+      memberId,
+      amountPaid: amount,
+      paymentStatus: "paid",
+      transactionId: memberTx[0]._id,
+      paidAt: new Date(),
+      remark: description || "Deducted from wallet",
+    }], { session });
+
+    // 4. Reset Non-payment tracking
+    if (mWallet) {
+      mWallet.consecutiveUnpaidCycles = 0;
+      mWallet.totalDue = Math.max(0, (mWallet.totalDue || 0) - amount);
+      await mWallet.save({ session });
+    }
+
     await session.commitTransaction();
+
+    // 🔔 Notify Member
+    const { notify } = require("../utils/notifUtils");
+    try {
+      await notify({
+        recipientId: memberId,
+        senderId: coordinatorId,
+        title: "Collection Paid (Auto-Deducted) 🏦",
+        message: `₹${amount} has been deducted from your wallet for the current collection cycle.`,
+        type: "COLLECTION",
+        metadata: { amount, balance: updatedMWallet.balance }
+      });
+      
+      // Check for low balance after deduction
+      await checkMemberLowBalance(memberId, coordinatorId);
+    } catch (notifErr) {
+      console.error("Deduction Notification Error:", notifErr);
+    }
+
     return res.status(200).json({
       success: true,
       message: "Collection deduction successful.",
@@ -1548,3 +1868,630 @@ exports.deductFromMemberWallet = async (req, res, next) => {
     session.endSession();
   }
 };
+
+// ════════════════════════════════════════════════════════════
+// ㉔ Coordinator — Zero out (exempt) Member from Collection
+//    POST /api/wallet/coordinator/exempt-member-collection
+// ════════════════════════════════════════════════════════════
+exports.exemptMemberFromCollection = async (req, res, next) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  try {
+    const { memberId, collectionId, remark } = req.body;
+    const coordinatorId = req.user.id;
+
+    if (!memberId || !collectionId || !remark) {
+      throw new Error("Missing required fields (memberId, collectionId, remark).");
+    }
+
+    const assignment = await MemberAssignment.findOne({ member: memberId, coordinator: coordinatorId });
+    if (!assignment) {
+      throw new Error("Member is not assigned to you.");
+    }
+
+    // Check if member already contributed or exempted
+    const existingContribution = await MemberContribution.findOne({ memberId, collectionId }).session(session);
+    if (existingContribution) {
+      throw new Error("Contribution already recorded for this collection (no further updates can be made).");
+    }
+
+    // Record MemberContribution with 0 amount
+    await MemberContribution.create([{
+      collectionId,
+      memberId,
+      amountPaid: 0,
+      paymentStatus: "paid", // They technically bypassed/settled this obligation
+      paidAt: new Date(),
+      remark: remark,
+    }], { session });
+
+    await session.commitTransaction();
+    return res.status(200).json({
+      success: true,
+      message: `Member collection marked as 0 with remark: ${remark}`,
+    });
+  } catch (err) {
+    await session.abortTransaction();
+    console.error("Exempt Error:", err);
+    return res.status(400).json({ success: false, message: err.message });
+  } finally {
+    session.endSession();
+  }
+};
+
+/**
+ * @desc    Get summary of collections for the current month (Coordinator)
+ */
+exports.getCoordinatorMonthlyReport = async (req, res, next) => {
+  try {
+    const coordinatorId = req.user.id;
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+    // 1. Get total members assigned
+    const membersCount = await MemberAssignment.countDocuments({ coordinator: coordinatorId });
+
+    // 2. Get credits (deposits) this month
+    const deposits = await WalletTransaction.aggregate([
+      {
+        $match: {
+          coordinatorId: new mongoose.Types.ObjectId(coordinatorId),
+          direction: "credit",
+          type: { $in: ["deposit", "coordinator_deposit_credit"] },
+          createdAt: { $gte: startOfMonth, $lte: endOfMonth }
+        }
+      },
+      { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } }
+    ]);
+
+    // 3. Get collection deductions this month
+    const deductions = await WalletTransaction.aggregate([
+      {
+        $match: {
+          coordinatorId: new mongoose.Types.ObjectId(coordinatorId),
+          direction: "debit",
+          type: { $in: ["collection_deduction", "coordinator_collection_debit"] },
+          createdAt: { $gte: startOfMonth, $lte: endOfMonth }
+        }
+      },
+      { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } }
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      report: {
+        month: now.toLocaleString('en-US', { month: 'long' }),
+        year: now.getFullYear(),
+        assignedMembersCount: membersCount,
+        collectionPeriod: { start: startOfMonth, end: endOfMonth },
+        stats: {
+          totalCollected: deposits[0]?.total || 0,
+          collectionCount: deposits[0]?.count || 0,
+          totalDisbursed: deductions[0]?.total || 0,
+          deductionCount: deductions[0]?.count || 0
+        }
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * @desc    Get summary of collections for the current year (Coordinator)
+ */
+exports.getCoordinatorYearlyReport = async (req, res, next) => {
+  try {
+    const coordinatorId = req.user.id;
+    const now = new Date();
+    const startOfYear = new Date(now.getFullYear(), 0, 1);
+    const endOfYear = new Date(now.getFullYear(), 11, 31);
+
+    const monthlyBreakdown = await WalletTransaction.aggregate([
+      {
+        $match: {
+          coordinatorId: new mongoose.Types.ObjectId(coordinatorId),
+          direction: "credit",
+          type: { $in: ["deposit", "coordinator_deposit_credit"] },
+          createdAt: { $gte: startOfYear, $lte: endOfYear }
+        }
+      },
+      {
+        $group: {
+          _id: { month: { $month: "$createdAt" } },
+          total: { $sum: "$amount" }
+        }
+      },
+      { $sort: { "_id.month": 1 } }
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      report: {
+        year: now.getFullYear(),
+        monthlyBreakdown
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * @desc    Get HQ-wide monthly collection summary
+ * @route   GET /api/wallet/hq-admin/monthly-report
+ * @access  HQ Admin
+ */
+exports.getHQAdminMonthlyReport = async (req, res, next) => {
+  try {
+    const hqId = req.user.hq;
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+    const stats = await WalletTransaction.aggregate([
+      {
+        $match: {
+          type: { $in: ["deposit", "coordinator_deposit_credit"] },
+          createdAt: { $gte: startOfMonth, $lte: endOfMonth }
+        }
+      },
+      // Lookup to match HQ
+      {
+        $lookup: {
+          from: "users",
+          localField: "memberId",
+          foreignField: "_id",
+          as: "member"
+        }
+      },
+      { $unwind: "$member" },
+      { $match: { "member.hq": new mongoose.Types.ObjectId(hqId) } },
+      {
+        $group: {
+          _id: null,
+          totalCollected: { $sum: "$amount" },
+          transactionCount: { $sum: 1 },
+          uniqueMembers: { $addToSet: "$memberId" }
+        }
+      }
+    ]);
+
+    const disbursements = await WalletTransaction.aggregate([
+      {
+        $match: {
+          type: { $in: ["collection_deduction", "coordinator_collection_debit"] },
+          createdAt: { $gte: startOfMonth, $lte: endOfMonth }
+        }
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "memberId",
+          foreignField: "_id",
+          as: "member"
+        }
+      },
+      { $unwind: "$member" },
+      { $match: { "member.hq": new mongoose.Types.ObjectId(hqId) } },
+      {
+        $group: {
+          _id: null,
+          totalDisbursed: { $sum: "$amount" },
+          disbursementCount: { $sum: 1 }
+        }
+      }
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      report: {
+        month: now.toLocaleString('en-US', { month: 'long' }),
+        year: now.getFullYear(),
+        totalCollected: stats[0]?.totalCollected || 0,
+        transactionCount: stats[0]?.transactionCount || 0,
+        uniqueMembersContributing: stats[0]?.uniqueMembers?.length || 0,
+        totalDisbursed: disbursements[0]?.totalDisbursed || 0,
+        disbursementCount: disbursements[0]?.disbursementCount || 0
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * @desc    Get HQ-wide yearly collection breakdown
+ * @route   GET /api/wallet/hq-admin/yearly-report
+ * @access  HQ Admin
+ */
+exports.getHQAdminYearlyReport = async (req, res, next) => {
+  try {
+    const hqId = req.user.hq;
+    const now = new Date();
+    const startOfYear = new Date(now.getFullYear(), 0, 1);
+    
+    const monthlyBreakdown = await WalletTransaction.aggregate([
+      {
+        $match: {
+          type: { $in: ["deposit", "coordinator_deposit_credit"] },
+          createdAt: { $gte: startOfYear }
+        }
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "memberId",
+          foreignField: "_id",
+          as: "member"
+        }
+      },
+      { $unwind: "$member" },
+      { $match: { "member.hq": new mongoose.Types.ObjectId(hqId) } },
+      {
+        $group: {
+          _id: { month: { $month: "$createdAt" } },
+          total: { $sum: "$amount" }
+        }
+      },
+      { $sort: { "_id.month": 1 } }
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      report: {
+        year: now.getFullYear(),
+        monthlyBreakdown
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * @desc    Get detailed audit report for a specific member
+ * @route   GET /api/wallet/hq-admin/member-report/:memberId
+ * @access  HQ Admin
+ */
+exports.getHQAdminMemberReport = async (req, res, next) => {
+  try {
+    const hqId = req.user.hq;
+    const { memberId } = req.params;
+
+    const member = await User.findOne({ _id: memberId, hq: hqId })
+      .select("name sfaId email phone hrmsId status");
+
+    if (!member) {
+      return res.status(404).json({ success: false, message: "Member not found in your HQ scope." });
+    }
+
+    const wallet = await MemberWallet.findOne({ memberId });
+    
+    const transactions = await WalletTransaction.find({ memberId })
+      .sort({ createdAt: -1 })
+      .limit(100);
+
+    const stats = await WalletTransaction.aggregate([
+      { $match: { memberId: new mongoose.Types.ObjectId(memberId) } },
+      {
+        $group: {
+          _id: "$type",
+          total: { $sum: "$amount" },
+          count: { $sum: 1 }
+        }
+      }
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        member,
+        wallet,
+        transactions,
+        summary: stats
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * @desc    Get Division-wide monthly collection summary
+ * @route   GET /api/wallet/division-admin/monthly-report
+ * @access  Division Admin
+ */
+exports.getDivisionAdminMonthlyReport = async (req, res, next) => {
+  try {
+    const divisionId = req.user.division;
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+    const stats = await WalletTransaction.aggregate([
+      {
+        $match: {
+          type: { $in: ["deposit", "coordinator_deposit_credit"] },
+          createdAt: { $gte: startOfMonth, $lte: endOfMonth }
+        }
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "memberId",
+          foreignField: "_id",
+          as: "member"
+        }
+      },
+      { $unwind: "$member" },
+      { $match: { "member.division": new mongoose.Types.ObjectId(divisionId) } },
+      {
+        $group: {
+          _id: null,
+          totalCollected: { $sum: "$amount" },
+          transactionCount: { $sum: 1 },
+          uniqueMembers: { $addToSet: "$memberId" }
+        }
+      }
+    ]);
+
+    const disbursements = await WalletTransaction.aggregate([
+      {
+        $match: {
+          type: { $in: ["collection_deduction", "coordinator_collection_debit"] },
+          createdAt: { $gte: startOfMonth, $lte: endOfMonth }
+        }
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "memberId",
+          foreignField: "_id",
+          as: "member"
+        }
+      },
+      { $unwind: "$member" },
+      { $match: { "member.division": new mongoose.Types.ObjectId(divisionId) } },
+      {
+        $group: {
+          _id: null,
+          totalDisbursed: { $sum: "$amount" },
+          disbursementCount: { $sum: 1 }
+        }
+      }
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      report: {
+        month: now.toLocaleString('en-US', { month: 'long' }),
+        year: now.getFullYear(),
+        totalCollected: stats[0]?.totalCollected || 0,
+        transactionCount: stats[0]?.transactionCount || 0,
+        uniqueMembersContributing: stats[0]?.uniqueMembers?.length || 0,
+        totalDisbursed: disbursements[0]?.totalDisbursed || 0,
+        disbursementCount: disbursements[0]?.disbursementCount || 0
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * @desc    Get Division-wide yearly collection breakdown
+ * @route   GET /api/wallet/division-admin/yearly-report
+ * @access  Division Admin
+ */
+exports.getDivisionAdminYearlyReport = async (req, res, next) => {
+  try {
+    const divisionId = req.user.division;
+    const now = new Date();
+    const startOfYear = new Date(now.getFullYear(), 0, 1);
+    
+    const monthlyBreakdown = await WalletTransaction.aggregate([
+      {
+        $match: {
+          type: { $in: ["deposit", "coordinator_deposit_credit"] },
+          createdAt: { $gte: startOfYear }
+        }
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "memberId",
+          foreignField: "_id",
+          as: "member"
+        }
+      },
+      { $unwind: "$member" },
+      { $match: { "member.division": new mongoose.Types.ObjectId(divisionId) } },
+      {
+        $group: {
+          _id: { month: { $month: "$createdAt" } },
+          total: { $sum: "$amount" }
+        }
+      },
+      { $sort: { "_id.month": 1 } }
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      report: {
+        year: now.getFullYear(),
+        monthlyBreakdown
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+// ════════════════════════════════════════════════════════════
+// ⑧ COORDINATOR DASHBOARD STATS
+//    GET /api/wallet/coordinator/dashboard-stats
+// ════════════════════════════════════════════════════════════
+exports.getCoordinatorDashboardStats = async (req, res, next) => {
+  try {
+    const coordinatorId = req.user.id;
+    const divisionId = req.user.division;
+
+    // 1. Total Assigned Members
+    const totalMembers = await MemberAssignment.countDocuments({ coordinator: coordinatorId });
+
+    // 2. Coordinator Wallet
+    const cWallet = await CoordinatorWallet.findOne({ coordinatorId }).lean();
+
+    // 3. Pending Payment Verifications (Direct Collection)
+    const pendingPayments = await ManualPaymentProof.countDocuments({ 
+      coordinatorId, 
+      status: "pending", 
+      type: "collection" 
+    });
+
+    // 4. Wallet Recharge Requests
+    const pendingRecharges = await ManualPaymentProof.countDocuments({ 
+      coordinatorId, 
+      status: "pending", 
+      type: "recharge" 
+    });
+
+    // 5. Due Members (Members with totalDue > 0 or in low balance)
+    const dueMembersCount = await MemberWallet.countDocuments({
+      coordinatorId,
+      $or: [
+        { totalDue: { $gt: 0 } },
+        { balance: { $lt: 500 } } // Assuming 500 is low wallet threshold
+      ]
+    });
+
+    // 6. Active Collection (Fetch latest active collection for this division)
+    const { Collection } = require("../Models/collectionSchema");
+    const activeCollection = await Collection.findOne({ 
+      division: divisionId, 
+      status: "active" 
+    })
+    .sort({ createdAt: -1 })
+    .populate("beneficiaryId", "name sfaId")
+    .lean();
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        totalMembers,
+        walletBalance: cWallet?.balance || 0,
+        pendingPayments,
+        pendingRecharges,
+        dueMembersCount,
+        activeCollection: activeCollection ? {
+          _id: activeCollection._id,
+          title: activeCollection.reason,
+          beneficiary: activeCollection.beneficiaryId?.name,
+          amount: activeCollection.amount,
+          initiatedAt: activeCollection.createdAt
+        } : null
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ════════════════════════════════════════════════════════════
+// ⑨ COORDINATOR NOTIFICATIONS
+//    POST /api/wallet/coordinator/send-notification
+// ════════════════════════════════════════════════════════════
+exports.sendNotificationToAssignedMembers = async (req, res, next) => {
+  try {
+    const coordinatorId = req.user.id;
+    const { memberIds, title, message, type = "ANNOUNCEMENT", priority = "Normal" } = req.body;
+    const { notify } = require("../utils/notifUtils");
+
+    if (!title || !message) {
+      return res.status(400).json({ success: false, message: "Title and message are required." });
+    }
+
+    let targets = [];
+    if (memberIds && Array.isArray(memberIds) && memberIds.length > 0) {
+      // Verify they are assigned
+      const assignments = await MemberAssignment.find({ 
+        coordinator: coordinatorId, 
+        member: { $in: memberIds } 
+      });
+      targets = assignments.map(a => a.member);
+    } else {
+      // Send to all assigned members
+      const assignments = await MemberAssignment.find({ coordinator: coordinatorId });
+      targets = assignments.map(a => a.member);
+    }
+
+    if (targets.length === 0) {
+      return res.status(400).json({ success: false, message: "No valid members selected." });
+    }
+
+    // Send notifications in bulk
+    await Promise.all(targets.map(memberId => 
+      notify({
+        recipientId: memberId,
+        senderId: coordinatorId,
+        title: `${priority === 'Urgent' ? '🚨 ' : ''}${title}`,
+        message,
+        type,
+        metadata: { priority, senderRole: 'Coordinator' }
+      })
+    ));
+
+    return res.status(200).json({ 
+      success: true, 
+      message: `Notification sent to ${targets.length} members.` 
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ════════════════════════════════════════════════════════════
+// 🔟 HELPER: CHECK LOW BALANCE & NOTIFY
+// ════════════════════════════════════════════════════════════
+const checkMemberLowBalance = async (memberId, coordinatorId) => {
+  try {
+    const { MemberWallet } = require("../Models/walletSchema");
+    const { notify } = require("../utils/notifUtils");
+    const { User } = require("../Models/userSchema");
+    
+    const wallet = await MemberWallet.findOne({ memberId });
+    if (!wallet) return;
+
+    // Threshold 500
+    if (wallet.balance < 500) {
+      // Notify Member
+      await notify({
+        recipientId: memberId,
+        senderId: coordinatorId || "SYSTEM",
+        title: "⚠️ Low Wallet Balance",
+        message: `Your SFA Wallet balance is ₹${wallet.balance}. Please recharge to ensure uninterrupted automatic contributions.`,
+        type: "ALERT",
+        metadata: { currentBalance: wallet.balance, threshold: 500 }
+      });
+
+      // Notify Coordinator
+      if (coordinatorId) {
+        const member = await User.findById(memberId).select("name sfaId");
+        await notify({
+          recipientId: coordinatorId,
+          senderId: "SYSTEM",
+          title: "📢 Low Balance Alert: Assigned Member",
+          message: `Member ${member?.name} (${member?.sfaId}) has a low wallet balance of ₹${wallet.balance}.`,
+          type: "ALERT",
+          metadata: { memberId, currentBalance: wallet.balance }
+        });
+      }
+    }
+  } catch (err) {
+    console.error("Low Balance Notification Error:", err);
+  }
+};
+
+exports.checkMemberLowBalance = checkMemberLowBalance;
+

@@ -3,7 +3,9 @@ const nomineeSchema = new mongoose.Schema(
   {
     name: { type: String, default: "Not defined" },
     relation: { type: String, default: "Not defined" },
+    customRelation: { type: String, default: "" },
     dob: { type: Date, default: Date.now() },
+    contactNumber: { type: String, default: "Not defined" },
     percentage: { type: Number, default: 0 },
   },
   { _id: false }
@@ -38,7 +40,7 @@ const sfaSchema = mongoose.Schema(
 
     currentStage: {
       type: String,
-      enum: ["HQ", "Division", "Zone", "Completed","Withdrawn"],
+      enum: ["HQ", "Division", "Completed", "Withdrawn"],
       default: "HQ",
     },
 
@@ -111,11 +113,19 @@ const sfaSchema = mongoose.Schema(
       hrmsId: { type: String, unique:true },
       cmsId: { type: String, unique:true },
       bloodGroup: { type: String, default: "Not defined" },
+      gender: { type: String, default: "Not defined" },
       whatsappNumber:{type: String, default: "Not defined" },
-      passportPhoto: { type: String, default: "no-pic-available" },
       hrmsScreenshot: { type: String, default: "no-hrms-screenshot" },
       chalakDalScreenshot: { type: String, default: "no-chalakdal-screenshot" },
+      profilePhoto: { type: String, default: "no-profile-photo" },
       dateOfBirth: { type: String, default: "Not defined" },
+      // Banking Details
+      bankName: { type: String, default: "Not defined" },
+      branchName: { type: String, default: "Not defined" },
+      accountNo: { type: String, default: "Not defined" },
+      ifscCode: { type: String, default: "Not defined" },
+      accountHolderName: { type: String, default: "Not defined" },
+      skipBanking: { type: Boolean, default: false },
       nominees: [nomineeSchema],
     },
   },

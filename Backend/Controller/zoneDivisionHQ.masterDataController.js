@@ -2,6 +2,7 @@ const { Zone } = require("../Models/zoneSchema");
 const { HQ } = require("../Models/headquarterSchema");
 const { Division } = require("../Models/divisionSchema");
 const { User } = require("../Models/userSchema");
+const ActivityLog = require("../Models/activityLogSchema");
 const logger = require("../utils/logger");
 const mongoose = require("mongoose");
 
@@ -152,6 +153,27 @@ const updateZone = async (req, res) => {
     if (isActive !== undefined) zoneDoc.isActive = isActive;
 
     await zoneDoc.save();
+
+    // Activity logging
+    if (isActive !== undefined) {
+      await ActivityLog.create({
+        user: req.user.id,
+        role: req.user.currentRole || "Master Admin",
+        action: `ZONE_${isActive ? 'ACTIVATED' : 'DEACTIVATED'}`,
+        description: `Zone "${zoneDoc.name}" was ${isActive ? 'activated' : 'deactivated'} by Master Admin.`,
+        endpoint: req.originalUrl,
+        ipAddress: req.ip
+      });
+    } else {
+      await ActivityLog.create({
+        user: req.user.id,
+        role: req.user.currentRole || "Master Admin",
+        action: 'ZONE_UPDATED',
+        description: `Zone "${zoneDoc.name}" details were updated by Master Admin.`,
+        endpoint: req.originalUrl,
+        ipAddress: req.ip
+      });
+    }
 
     return res.status(200).json({
       success: true,
@@ -477,6 +499,27 @@ const updateDivision = async (req, res) => {
     await divisionDoc.save();
     await divisionDoc.populate("zone", "name code");
 
+    // Activity logging
+    if (isActive !== undefined) {
+      await ActivityLog.create({
+        user: req.user.id,
+        role: req.user.currentRole || "Master Admin",
+        action: `DIVISION_${isActive ? 'ACTIVATED' : 'DEACTIVATED'}`,
+        description: `Division "${divisionDoc.name}" was ${isActive ? 'activated' : 'deactivated'} by Master Admin.`,
+        endpoint: req.originalUrl,
+        ipAddress: req.ip
+      });
+    } else {
+      await ActivityLog.create({
+        user: req.user.id,
+        role: req.user.currentRole || "Master Admin",
+        action: 'DIVISION_UPDATED',
+        description: `Division "${divisionDoc.name}" details were updated by Master Admin.`,
+        endpoint: req.originalUrl,
+        ipAddress: req.ip
+      });
+    }
+
     return res.status(200).json({
       success: true,
       message: "Division updated successfully",
@@ -787,6 +830,27 @@ const updateHQ = async (req, res) => {
 
     await hqDoc.save();
     await hqDoc.populate("division", "name code");
+
+    // Activity logging
+    if (isActive !== undefined) {
+      await ActivityLog.create({
+        user: req.user.id,
+        role: req.user.currentRole || "Master Admin",
+        action: `HQ_${isActive ? 'ACTIVATED' : 'DEACTIVATED'}`,
+        description: `HQ/Lobby "${hqDoc.name}" was ${isActive ? 'activated' : 'deactivated'} by Master Admin.`,
+        endpoint: req.originalUrl,
+        ipAddress: req.ip
+      });
+    } else {
+      await ActivityLog.create({
+        user: req.user.id,
+        role: req.user.currentRole || "Master Admin",
+        action: 'HQ_UPDATED',
+        description: `HQ/Lobby "${hqDoc.name}" details were updated by Master Admin.`,
+        endpoint: req.originalUrl,
+        ipAddress: req.ip
+      });
+    }
 
     return res.status(200).json({
       success: true,

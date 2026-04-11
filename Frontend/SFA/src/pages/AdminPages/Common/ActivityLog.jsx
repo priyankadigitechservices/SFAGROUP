@@ -9,23 +9,51 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { useSelector } from "react-redux";
 
 const getIconForAction = (method) => {
-  switch (method) {
-    case 'POST': return <CheckCircle className="w-4 h-4 text-green-500" />;
-    case 'PUT': 
-    case 'PATCH': return <RefreshCcw className="w-4 h-4 text-blue-500" />;
-    case 'DELETE': return <AlertCircle className="w-4 h-4 text-red-500" />;
-    default: return <Activity className="w-4 h-4 text-purple-500" />;
-  }
+  const m = (method || "").toUpperCase();
+  if (m === 'POST') return <CheckCircle className="w-4 h-4 text-green-500" />;
+  if (m === 'PUT' || m === 'PATCH' || m.includes('UPDATED')) return <RefreshCcw className="w-4 h-4 text-blue-500" />;
+  if (m === 'DELETE' || m.includes('DELETED')) return <AlertCircle className="w-4 h-4 text-red-500" />;
+  if (m.includes('ACTIVATED') && !m.includes('DEACTIVATED')) return <PlayCircle className="w-4 h-4 text-emerald-500" />;
+  if (m.includes('DEACTIVATED')) return <StopCircle className="w-4 h-4 text-rose-500" />;
+  return <Activity className="w-4 h-4 text-purple-500" />;
 };
 
 const getBadgeForAction = (method) => {
-  switch (method) {
-    case 'POST': return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-700">CREATED</span>;
-    case 'PUT': 
-    case 'PATCH': return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700">UPDATED</span>;
-    case 'DELETE': return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">DELETED</span>;
-    default: return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-700">ACTION</span>;
+  const m = (method || "").toUpperCase();
+  if (m === 'POST') return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-700">CREATED</span>;
+  if (m === 'PUT' || m === 'PATCH') return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700">UPDATED</span>;
+  if (m === 'DELETE') return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">DELETED</span>;
+  
+  if (m.includes('ACTIVATED') && !m.includes('DEACTIVATED')) return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 break-keep">ACTIVATED</span>;
+  if (m.includes('DEACTIVATED')) return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 break-keep">DEACTIVATED</span>;
+  if (m.includes('APPROVED')) return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 break-keep">APPROVED</span>;
+  if (m.includes('REJECTED')) return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 break-keep">REJECTED</span>;
+  if (m.includes('UPDATED')) return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-700 break-keep">UPDATED</span>;
+
+  return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-700 break-keep">ACTION</span>;
+};
+
+const formatDescription = (log) => {
+  const desc = log.description || "";
+  const endpoint = log.endpoint || "";
+  
+  // If it's already a specific human-readable description, return as is
+  if (!desc.includes("Performed a") && !desc.includes("configuration/status")) {
+     return desc;
   }
+
+  // Fallback Mapping for Generic Logs (Real Activity Inference)
+  if (endpoint.includes('/logout')) return "Safely logged out of the system";
+  if (endpoint.includes('/stop-impersonation')) return "Stopped viewing the system as another user";
+  if (endpoint.includes('/impersonate')) return "Started viewing the system as another user";
+  if (endpoint.includes('/generate-sfa-id')) return "Generated a unique SFA ID and finalized membership";
+  if (endpoint.includes('/note')) return "Added administrative remarks to an enrollment application";
+  if (endpoint.includes('/initiate-collection')) return "Started a new aid collection cycle for a member";
+  if (endpoint.includes('/manual-member')) return "Manually registered a new member record";
+  if (endpoint.includes('/announcement')) return "Created or updated a system-wide announcement";
+  if (endpoint.includes('/terminate-membership')) return "Permanently terminated a member's account";
+  
+  return desc;
 };
 
 export default function ActivityLog() {
@@ -92,7 +120,7 @@ export default function ActivityLog() {
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-1">
                       <h3 className="text-[15px] font-bold text-gray-900 dark:text-gray-100 break-all leading-snug pr-2">
-                        {log.description}
+                        {formatDescription(log)}
                       </h3>
                       <div className="flex items-center gap-3 sm:flex-shrink-0 text-gray-400 dark:text-gray-500">
                         {getBadgeForAction(log.action)}
@@ -103,13 +131,9 @@ export default function ActivityLog() {
                       </div>
                     </div>
                     <div className="flex flex-col sm:flex-row gap-4 mt-2">
-                      <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-2.5 flex-1 border border-gray-100 dark:border-gray-800 border-l-2 border-l-blue-400">
-                        <span className="block text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-1">Endpoint Resource</span>
-                        <code className="text-xs font-mono text-gray-700 dark:text-gray-300 break-all">{log.endpoint}</code>
-                      </div>
-                      <div className="flex flex-col sm:items-end w-full sm:w-auto mt-2 sm:mt-0 pt-2 sm:pt-0 sm:border-l sm:pl-4 border-gray-100 dark:border-gray-800">
+                      <div className="flex flex-col w-full sm:w-auto mt-2 sm:mt-0 border-gray-100 dark:border-gray-800">
                         <span className="text-[10px] uppercase tracking-wider font-semibold text-gray-400 dark:text-gray-500 mb-0.5">Role Context</span>
-                        <span className="text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-sm">
+                        <span className="text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-sm self-start">
                           {log.role}
                         </span>
                       </div>

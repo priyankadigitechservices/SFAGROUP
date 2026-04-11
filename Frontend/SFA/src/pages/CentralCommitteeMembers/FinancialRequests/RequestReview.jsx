@@ -52,10 +52,29 @@ export default function CentralCommitteeRequestReview() {
     additionalDocumentsRemarks: [],
   });
   const [finalComment, setFinalComment] = useState("");
+  const [finalAmount, setFinalAmount] = useState("");
+  const [collectionType, setCollectionType] = useState("Normal Collection");
+  const [contributionPerMember, setContributionPerMember] = useState("");
+  const [jointDivisions, setJointDivisions] = useState([]);
+  const [allDivisions, setAllDivisions] = useState([]);
+  const [loadingDivisions, setLoadingDivisions] = useState(false);
 
   useEffect(() => {
     fetchRequestDetails();
+    fetchAllDivisions();
   }, [requestId]);
+
+  const fetchAllDivisions = async () => {
+    try {
+      setLoadingDivisions(true);
+      const res = await axiosInstance.get("/committee-member/get-all-divisions");
+      setAllDivisions(res.data || []);
+    } catch (error) {
+      console.error("Error fetching divisions:", error);
+    } finally {
+      setLoadingDivisions(false);
+    }
+  };
 
   const fetchRequestDetails = async () => {
     try {
@@ -63,6 +82,8 @@ export default function CentralCommitteeRequestReview() {
       const response = await axiosInstance.get(`/committee-member/financial-request/${requestId}`);
       const data = response.data.data;
       setRequest(data);
+      setFinalAmount(data.amount || "");
+      setVerifiedStrategy(data.verifiedStrategy || "general");
 
       // Initialize remarks arrays based on document counts
       setDocumentRemarks({
@@ -72,14 +93,17 @@ export default function CentralCommitteeRequestReview() {
       });
 
       // Load existing review if present
-      const myReview = data.committeeReviews?.find(r => r.isLocked === true);
-      if (myReview) {
-        setFinalComment(myReview.finalComment || "");
+      if (data.centralCommitteeReview) {
+        setFinalComment(data.centralCommitteeReview.remarks || "");
+        setFinalAmount(data.centralCommitteeReview.finalApprovedAmount || "");
+        setCollectionType(data.centralCommitteeReview.collectionType || "Normal Collection");
+        setContributionPerMember(data.centralCommitteeReview.contributionPerMember || "");
+        setJointDivisions(data.centralCommitteeReview.jointDivisions || []);
       }
     } catch (error) {
       console.error("Error fetching request:", error);
       toast.error("Failed to load request details");
-      navigate("/committee/dashboard");
+      navigate("/central-committee/dashboard");
     } finally {
       setLoading(false);
     }
@@ -98,9 +122,19 @@ export default function CentralCommitteeRequestReview() {
   };
 
   const openConfirmDialog = (decision) => {
-    if (!finalComment.trim() || finalComment.trim().length < 10) {
-      toast.error("Please provide a final remark (minimum 10 characters)");
-      return;
+    if (decision === "approved") {
+      if (!finalAmount) {
+        toast.error("Please specify the final approved aid amount");
+        return;
+      }
+      if (!contributionPerMember || parseFloat(contributionPerMember) <= 0) {
+        toast.error("Please specify the contribution amount per member");
+        return;
+      }
+      if (collectionType === "Joint Division Collection" && jointDivisions.length === 0) {
+        toast.error("Please select at least one division for joint collection");
+        return;
+      }
     }
     setReviewDecision(decision);
     setConfirmDialogOpen(true);
@@ -111,32 +145,22 @@ export default function CentralCommitteeRequestReview() {
     setConfirmDialogOpen(false);
 
     try {
-      // Prepare document remarks with indices
-      const statusDetailsRemarks = documentRemarks.statusDetailsRemarks
-        .map((item, index) => ({ documentIndex: index, remark: item.remark }))
-        .filter(item => item.remark.trim());
-
-      const additionalDocumentsRemarks = documentRemarks.additionalDocumentsRemarks
-        .map((item, index) => ({ documentIndex: index, remark: item.remark }))
-        .filter(item => item.remark.trim());
-
       const payload = {
         decision: reviewDecision,
-        documentReviews: {
-          statusDetailsRemarks,
-          paySlipRemark: documentRemarks.paySlipRemark,
-          additionalDocumentsRemarks,
-        },
-        finalComment: finalComment.trim(),
+        finalAmount: parseFloat(finalAmount),
+        remarks: finalComment.trim(),
+        collectionType,
+        contributionPerMember: parseFloat(contributionPerMember),
+        jointDivisions
       };
 
-      await axiosInstance.put(`/committee-member/financial-request/${requestId}/review`, payload);
+      await axiosInstance.put(`/committee/central-review/${requestId}`, payload);
       
       toast.success(`Central Audit ${reviewDecision === "approved" ? "authorized" : "rejected"} successfully!`);
-      navigate("/committee/dashboard");
+      navigate("/central-committee/dashboard");
     } catch (error) {
       console.error("Error submitting review:", error);
-      toast.error(error.response?.data?.message || "Failed to submit review");
+      toast.error(error.response?.data?.message || "Failed to submit final review");
     } finally {
       setSubmitting(false);
     }
@@ -341,9 +365,7 @@ export default function CentralCommitteeRequestReview() {
             </Card>
           </div>
 
-          {/* Sidebar Audit Form */}
-          <div className="space-y-8">
-             {/* Decision Actions */}
+          <div className="lg:col-span-1">
             <Card className="p-8 border-none shadow-2xl bg-white rounded-[40px] sticky top-10">
               <h2 className="text-lg font-black text-slate-900 mb-6 flex items-center gap-2 uppercase tracking-widest">
                 <MessageSquare className="h-5 w-5 text-indigo-600" />
@@ -352,13 +374,80 @@ export default function CentralCommitteeRequestReview() {
               <div className="space-y-6">
                 <div>
                   <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
-                    Audit assessment <span className="text-red-500">*</span>
+                    Final Approved Amount (₹) <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Hash className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                    <input
+                      type="number"
+                      placeholder="e.g. 50000"
+                      value={finalAmount}
+                      onChange={(e) => setFinalAmount(e.target.value)}
+                      className="w-full pl-11 pr-4 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 focus:bg-white focus:border-indigo-400 font-extrabold text-slate-900 transition-all outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                    Collection Decision <span className="text-red-500">*</span>
+                  </label>
+                  <div className="space-y-4">
+                    <select
+                      value={collectionType}
+                      onChange={(e) => setCollectionType(e.target.value)}
+                      className="w-full px-4 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 focus:bg-white focus:border-indigo-400 font-bold text-slate-700 transition-all outline-none appearance-none cursor-pointer"
+                    >
+                      <option value="Normal Collection">Normal Collection</option>
+                      <option value="Emergency Collection">Emergency Collection</option>
+                      <option value="Special Collection">Special Collection</option>
+                      <option value="Joint Division Collection">Joint Division Collection</option>
+                    </select>
+
+                    <div className="relative">
+                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Contribution Per Member (₹)</p>
+                      <input
+                        type="number"
+                        placeholder="e.g. 50"
+                        value={contributionPerMember}
+                        onChange={(e) => setContributionPerMember(e.target.value)}
+                        className="w-full px-4 py-4 rounded-2xl border-2 border-slate-100 bg-slate-50 focus:bg-white focus:border-indigo-400 font-extrabold text-slate-900 transition-all outline-none"
+                      />
+                    </div>
+
+                    {collectionType === "Joint Division Collection" && (
+                      <div className="space-y-3 p-4 bg-slate-50 rounded-2xl border-2 border-slate-100">
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Select Participating Divisions</p>
+                        <div className="max-h-40 overflow-y-auto space-y-2 pr-2 custom-scrollbar">
+                           {allDivisions.map(div => (
+                             <label key={div._id} className="flex items-center gap-3 p-2 hover:bg-white rounded-lg transition-colors cursor-pointer group">
+                               <input 
+                                 type="checkbox" 
+                                 className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                 checked={jointDivisions.includes(div._id)}
+                                 onChange={(e) => {
+                                   if (e.target.checked) setJointDivisions([...jointDivisions, div._id]);
+                                   else setJointDivisions(jointDivisions.filter(id => id !== div._id));
+                                 }}
+                               />
+                               <span className="text-sm font-bold text-slate-600 group-hover:text-slate-900">{div.name}</span>
+                             </label>
+                           ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                    Audit assessment / Remarks <span className="text-red-500">*</span>
                   </label>
                   <Textarea
                     placeholder="Enter your expert assessment (Min 10 characters)..."
                     value={finalComment}
                     onChange={(e) => setFinalComment(e.target.value)}
-                    rows={6}
+                    rows={4}
                     className={`rounded-2xl border-2 transition-all p-4 font-medium ${finalComment.length > 0 && finalComment.length < 10 ? "border-red-100 bg-red-50/30" : "border-slate-100 bg-slate-50 focus:bg-white focus:border-indigo-400"}`}
                   />
                   <div className="flex justify-between mt-2 px-1">
@@ -387,27 +476,67 @@ export default function CentralCommitteeRequestReview() {
                       </>
                     )}
                   </Button>
-                  <Button
-                    onClick={() => openConfirmDialog("rejected")}
-                    disabled={submitting || finalComment.length < 10}
-                    variant="outline"
-                    className="w-full border-red-100 text-red-500 hover:bg-red-50 py-7 font-black text-base rounded-2xl transition-all"
-                  >
-                     {submitting && reviewDecision === "rejected" ? (
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                    ) : (
-                      <>
-                        <XCircle className="h-5 w-5 mr-3" />
-                        AUDIT REJECTED
-                      </>
-                    )}
-                  </Button>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Button
+                      onClick={() => openConfirmDialog("clarify")}
+                      disabled={submitting || finalComment.length < 10}
+                      variant="outline"
+                      className="border-amber-200 text-amber-600 hover:bg-amber-50 py-7 font-black text-[13px] rounded-2xl transition-all"
+                    >
+                      {submitting && reviewDecision === "clarify" ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <>
+                          <MessageSquare className="h-4 w-4 mr-2" />
+                          NEED CLARITY
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      onClick={() => openConfirmDialog("rejected")}
+                      disabled={submitting || finalComment.length < 10}
+                      variant="outline"
+                      className="border-red-100 text-red-500 hover:bg-red-50 py-7 font-black text-[13px] rounded-2xl transition-all"
+                    >
+                       {submitting && reviewDecision === "rejected" ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <>
+                          <XCircle className="h-4 w-4 mr-2" />
+                          AUDIT REJECTED
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </div>
               </div>
             </Card>
+
+            {/* NEW: Committee Recommendations Summary */}
+              {request.committeeReviews && request.committeeReviews.length > 0 && (
+                <Card className="mt-8 border-none shadow-md bg-white rounded-3xl p-8">
+                   <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <CheckCircle className="h-4 w-4 text-emerald-500" />
+                    Divisional Committee Recommendations
+                   </h3>
+                   <div className="space-y-3">
+                      {request.committeeReviews.filter(r => r.isLocked).map((review, idx) => (
+                        <div key={idx} className="bg-slate-50 p-4 rounded-2xl flex items-start justify-between border border-slate-100">
+                           <div className="flex-1">
+                              <p className="text-[10px] font-black text-indigo-500 uppercase">{review.memberName}</p>
+                              <p className="text-xs font-medium text-slate-600 mt-1 italic">"{review.finalComment}"</p>
+                           </div>
+                           <Badge variant="outline" className={`ml-4 uppercase text-[10px] font-black ${review.decision === 'approved' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-red-50 text-red-600 border-red-100'}`}>
+                              {review.decision}
+                           </Badge>
+                        </div>
+                      ))}
+                   </div>
+                </Card>
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
       {/* Audit Confirmation Dialog */}
       <AlertDialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>

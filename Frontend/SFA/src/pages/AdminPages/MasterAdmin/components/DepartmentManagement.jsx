@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -14,6 +15,7 @@ export default function DepartmentManagement({ formOnly = false }) {
   const queryClient = useQueryClient();
   const [deptName, setDeptName] = useState("");
   const [deptCode, setDeptCode] = useState("");
+  const [isVisibleToNewJoiner, setIsVisibleToNewJoiner] = useState(true);
 
   // Fetch departments
   const { data: departments = [], isLoading: depsLoading } = useQuery({
@@ -34,6 +36,7 @@ export default function DepartmentManagement({ formOnly = false }) {
       toast.success("Department created successfully");
       setDeptName("");
       setDeptCode("");
+      setIsVisibleToNewJoiner(true);
       queryClient.invalidateQueries(["departments"]);
     },
     onError: (error) => {
@@ -46,7 +49,11 @@ export default function DepartmentManagement({ formOnly = false }) {
       toast.error("Department name is required");
       return;
     }
-    createDeptMutation.mutate({ name: deptName, code: deptCode });
+    createDeptMutation.mutate({ 
+      name: deptName, 
+      code: deptCode,
+      isVisibleToNewJoiner: isVisibleToNewJoiner 
+    });
   };
 
   const formContent = (
@@ -68,6 +75,16 @@ export default function DepartmentManagement({ formOnly = false }) {
           value={deptCode}
           onChange={(e) => setDeptCode(e.target.value)}
         />
+      </div>
+      <div className="space-y-2 flex flex-col justify-end">
+        <div className="flex items-center space-x-2 border p-2 rounded-md h-10">
+          <Switch
+            id="dept-visibility-new"
+            checked={isVisibleToNewJoiner}
+            onCheckedChange={setIsVisibleToNewJoiner}
+          />
+          <Label htmlFor="dept-visibility-new" className="text-xs cursor-pointer">Visible to Joiner</Label>
+        </div>
       </div>
       <div className="flex items-end">
         <Button
@@ -131,7 +148,10 @@ export default function DepartmentManagement({ formOnly = false }) {
                         <p className="text-sm text-gray-500">Code: {dept.code}</p>
                       )}
                     </div>
-                    <Badge variant="default">Active</Badge>
+                      <Badge variant="default">Active</Badge>
+                      <Badge variant={dept.isVisibleToNewJoiner !== false ? "outline" : "destructive"}>
+                        {dept.isVisibleToNewJoiner !== false ? "Visible/Joiner" : "Hidden/Joiner"}
+                      </Badge>
                   </div>
                 </Card>
               ))}

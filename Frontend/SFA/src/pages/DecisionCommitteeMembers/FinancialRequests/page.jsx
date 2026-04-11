@@ -15,6 +15,8 @@ import {
   Hash,
   Mail,
   ArrowRight,
+  Activity,
+  XCircle,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,14 +24,58 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import axiosInstance from "@/services/api/api";
 import { CASE_TYPE_CONFIG } from "@/pages/MemberPages/FinancialAidRequest/utils/caseTypeConfig";
+import PasskeyModal from "@/pages/AdminPages/CollectionAdmin/FinancialRequests/components/PasskeyModal";
+
+// StatCard helper component for the 6-card dashboard spec
+function StatCard({ label, value, icon: Icon, color, sub }) {
+  const colorMap = {
+    amber: "bg-amber-50 text-amber-600 border-amber-100",
+    purple: "bg-purple-50 text-purple-600 border-purple-100",
+    blue: "bg-blue-50 text-blue-600 border-blue-100",
+    red: "bg-red-50 text-red-600 border-red-100",
+    emerald: "bg-emerald-50 text-emerald-600 border-emerald-100",
+    rose: "bg-rose-50 text-rose-600 border-rose-100",
+  };
+
+  return (
+    <Card className="p-4 border shadow-sm bg-white overflow-hidden relative group transition-all hover:shadow-lg">
+      <div className="flex flex-col gap-2">
+         <div className={`p-2 w-fit rounded-lg ${colorMap[color]}`}>
+            <Icon className="h-4 w-4" />
+         </div>
+         <div className="space-y-0.5">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
+            <div className="flex items-center gap-2">
+               <p className="text-2xl font-black text-slate-900">{value}</p>
+               <span className="text-[8px] font-bold text-slate-400 bg-slate-50 px-1 py-0.5 rounded uppercase tracking-tighter">
+                  {sub}
+               </span>
+            </div>
+         </div>
+      </div>
+    </Card>
+  );
+}
 
 export default function CommitteeFinancialRequests() {
   const navigate = useNavigate();
   const [requests, setRequests] = useState([]);
+  const [stats, setStats] = useState({
+    pending: 0,
+    death: 0,
+    sick: 0,
+    emergency: 0,
+    approved: 0,
+    rejected: 0
+  });
   const [filteredRequests, setFilteredRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+
+  // Passkey state
+  const [passkeyModalOpen, setPasskeyModalOpen] = useState(false);
+  const [pendingReviewId, setPendingReviewId] = useState(null);
 
   useEffect(() => {
     fetchRequests();
@@ -49,6 +95,19 @@ export default function CommitteeFinancialRequests() {
       toast.error("Failed to load financial aid requests");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleStartReview = (requestId) => {
+    setPendingReviewId(requestId);
+    setPasskeyModalOpen(true);
+  };
+
+  const handlePasskeyVerified = () => {
+    setPasskeyModalOpen(false);
+    if (pendingReviewId) {
+      navigate(`/committee/financial-request/${pendingReviewId}/review`);
+      setPendingReviewId(null);
     }
   };
 
@@ -165,53 +224,21 @@ export default function CommitteeFinancialRequests() {
               onClick={fetchRequests}
               className="flex items-center gap-2 bg-white hover:bg-slate-50 border-slate-200 text-slate-700 font-semibold shadow-sm rounded-xl px-5 py-6"
             >
-              <RefreshCcw className="h-4.5 w-4.5" />
-              Refresh Data
-            </Button>
-          </div>
-
-          {/* Statistics Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            <Card className="p-6 border-none shadow-md bg-white overflow-hidden relative group transition-all hover:shadow-xl">
-              <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform">
-                <FileText className="h-20 w-20 text-blue-600" />
-              </div>
-              <div className="relative z-10">
-                <p className="text-sm font-bold text-slate-500 uppercase tracking-wider">Total Assigned</p>
-                <div className="flex items-end gap-2 mt-2">
-                  <p className="text-4xl font-black text-slate-900">{requests.length}</p>
-                  <span className="text-slate-400 mb-1 font-medium px-2 py-0.5 bg-slate-100 rounded text-xs">ALL TIME</span>
-                </div>
-              </div>
-            </Card>
-            
-            <Card className="p-6 border-none shadow-md bg-white overflow-hidden relative group transition-all hover:shadow-xl">
-              <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform">
-                <Clock className="h-20 w-20 text-amber-600" />
-              </div>
-              <div className="relative z-10">
-                <p className="text-sm font-bold text-amber-600 uppercase tracking-wider">Pending Review</p>
-                <div className="flex items-end gap-2 mt-2">
-                  <p className="text-4xl font-black text-amber-700">{pendingCount}</p>
-                  <span className="text-amber-100 mb-1 font-medium px-2 py-0.5 bg-amber-600 text-white rounded text-xs">ACTION REQ</span>
-                </div>
-              </div>
-            </Card>
-
-            <Card className="p-6 border-none shadow-md bg-white overflow-hidden relative group transition-all hover:shadow-xl">
-              <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:scale-110 transition-transform">
-                <CheckCircle className="h-20 w-20 text-emerald-600" />
-              </div>
-              <div className="relative z-10">
-                <p className="text-sm font-bold text-emerald-600 uppercase tracking-wider">Reviewed</p>
-                <div className="flex items-end gap-2 mt-2">
-                  <p className="text-4xl font-black text-emerald-700">{reviewedCount}</p>
-                  <span className="text-emerald-100 mb-1 font-medium px-2 py-0.5 bg-emerald-600 text-white rounded text-xs">COMPLETED</span>
-                </div>
-              </div>
-            </Card>
-          </div>
+            <RefreshCcw className="h-4.5 w-4.5" />
+            Refresh Data
+          </Button>
         </div>
+
+        {/* Statistics Grid - 6 Card Spec */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+          <StatCard label="Pending" value={stats.pending} icon={Clock} color="amber" sub="ACTION REQ" />
+          <StatCard label="Death" value={stats.death} icon={AlertCircle} color="purple" sub="FLOWER VEST" />
+          <StatCard label="Sick" value={stats.sick} icon={Activity} color="blue" sub="HOSPITAL" />
+          <StatCard label="Emergency" value={stats.emergency} icon={AlertCircle} color="red" sub="URGENT" />
+          <StatCard label="Approved" value={stats.approved} icon={CheckCircle} color="emerald" sub="REC" />
+          <StatCard label="Rejected" value={stats.rejected} icon={XCircle} color="rose" sub="REC" />
+        </div>
+      </div>
 
         {/* Filters Section */}
         <Card className="mb-8 p-5 border-none shadow-md bg-white rounded-2xl">
@@ -286,7 +313,7 @@ export default function CommitteeFinancialRequests() {
                 <Card
                   key={request._id}
                   className="group relative overflow-hidden border-none shadow-md hover:shadow-2xl transition-all duration-300 rounded-2xl bg-white cursor-pointer"
-                  onClick={() => navigate(`/committee/financial-request/${request._id}/review`)}
+                  onClick={() => handleStartReview(request._id)}
                 >
                   {/* Status Strip */}
                   <div className={`absolute top-0 left-0 w-1.5 h-full ${
@@ -371,6 +398,12 @@ export default function CommitteeFinancialRequests() {
           </div>
         )}
       </div>
+
+      <PasskeyModal
+        isOpen={passkeyModalOpen}
+        onClose={() => setPasskeyModalOpen(false)}
+        onVerified={handlePasskeyVerified}
+      />
     </div>
   );
 }

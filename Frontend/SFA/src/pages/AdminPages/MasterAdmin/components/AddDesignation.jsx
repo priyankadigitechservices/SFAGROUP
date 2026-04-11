@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,7 @@ export default function AddDesignation({ formOnly = false }) {
   const [selectedSubDeptForDesig, setSelectedSubDeptForDesig] = useState("");
   const [desigName, setDesigName] = useState("");
   const [desigCode, setDesigCode] = useState("");
+  const [isVisibleToNewJoiner, setIsVisibleToNewJoiner] = useState(true);
 
   // Fetch departments
   const { data: departments = [], isLoading: depsLoading } = useQuery({
@@ -64,6 +66,7 @@ export default function AddDesignation({ formOnly = false }) {
       setDesigCode("");
       setSelectedDeptForDesig("");
       setSelectedSubDeptForDesig("");
+      setIsVisibleToNewJoiner(true);
       queryClient.invalidateQueries(["allDesignations"]);
     },
     onError: (error) => {
@@ -80,6 +83,7 @@ export default function AddDesignation({ formOnly = false }) {
       name: desigName,
       code: desigCode,
       subDepartmentId: selectedSubDeptForDesig || null,
+      isVisibleToNewJoiner: isVisibleToNewJoiner,
     });
   };
 
@@ -154,6 +158,16 @@ export default function AddDesignation({ formOnly = false }) {
              />
           </div>
         </div>
+        <div className="space-y-2 flex flex-col justify-end">
+          <div className="flex items-center space-x-2 border p-2 rounded-md h-10">
+            <Switch
+              id="desig-visibility-new"
+              checked={isVisibleToNewJoiner}
+              onCheckedChange={setIsVisibleToNewJoiner}
+            />
+            <Label htmlFor="desig-visibility-new" className="text-xs cursor-pointer">Visible to Joiner</Label>
+          </div>
+        </div>
       </div>
       <div className="flex items-center justify-between gap-4">
         {!selectedSubDeptForDesig && (
@@ -225,6 +239,9 @@ export default function AddDesignation({ formOnly = false }) {
                     )}
                     <Badge variant={desig.SubDepartmentID ? "default" : "secondary"} className="mt-2">
                       {desig.SubDepartmentID ? "Assigned" : "Unassigned"}
+                    </Badge>
+                    <Badge variant={desig.isVisibleToNewJoiner !== false ? "outline" : "destructive"} className="mt-2 ml-2">
+                       {desig.isVisibleToNewJoiner !== false ? "Visible/Joiner" : "Hidden/Joiner"}
                     </Badge>
                   </div>
                 </Card>

@@ -135,8 +135,13 @@ const memberWalletSchema = new mongoose.Schema(
     lockReason:        { type: String,  default: null },
     lastTransactionAt: { type: Date,    default: null },
 
+
     // 🔄 Auto-deduction preference
     autoDeduct:        { type: Boolean, default: false },
+
+    // 🚩 Non-payment tracking
+    consecutiveUnpaidCycles: { type: Number, default: 0 },
+    totalDue:                 { type: Number, default: 0 },
   },
   { timestamps: true }
 );
@@ -174,6 +179,7 @@ const coordinatorWalletSchema = new mongoose.Schema(
     whatsapp:          { type: String,  default: "" },
     upiId:             { type: String,  default: "" },
     bankName:          { type: String,  default: "" },
+    accountHolderName: { type: String,  default: "" },
     bankAccountNo:     { type: String,  default: "" },
     bankIfsc:          { type: String,  default: "" },
     bankBranch:        { type: String,  default: "" },

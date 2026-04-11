@@ -52,7 +52,7 @@ const useAuth = () => {
         case "Master Admin":
           navigate("/master-admin/dashboard");
           break;
-        case "Committee Member":
+        case "General Committee Member":
           navigate("/committee/dashboard");
           break;
         case "Central Committee Member":

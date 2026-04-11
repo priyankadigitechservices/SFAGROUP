@@ -93,7 +93,7 @@ export default function LobbiesPage() {
                  <div className="p-2.5 bg-emerald-600 rounded-xl shadow-lg shadow-emerald-200">
                     <LayoutGrid className="w-5 h-5 text-white" />
                  </div>
-                 <h1 className="text-3xl font-black text-slate-900 tracking-tight">Available Lobbies</h1>
+                 <h1 className="text-3xl font-black text-slate-900 tracking-tight">Available HQ Hubs</h1>
               </div>
               <p className="text-slate-500 font-bold text-[10px] ml-1 uppercase tracking-[0.2em] flex items-center gap-2">
                  Institutional Hubs <span className="text-slate-300">•</span> {processedLobbies.length} Managed Regions
@@ -105,7 +105,7 @@ export default function LobbiesPage() {
                <div className="relative w-full md:w-64 group">
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-focus-within:text-emerald-600 transition-colors" />
                   <Input 
-                    placeholder="Search hub..." 
+                    placeholder="Search HQ Hub..." 
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="h-11 pl-11 rounded-1.5xl border-slate-100 bg-slate-50/50 font-bold text-xs ring-offset-0 focus-visible:ring-emerald-500/10 focus-visible:bg-white transition-all"
@@ -148,7 +148,7 @@ export default function LobbiesPage() {
           </div>
         </div>
 
-        {/* Lobbies Rendering */}
+        {/* HQ Hubs Rendering */}
         {isLoading ? (
           <div className={cn(
              viewMode === "tile" ? "grid grid-cols-1 md:grid-cols-3 gap-8" : "space-y-4"

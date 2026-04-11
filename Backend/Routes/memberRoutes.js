@@ -27,6 +27,8 @@ const {
   lastMembership,
   changePassword,
   checkIdentityConflictAPI,
+  getGlobalCollections,
+  getBeneficiaryUnsettledAmount,
 } = require("../Controller/memberController");
 
 // Financial Aid Request Controller
@@ -34,6 +36,7 @@ const {
   submitFinancialRequest,
   getMemberFinancialRequests,
   getFinancialRequestDetails,
+  withdrawFinancialRequest,
 } = require("../Controller/financialRequestController");
 
 const {
@@ -41,7 +44,6 @@ const {
 } = require("../Controller/collectionCycleController");
 
 const memberRoutes = Router();
-
 
 const {
   submitTransferRequest,
@@ -92,7 +94,6 @@ memberRoutes.put(
   withdrawTransferRequest
 );
 
-
 memberRoutes.get("/getProfile", verifyAccessToken, getProfile);
 memberRoutes.get("/sfa-member-details", verifyAccessToken, getSfaDetails);
 memberRoutes.get("/verify-sfa-member", verifyAccessToken, isSFAMember);
@@ -100,9 +101,9 @@ memberRoutes.post(
   "/sfa",
   verifyAccessToken,
   upload.fields([
-    { name: "passportPhoto", maxCount: 1 }, 
     { name: "hrmsScreenshot", maxCount: 1 },
     { name: "chalakDalScreenshot", maxCount: 1 },
+    { name: "profilePhoto", maxCount: 1 },
   ]),
   sfaFormSubmission
 );
@@ -113,6 +114,12 @@ memberRoutes.get('/all-forms', verifyAccessToken, allForms);
 memberRoutes.get('/form-details/:formId', verifyAccessToken, formDetails);
 memberRoutes.delete('/withdraw-application/:formId', verifyAccessToken, withdrawApplication);
 memberRoutes.get('/beneficiary-collections', verifyAccessToken, getMembersWithCollectionInitiated);
+memberRoutes.get(
+  "/beneficiary-unsettled-amt/:beneficiaryId",
+  verifyAccessToken,
+  getBeneficiaryUnsettledAmount
+);
+memberRoutes.get('/global-collections', verifyAccessToken, getGlobalCollections);
 memberRoutes.get("/zones", verifyAccessToken, getZones);
 memberRoutes.get("/divisions/:zoneId", verifyAccessToken, getDivisionsByZone);
 memberRoutes.get("/hq/:divisionId", verifyAccessToken, getHQsByDivision);
@@ -122,7 +129,6 @@ memberRoutes.get("/designations/:subDepartmentId", verifyAccessToken, getDesigna
 memberRoutes.get("/history/:userId", verifyAccessToken, getUserHistory);
 memberRoutes.post("/leave-membership", verifyAccessToken, leaveMembership);
 memberRoutes.get("/membership/reapply-eligibility", verifyAccessToken, checkReapplyEligibility);
-// memberRoutes.put('/form-details/:formId/note', verifyAccessToken,updateRejectionNote);
 memberRoutes.get("/last-membership-details", verifyAccessToken, lastMembership);
 memberRoutes.post("/change-password", verifyAccessToken, changePassword);
 memberRoutes.post("/check-identity-conflict", verifyAccessToken, checkIdentityConflictAPI);
@@ -142,9 +148,42 @@ memberRoutes.post(
 );
 memberRoutes.get("/financial-requests", verifyAccessToken, getMemberFinancialRequests);
 memberRoutes.get("/financial-request/:requestId", verifyAccessToken, getFinancialRequestDetails);
+memberRoutes.put("/financial-request/:requestId/withdraw", verifyAccessToken, withdrawFinancialRequest);
 memberRoutes.get("/collection-cycle/current", verifyAccessToken, getCurrentCycle);
 
+// Global Running Locations (Aggregation for member dashboard grid)
+memberRoutes.get("/all-running-locations-list", verifyAccessToken, async (req, res) => {
+  try {
+    const logger = require("../utils/logger");
+    const { Zone } = require("../Models/zoneSchema");
+    const { HQ } = require("../Models/headquarterSchema");
+    const { Division } = require("../Models/divisionSchema");
 
+    logger.info("📡 API Trigger: Fetching all organizational grid data...");
+
+    const [zones, divisions, hqs] = await Promise.all([
+      Zone.find({}).select("_id name code description isActive"),
+      Division.find({}).populate("zone", "name code").select("_id name code description zone isActive"),
+      HQ.find({}).populate("division", "name code").select("_id name code description division isActive")
+    ]);
+
+    // Force filtering in code if needed, but let's see what find({}) brings
+    const activeZones = zones.filter(z => z.isActive !== false);
+    const activeDivisions = divisions.filter(d => d.isActive !== false);
+    const activeHQs = hqs.filter(h => h.isActive !== false);
+
+    logger.info(`✅ Aggregation Success: Z:${activeZones.length}, D:${activeDivisions.length}, H:${activeHQs.length}`);
+
+    res.json({
+      success: true,
+      zones: activeZones,
+      divisions: activeDivisions,
+      hqs: activeHQs
+    });
+  } catch (error) {
+    console.error("❌ Running Locations Error:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
 
 module.exports = memberRoutes;
-

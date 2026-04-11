@@ -1,6 +1,7 @@
 import axios from "axios";
 import { toast } from "react-toastify";
 import { axiosPublic } from "./auth.api";
+import { store } from "@/redux/store";
 
 const baseURL = import.meta.env.PROD 
   ? import.meta.env.VITE_PRODUCTION_MODE 
@@ -15,6 +16,19 @@ const axiosRefresh = axios.create({
   baseURL,
   withCredentials: true,
 });
+
+// Inject current role into headers
+axiosInstance.interceptors.request.use(
+  (config) => {
+    const state = store.getState();
+    const currentRole = state.auth?.currentRole;
+    if (currentRole) {
+      config.headers["x-current-role"] = currentRole;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 axiosInstance.interceptors.response.use(
   (response) => response,
@@ -120,6 +134,13 @@ export const getDivisionAllApplications = async (role, params = {}) => {
       params,
     });
     return response.data;
+};
+
+export const getDivisionAllHelpRequests = async (params = {}) => {
+  const response = await axiosInstance.get(`/division-admin/financial-requests`, {
+    params,
+  });
+  return response.data;
 };
 
 export const getMasterDashboardStats = async () => {

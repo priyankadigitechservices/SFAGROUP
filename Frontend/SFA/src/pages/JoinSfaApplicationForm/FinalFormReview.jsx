@@ -61,15 +61,30 @@ function FinalFormReview() {
             </div>
           </div>
 
+          {/* Banking Details */}
+          <div>
+            <h4 className="font-medium mb-2">Banking Details</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              {[
+                ["Account Holder", formData?.accountHolderName || "—"],
+                ["Bank Name", formData?.bankName || "—"],
+                ["Account Number", formData?.accountNo || "—"],
+                ["IFSC Code", formData?.ifscCode || "—"],
+                ["Branch Name", formData?.branchName || "—"],
+              ].map(([label, value]) => (
+                <div key={label} className="flex justify-between">
+                  <span className="text-gray-500">{label}:</span>
+                  <span className="font-medium">{value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Uploaded Documents */}
           <div>
             <h4 className="font-medium mb-2">Uploaded Documents</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm">
               {[
-                [
-                  "Passport Size Photo",
-                  formData?.passportPhoto?.name || "Not uploaded",
-                ],
                 [
                   "HRMS Screenshot",
                   formData?.hrmsScreenshot?.name || "Not uploaded",
@@ -105,13 +120,23 @@ function FinalFormReview() {
                     <div className="flex justify-between">
                       <span className="text-gray-500">Relation:</span>
                       <span className="font-medium">
-                        {nominee?.relation || "—"}
+                        {nominee?.relation === "Other"
+                          ? nominee?.customRelation
+                            ? `Other (${nominee.customRelation})`
+                            : "Other"
+                          : nominee?.relation || "—"}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-500">Share:</span>
                       <span className="font-medium">
                         {nominee?.percentage || 0}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Contact:</span>
+                      <span className="font-medium">
+                        {nominee?.contactNumber || "—"}
                       </span>
                     </div>
                   </div>

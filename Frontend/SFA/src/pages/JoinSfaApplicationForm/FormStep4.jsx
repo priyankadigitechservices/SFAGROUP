@@ -25,10 +25,10 @@ export default function FormStep4() {
     <>
       <CardHeader>
         <CardTitle className="text-2xl font-semibold">
-          Step 4: Banking Details
+          Step 4: Bank Account
         </CardTitle>
         <CardDescription className="text-md text-red-600 font-bold">
-          Note: This information is required for financial aid (help) payouts. Please ensure accuracy.
+          Needed for payouts. Please ensure accuracy.
         </CardDescription>
         <br />
       </CardHeader>
@@ -53,11 +53,11 @@ export default function FormStep4() {
               htmlFor="skipBanking"
               className="text-sm font-bold uppercase tracking-tight text-gray-700 cursor-pointer"
             >
-              Skip for Now (Fill Later)
+              Add Later
             </label>
             <p className="text-xs text-gray-500 font-medium">
-              I will provide my banking details later from my profile settings. 
-              <span className="block italic text-gray-400 mt-1">Note: This is required for financial aid payouts.</span>
+              I will add my bank details later in settings. 
+              <span className="block italic text-gray-400 mt-1">Note: Needed for support payouts.</span>
             </p>
           </div>
         </div>

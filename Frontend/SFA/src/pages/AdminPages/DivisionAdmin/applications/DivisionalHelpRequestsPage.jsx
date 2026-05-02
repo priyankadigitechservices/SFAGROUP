@@ -173,7 +173,7 @@ export default function DivisionalHelpRequestsPage() {
   return (
     <div className="min-h-screen bg-gray-50/50">
       <div className="bg-gradient-to-r from-purple-700 to-indigo-800 text-white p-6 md:p-8 rounded-b-3xl shadow-xl mb-8">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <h1 className="text-3xl md:text-4xl font-black mb-2 uppercase tracking-tight flex items-center gap-3">
               <CreditCard className="w-8 h-8 md:w-10 md:h-10 text-purple-200" strokeWidth={2.5} />
@@ -191,7 +191,7 @@ export default function DivisionalHelpRequestsPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 md:px-6 space-y-8 pb-12">
+      <div className="w-full px-4 md:px-6 lg:px-8 space-y-8 pb-12">
         <Card className="border-none shadow-sm rounded-3xl overflow-hidden bg-white/80 backdrop-blur-md">
           <CardHeader className="border-b border-gray-50 bg-gray-50/30">
             <div className="flex items-center gap-2">
@@ -404,7 +404,7 @@ function RequestCard({ req }) {
             asChild
             className="rounded-xl font-black text-[10px] uppercase text-gray-500 hover:bg-gray-50 h-10"
           >
-            <Link to={`/division-admin/applications/application/${req._id}`}>
+            <Link to={`/member/financial-aid-request/${req._id}`}>
               Audit Files
             </Link>
           </Button>
@@ -413,7 +413,7 @@ function RequestCard({ req }) {
             asChild
             className="rounded-xl font-black text-[10px] uppercase h-10 bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-100"
           >
-            <Link to={`/division-admin/applications/application/${req._id}`}>
+            <Link to={`/member/financial-aid-request/${req._id}`}>
               Process Case
             </Link>
           </Button>

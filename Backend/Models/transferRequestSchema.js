@@ -9,7 +9,7 @@ const TransferRequestSchema = new mongoose.Schema({
   oldSubDepartment: { type: mongoose.Schema.Types.ObjectId, ref: "SubDepartment" },
   oldZone: { type: mongoose.Schema.Types.ObjectId, ref: "Zone" },
   oldDivision: { type: mongoose.Schema.Types.ObjectId, ref: "Division" },
-  oldHQ: { type: mongoose.Schema.Types.ObjectId, ref: "hq" },
+  oldHQ: { type: mongoose.Schema.Types.ObjectId, ref: "HQ" },
   oldCmsId: { type: String },
 
   // Requested New Values
@@ -18,10 +18,30 @@ const TransferRequestSchema = new mongoose.Schema({
   newSubDepartment: { type: mongoose.Schema.Types.ObjectId, ref: "SubDepartment" },
   newZone: { type: mongoose.Schema.Types.ObjectId, ref: "Zone" },
   newDivision: { type: mongoose.Schema.Types.ObjectId, ref: "Division" },
-  newHQ: { type: mongoose.Schema.Types.ObjectId, ref: "hq" },
+  newHQ: { type: mongoose.Schema.Types.ObjectId, ref: "HQ" },
   newCmsId: { type: String },
 
   proofUrl: { type: String, required: true }, // image/pdf
+
+  currentStage: {
+    type: String,
+    enum: ["HQ", "Division", "Completed", "Withdrawn"],
+    default: "HQ",
+  },
+
+  oldHQApproval: {
+    status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+    reviewer: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    reviewedAt: { type: Date },
+    note: { type: String, default: "" },
+  },
+
+  newDivisionApproval: {
+    status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+    reviewer: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    reviewedAt: { type: Date },
+    note: { type: String, default: "" },
+  },
 
   status: {
     type: String,

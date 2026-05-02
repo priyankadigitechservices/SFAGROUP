@@ -12,6 +12,9 @@ import {
   AlertCircle
 } from "lucide-react";
 import { motion } from "framer-motion";
+import DeathCaseProcessModal from "./DeathCaseProcessModal";
+import { useState } from "react";
+
 
 const CASE_TYPES = [
   {
@@ -77,6 +80,19 @@ const CASE_TYPES = [
 ];
 
 export default function CaseTypeSelector({ value, onChange, error, isCompact = false, allowDeathCase = false, lockedCase = null }) {
+  const [isDeathModalOpen, setIsDeathModalOpen] = useState(false);
+
+  const handleCardClick = (e, caseValue, isDisabled) => {
+    if (caseValue === "death" && lockedCase !== "death") {
+      setIsDeathModalOpen(true);
+      // If it's disabled (member trying to select from general form), stop selection
+      if (isDisabled) {
+        e.preventDefault();
+        return;
+      }
+    }
+  };
+
   const filteredTypes = lockedCase 
     ? CASE_TYPES.filter(type => type.value === lockedCase)
     : CASE_TYPES;
@@ -121,63 +137,49 @@ export default function CaseTypeSelector({ value, onChange, error, isCompact = f
             return (
               <motion.label
                 key={caseType.value}
-                whileHover={!isDisabled ? { scale: 1.02 } : {}}
+                whileHover={!isDisabled ? { y: -4 } : {}}
                 whileTap={!isDisabled ? { scale: 0.98 } : {}}
                 htmlFor={caseType.value}
                 className={cn(
-                  "relative overflow-hidden rounded-[1.5rem] border-2 p-5 transition-all duration-300",
-                  isDisabled ? "opacity-60 cursor-not-allowed bg-slate-50 border-slate-200" : "cursor-pointer",
+                  "relative flex flex-col items-center justify-center rounded-[1rem] border transition-all duration-300 p-6 min-h-[160px] text-center gap-4",
+                  isDisabled ? "opacity-40 cursor-not-allowed bg-slate-50/50 border-slate-100" : "cursor-pointer",
                   isSelected && !isDisabled
-                    ? "bg-white border-indigo-600 shadow-xl shadow-indigo-100" 
-                    : !isDisabled ? "bg-slate-50/50 border-slate-100 hover:bg-white hover:border-slate-300 shadow-sm" : ""
+                    ? "bg-white border-[#2d4ce3] shadow-xl shadow-indigo-100 ring-1 ring-[#2d4ce3]/10" 
+                    : !isDisabled ? "bg-white border-slate-100 hover:border-slate-200 hover:shadow-md" : ""
                 )}
+                onClick={(e) => handleCardClick(e, caseType.value, isDisabled)}
               >
-                <div className="relative z-10 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className={cn(
-                      "w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-500",
-                      isSelected && !isDisabled ? `${caseType.bgColor} ${caseType.color}` : "bg-white text-slate-400"
-                    )}>
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    {isSelected && !isDisabled && <CheckCircle2 className="w-4 h-4 text-indigo-500" />}
-                  </div>
-
-                  <div>
-                     <span className={cn(
-                        "text-sm font-black tracking-tight",
-                        isSelected && !isDisabled ? "text-slate-900" : "text-slate-600"
-                      )}>
-                        {caseType.label}
-                      </span>
-                      <p className="text-[9px] font-black uppercase text-slate-400 tracking-widest mt-0.5">
-                        {caseType.labelHi}
-                      </p>
-                  </div>
-
-                  {!isCompact && (
-                    <div className="pt-4 border-t border-slate-200/50 space-y-1">
-                      <p className={cn(
-                        "text-xs font-bold",
-                        isSelected && !isDisabled ? "text-slate-600" : "text-slate-400"
-                      )}>
-                        {caseType.description}
-                      </p>
-                      {isDisabled && (
-                        <p className="text-[9px] font-black uppercase text-rose-500 tracking-widest mt-2">
-                          * Contact Coordinator to initiate link for family
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  <RadioGroupItem
-                    value={caseType.value}
-                    id={caseType.value}
-                    disabled={isDisabled}
-                    className="sr-only"
-                  />
+                <div className={cn(
+                  "w-12 h-12 rounded-full flex items-center justify-center transition-all duration-500",
+                  isSelected && !isDisabled ? "bg-indigo-50 text-[#2d4ce3]" : "bg-slate-50 text-slate-300"
+                )}>
+                  <Icon className="h-6 w-6" />
                 </div>
+
+                <div className="space-y-1">
+                   <p className={cn(
+                      "text-sm font-black tracking-tight",
+                      isSelected && !isDisabled ? "text-slate-900" : "text-slate-600"
+                    )}>
+                      {caseType.label}
+                    </p>
+                    <p className="text-[11px] font-bold text-slate-400 tracking-tight leading-none">
+                      {caseType.labelHi}
+                    </p>
+                </div>
+
+                {isSelected && !isDisabled && (
+                  <div className="absolute top-3 right-3 bg-[#2d4ce3] rounded-full p-0.5 shadow-sm">
+                    <CheckCircle2 className="w-3 h-3 text-white" />
+                  </div>
+                )}
+                
+                <RadioGroupItem
+                  value={caseType.value}
+                  id={caseType.value}
+                  disabled={isDisabled}
+                  className="sr-only"
+                />
               </motion.label>
             );
           })}
@@ -194,7 +196,13 @@ export default function CaseTypeSelector({ value, onChange, error, isCompact = f
           <p className="text-[10px] font-black uppercase tracking-widest">{error}</p>
         </motion.div>
       )}
+
+      <DeathCaseProcessModal 
+        isOpen={isDeathModalOpen}
+        onClose={() => setIsDeathModalOpen(false)}
+      />
     </div>
+
   );
 
   if (isCompact) return content;

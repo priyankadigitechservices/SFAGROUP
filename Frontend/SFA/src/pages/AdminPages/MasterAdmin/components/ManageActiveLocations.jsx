@@ -28,7 +28,7 @@ export default function ManageActiveLocations() {
     queryKey: ["allZonesNew"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-all-zones-new");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
   });
 
@@ -37,7 +37,7 @@ export default function ManageActiveLocations() {
     queryKey: ["allDivisionsNew"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-all-divisions-new");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
   });
 
@@ -46,7 +46,7 @@ export default function ManageActiveLocations() {
     queryKey: ["allHQsNew"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-all-hqs-new");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
   });
 

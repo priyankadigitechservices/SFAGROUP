@@ -23,7 +23,7 @@ export function Header({ userName }) {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.user.data);
   const { currentRole } = useSelector(selectAuth);
-  const { logoutMutation } = useAuth();
+  const { logoutMutation, switchRoleMutation } = useAuth();
   
   const navigate = useNavigate();
   const roles = user?.role || [];
@@ -41,10 +41,16 @@ export function Header({ userName }) {
     "Member": "/member/dashboard",
   };
 
+  const normalizeRole = (r) => {
+    if (!r) return "";
+    if (r === "Committee Member") return "General Committee Member";
+    return r;
+  };
+
+  const currentRoleNormalized = normalizeRole(currentRole);
+
   const handleRoleSwitch = (newRole) => {
-    dispatch(setCurrentRole(newRole));
-    const dashboard = roleDashboardMap[newRole] || "/member/dashboard";
-    navigate(dashboard);
+    switchRoleMutation.mutate(newRole);
   };
 
   const userInitials = user?.name
@@ -91,6 +97,11 @@ export function Header({ userName }) {
           title: "Central Board",
           subtitle: "SFA Central Operations",
         };
+      case "Zone Admin":
+        return {
+          title: user?.railway_zone?.name ? `${user.railway_zone.name} Zone` : "Zone Oversight",
+          subtitle: "Strategic Command Operations",
+        };
       case "Member":
         return {
           title: user?.hq?.name || "SFA Group",
@@ -107,49 +118,11 @@ export function Header({ userName }) {
   const { title, subtitle } = getHeaderContext();
 
   return (
-    <header className="sticky top-[var(--impersonation-banner-height,0px)] z-50 w-full border-b bg-white/95 dark:bg-gray-900/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-gray-900/80 shadow-sm transition-all duration-300">
+    <header className="w-full border-b bg-white/95 dark:bg-gray-900/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-gray-900/80 shadow-sm transition-all duration-300">
       <div className="flex h-16 items-center justify-between px-4 md:px-6">
-        {/* Left Section - Mobile Trigger & Title */}
+        {/* Left Section - Sidebar Trigger */}
         <div className="flex items-center gap-4">
-          <div className="md:hidden">
-            <SidebarTrigger className="h-9 w-9" />
-          </div>
-          
-          <div className="hidden md:block">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-1.5 bg-gradient-to-b from-blue-600 to-indigo-600 rounded-full shadow-sm"></div>
-              <div className="flex flex-col justify-center">
-                <div className="flex items-center gap-2">
-                  <h1 className="text-lg font-bold text-gray-900 dark:text-white leading-tight tracking-tight">
-                    {title}
-                  </h1>
-                  {currentRole && (
-                    <Badge variant="outline" className="text-[10px] font-bold uppercase tracking-wider px-2 py-0 h-5 bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800">
-                      {currentRole === "Collection Admin" ? "Coordinator" : currentRole}
-                    </Badge>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></div>
-                  <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-                    {subtitle}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Mobile Title */}
-          <div className="md:hidden flex flex-col justify-center">
-             <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold text-gray-900 dark:text-white leading-tight">
-                   {title}
-                </h1>
-                <Badge variant="outline" className="text-[9px] font-bold uppercase px-1.5 py-0 h-4 bg-blue-50 text-blue-700 border-blue-200">
-                  {currentRole === "Collection Admin" ? "Coordinator" : currentRole}
-                </Badge>
-             </div>
-          </div>
+          <SidebarTrigger className="h-9 w-9" />
         </div>
 
         {/* Right Section - Actions */}
@@ -166,7 +139,7 @@ export function Header({ userName }) {
                   {userInitials}
                 </AvatarFallback>
               </Avatar>
-              <div className="hidden md:flex flex-col items-start justify-center">
+              <div className="hidden xl:flex flex-col items-start justify-center">
                 <span className="text-sm font-bold text-gray-800 dark:text-gray-100 leading-none mb-1 max-w-[140px] truncate">
                   {userName}
                 </span>
@@ -180,7 +153,7 @@ export function Header({ userName }) {
                   )}
                 </span>
               </div>
-              <ChevronDown className="h-4 w-4 text-gray-400 hidden md:block" />
+              <ChevronDown className="h-4 w-4 text-gray-400 hidden xl:block" />
             </DropdownMenuTrigger>
             
             <DropdownMenuContent align="end" className="w-64 p-2">
@@ -218,21 +191,31 @@ export function Header({ userName }) {
                     Switch Role
                   </DropdownMenuLabel>
                   <DropdownMenuGroup className="mb-2 max-h-[200px] overflow-y-auto no-scrollbar">
-                    {(Array.isArray(roles) ? roles : [roles]).map((role) => (
-                      <DropdownMenuItem 
-                        key={role} 
-                        onClick={() => handleRoleSwitch(role)}
-                        className={`flex items-center gap-3 px-3 py-2 cursor-pointer transition-all rounded-md ${role === currentRole ? "bg-blue-50 text-blue-700 font-bold" : "hover:bg-gray-50"}`}
-                      >
-                        <div className={`p-1.5 rounded-md ${role === currentRole ? "bg-blue-100" : "bg-gray-100"}`}>
-                          {role.includes("Admin") ? <ShieldCheck className="h-4 w-4" /> : <UserCircle className="h-4 w-4" />}
-                        </div>
-                        <div className="flex-1 min-w-0 text-left">
-                          <p className="text-sm">{role === "Collection Admin" ? "Coordinator" : role}</p>
-                          {role === currentRole && <p className="text-[9px] uppercase tracking-tighter opacity-70">Active Now</p>}
-                        </div>
-                      </DropdownMenuItem>
-                    ))}
+                    {(() => {
+                      const allRoles = Array.isArray(roles) ? [...roles] : [roles];
+                      if (!allRoles.includes("Member")) allRoles.unshift("Member");
+                      
+                      return allRoles.map((role) => {
+                        const normalizedRole = normalizeRole(role);
+                        const isActive = normalizedRole === currentRoleNormalized;
+                        
+                        return (
+                          <DropdownMenuItem 
+                            key={role} 
+                            onClick={() => handleRoleSwitch(role)}
+                            className={`flex items-center gap-3 px-3 py-2 cursor-pointer transition-all rounded-md ${isActive ? "bg-blue-50 text-blue-700 font-bold" : "hover:bg-gray-50"}`}
+                          >
+                            <div className={`p-1.5 rounded-md ${isActive ? "bg-blue-100" : "bg-gray-100"}`}>
+                              {role.includes("Admin") ? <ShieldCheck className="h-4 w-4" /> : <UserCircle className="h-4 w-4" />}
+                            </div>
+                            <div className="flex-1 min-w-0 text-left">
+                              <p className="text-sm">{role === "Collection Admin" ? "Coordinator" : role}</p>
+                              {isActive && <p className="text-[9px] uppercase tracking-tighter opacity-70">Active Now</p>}
+                            </div>
+                          </DropdownMenuItem>
+                        );
+                      });
+                    })()}
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                 </>

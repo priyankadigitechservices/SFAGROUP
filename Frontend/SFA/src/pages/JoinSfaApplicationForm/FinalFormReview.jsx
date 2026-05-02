@@ -1,15 +1,16 @@
-import React from "react";
+import React, { useState, useMemo } from "react";
 import { useFormContext } from "react-hook-form";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useSelector } from "react-redux";
 import { getUserProfile } from "@/redux/slice/userProfile";
+import { Eye, FileText } from "lucide-react";
+import DocumentViewerModal from "@/components/DocumentViewerModal";
 function FinalFormReview() {
   const  user  = useSelector(getUserProfile) || {};
   const { watch } = useFormContext();
   const formData = watch();
 
-  // ✅ handle missing or invalid dob safely
   const dob = user?.dob
     ? new Date(user.dob).toLocaleString("en-IN", {
         day: "numeric",
@@ -17,6 +18,43 @@ function FinalFormReview() {
         year: "numeric",
       })
     : "Not provided";
+
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [initialIndex, setInitialIndex] = useState(0);
+
+  const documents = useMemo(() => {
+    const docs = [];
+    if (formData.hrmsScreenshot) {
+      docs.push({
+        name: "Work Profile",
+        label: "Work Proof",
+        url: formData.hrmsScreenshot instanceof File 
+            ? URL.createObjectURL(formData.hrmsScreenshot) 
+            : formData.hrmsScreenshot,
+        isPDF: formData.hrmsScreenshot instanceof File 
+            ? formData.hrmsScreenshot.type === "application/pdf"
+            : formData.hrmsScreenshot?.toLowerCase().endsWith(".pdf")
+      });
+    }
+    if (formData.chalakDalScreenshot) {
+      docs.push({
+        name: "ID Proof",
+        label: "ID Proof",
+        url: formData.chalakDalScreenshot instanceof File 
+            ? URL.createObjectURL(formData.chalakDalScreenshot) 
+            : formData.chalakDalScreenshot,
+        isPDF: formData.chalakDalScreenshot instanceof File 
+            ? formData.chalakDalScreenshot.type === "application/pdf"
+            : formData.chalakDalScreenshot?.toLowerCase().endsWith(".pdf")
+      });
+    }
+    return docs;
+  }, [formData.hrmsScreenshot, formData.chalakDalScreenshot]);
+
+  const openViewer = (index) => {
+    setInitialIndex(index);
+    setViewerOpen(true);
+  };
 
   return (
     <>
@@ -27,14 +65,13 @@ function FinalFormReview() {
         <Alert>
           <AlertDescription className="text-red-500">
             *Please ensure all details from previous steps are correct before
-            submission. Uploaded documents will be verified by the Lobby Admin.
+            submission. Uploaded documents will be verified by the HQ Admin.
           </AlertDescription>
         </Alert>
 
         <div className="mt-4 space-y-4">
-          {/* Personal Details */}
           <div>
-            <h4 className="font-medium mb-2">Personal Details</h4>
+            <h4 className="font-medium mb-2">Basic Info</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm">
               {[
                 ["Full Name", user?.name || "—"],
@@ -51,7 +88,7 @@ function FinalFormReview() {
                 ["Email", user?.email || "—"],
                 ["Designation", user?.designation?.name || "—"],
                 ["Blood Group", formData?.bloodGroup || "—"],
-                ["Current Status", formData?.currentStatus || "—"],
+                ["Work Status", formData?.currentStatus || "—"],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between">
                   <span className="text-gray-500">{label}:</span>
@@ -63,7 +100,7 @@ function FinalFormReview() {
 
           {/* Banking Details */}
           <div>
-            <h4 className="font-medium mb-2">Banking Details</h4>
+            <h4 className="font-medium mb-2">Bank Account</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm">
               {[
                 ["Account Holder", formData?.accountHolderName || "—"],
@@ -80,25 +117,39 @@ function FinalFormReview() {
             </div>
           </div>
 
-          {/* Uploaded Documents */}
           <div>
-            <h4 className="font-medium mb-2">Uploaded Documents</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm">
-              {[
-                [
-                  "HRMS Screenshot",
-                  formData?.hrmsScreenshot?.name || "Not uploaded",
-                ],
-                [
-                  "ChalakDal Screenshot",
-                  formData?.chalakDalScreenshot?.name || "Not uploaded",
-                ],
-              ].map(([label, value]) => (
-                <div key={label} className="flex justify-between">
-                  <span className="text-gray-500">{label}:</span>
-                  <span className="font-medium">{value}</span>
+            <h4 className="font-medium mb-3">Uploaded Documents</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {documents.length > 0 ? (
+                documents.map((doc, index) => (
+                  <div 
+                    key={doc.name} 
+                    className="flex items-center justify-between p-3 border rounded-lg bg-gray-50 group hover:border-blue-400 hover:bg-blue-50/30 transition-all cursor-pointer"
+                    onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openViewer(index);
+                    }}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2 bg-white rounded border group-hover:border-blue-200">
+                        <FileText className="h-5 w-5 text-blue-500" />
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-xs font-semibold text-gray-700">{doc.name}</span>
+                        <span className="text-[10px] text-gray-400 uppercase font-bold tracking-tight italic">Click to view</span>
+                      </div>
+                    </div>
+                    <div className="p-1.5 rounded-full bg-white border opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Eye className="h-4 w-4 text-blue-600" />
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="col-span-2 text-center py-4 border-2 border-dashed rounded-lg bg-gray-50 text-gray-400 text-sm italic">
+                  No documents uploaded
                 </div>
-              ))}
+              )}
             </div>
           </div>
 
@@ -146,6 +197,13 @@ function FinalFormReview() {
           </div>
         </div>
       </CardContent>
+
+      <DocumentViewerModal
+        open={viewerOpen}
+        onOpenChange={setViewerOpen}
+        documents={documents}
+        initialIndex={initialIndex}
+      />
     </>
   );
 }

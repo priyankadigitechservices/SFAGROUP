@@ -105,15 +105,15 @@ export default function ManualPaymentModal({ onClose, totalAmount, type = "colle
         <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-8 custom-scrollbar">
           
           {/* Progress Steps */}
-          <div className="flex items-center justify-center gap-4">
-            <div className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-black uppercase tracking-widest transition-all ${step === 1 ? "bg-purple-600 text-white shadow-lg" : "bg-gray-100 dark:bg-gray-800 text-gray-400"}`}>
-              <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${step === 1 ? "border-white" : "border-gray-400"}`}>1</span>
-              Pay Coordinator
+          <div className="flex items-center justify-center gap-2 sm:gap-4 px-2">
+            <div className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full text-[9px] sm:text-xs font-black uppercase tracking-widest transition-all ${step === 1 ? "bg-purple-600 text-white shadow-lg" : "bg-gray-100 dark:bg-gray-800 text-gray-400"}`}>
+              <span className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center border text-[9px] sm:text-[10px] font-bold ${step === 1 ? "border-white" : "border-gray-400"}`}>1</span>
+              <span className="whitespace-nowrap">Pay</span>
             </div>
-            <div className="w-8 h-px bg-gray-200 dark:bg-gray-800" />
-            <div className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-black uppercase tracking-widest transition-all ${step === 2 ? "bg-purple-600 text-white shadow-lg" : "bg-gray-100 dark:bg-gray-800 text-gray-400"}`}>
-              <span className={`w-5 h-5 rounded-full flex items-center justify-center border font-bold ${step === 2 ? "border-white" : "border-gray-400"}`}>2</span>
-              Upload Proof
+            <div className="w-4 sm:w-8 h-px bg-gray-200 dark:bg-gray-800" />
+            <div className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full text-[9px] sm:text-xs font-black uppercase tracking-widest transition-all ${step === 2 ? "bg-purple-600 text-white shadow-lg" : "bg-gray-100 dark:bg-gray-800 text-gray-400"}`}>
+              <span className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center border text-[9px] sm:text-[10px] font-bold ${step === 2 ? "border-white" : "border-gray-400"}`}>2</span>
+              <span className="whitespace-nowrap">Upload</span>
             </div>
           </div>
 
@@ -129,7 +129,16 @@ export default function ManualPaymentModal({ onClose, totalAmount, type = "colle
                 </p>
               </div>
 
-              {!hasPaymentDetails && (
+              {!coordinator ? (
+                <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 p-4 rounded-2xl flex gap-3">
+                  <Info className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  <p className="text-xs text-red-800 dark:text-red-400 leading-relaxed font-black">
+                    NO COORDINATOR ASSIGNED YET. 
+                    <br />
+                    Please contact your HQ Admin to assign a collection coordinator to you before proceeding.
+                  </p>
+                </div>
+              ) : !hasPaymentDetails && (
                 <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 p-4 rounded-2xl flex gap-3">
                   <Info className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
                   <p className="text-xs text-red-800 dark:text-red-400 leading-relaxed font-black">
@@ -144,11 +153,15 @@ export default function ManualPaymentModal({ onClose, totalAmount, type = "colle
               <div className="bg-slate-50 dark:bg-slate-800/50 rounded-3xl p-6 border border-slate-200 dark:border-slate-700 space-y-6">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-white text-lg font-black">
-                    {coordinator?.coordinator?.name?.charAt(0)}
+                    {coordinator?.coordinator?.name?.charAt(0) || "?"}
                   </div>
                   <div>
-                    <h3 className="font-black text-gray-900 dark:text-white">{coordinator?.coordinator?.name}</h3>
-                    <p className="text-xs text-gray-500 font-mono">{coordinator?.coordinator?.sfaId}</p>
+                    <h3 className="font-black text-gray-900 dark:text-white">
+                      {coordinator?.coordinator?.name || "Unassigned Coordinator"}
+                    </h3>
+                    <p className="text-xs text-gray-500 font-mono">
+                      {coordinator?.coordinator?.sfaId || "N/A"}
+                    </p>
                   </div>
                 </div>
 
@@ -191,7 +204,7 @@ export default function ManualPaymentModal({ onClose, totalAmount, type = "colle
 
               <button 
                 onClick={() => setStep(2)}
-                disabled={!hasPaymentDetails}
+                disabled={!coordinator || !hasPaymentDetails}
                 className="w-full py-4 bg-purple-600 hover:bg-purple-700 text-white rounded-2xl font-black text-lg shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Proceed to Upload Proof <ChevronRight className="w-5 h-5" />

@@ -88,7 +88,7 @@ export default function DivisionalApplicationsPage() {
     let displayStatus = status.charAt(0).toUpperCase() + status.slice(1);
     
     if (status === "pending") {
-      displayStatus = app.currentStage === "HQ" ? "Awaiting HQ Audit" : "Awaiting Division Audit";
+      displayStatus = app.currentStage === "HQ" ? "Pending HQ Approval" : "Pending Division Approval";
       icon = Clock;
       color = "text-amber-600";
       bg = "bg-amber-50";
@@ -117,30 +117,30 @@ export default function DivisionalApplicationsPage() {
   return (
     <div className="min-h-screen bg-gray-50/50">
       <div className="bg-gradient-to-r from-blue-700 to-indigo-800 text-white p-6 md:p-8 rounded-b-3xl shadow-xl mb-8">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div className="w-full flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <h1 className="text-3xl md:text-4xl font-black mb-2 uppercase tracking-tight flex items-center gap-3">
               <Users className="w-8 h-8 md:w-10 md:h-10 text-blue-200" strokeWidth={2.5} />
-              Division Joining Hub
+              Division Applications
             </h1>
             <p className="text-blue-100/80 text-xs md:text-sm font-bold uppercase tracking-[0.2em] ml-1">
-              Audit and verification of membership joining forms & SFA ID generation.
+              Review and approve membership applications.
             </p>
           </div>
           <div className="flex items-center gap-3">
              <Badge className="bg-white/20 text-white border-white/20 py-1.5 px-5 rounded-xl font-black text-[10px] tracking-widest uppercase backdrop-blur-sm">
-                 Joining Filter Active
+                 Active Filters
              </Badge>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 md:px-6 space-y-8 pb-12">
+      <div className="w-full px-4 md:px-6 lg:px-8 space-y-8 pb-12">
         <Card className="border-none shadow-sm rounded-3xl overflow-hidden bg-white/80 backdrop-blur-md">
           <CardHeader className="border-b border-gray-50 bg-gray-50/30">
             <div className="flex items-center gap-2">
               <Filter className="w-4 h-4 text-blue-600" />
-              <CardTitle className="text-sm font-black uppercase tracking-widest text-gray-500">Registry Filters</CardTitle>
+              <CardTitle className="text-sm font-black uppercase tracking-widest text-gray-500">Search Filters</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="p-6">
@@ -250,7 +250,7 @@ function ApplicationList({ applications }) {
       <Card className="border-none shadow-sm rounded-3xl bg-white/60">
         <CardContent className="flex flex-col items-center justify-center py-20">
           <FileText className="h-10 w-10 text-gray-200" />
-          <p className="mt-2 text-gray-400 font-bold uppercase tracking-widest text-[10px]">No enrollment submissions in this view</p>
+          <p className="mt-2 text-gray-400 font-bold uppercase tracking-widest text-[10px]">No applications found</p>
         </CardContent>
       </Card>
     );
@@ -267,7 +267,7 @@ function ApplicationList({ applications }) {
                 <th className="text-left font-black p-6 uppercase text-[10px] tracking-widest text-gray-400">Applicant</th>
                 <th className="text-left font-black p-6 uppercase text-[10px] tracking-widest text-gray-400">Type</th>
                 <th className="text-left font-black p-6 uppercase text-[10px] tracking-widest text-gray-400">Date</th>
-                <th className="text-left font-black p-6 uppercase text-[10px] tracking-widest text-gray-400">Audit Status</th>
+                <th className="text-left font-black p-6 uppercase text-[10px] tracking-widest text-gray-400">Status</th>
                 <th className="text-right font-black p-6 pr-8 uppercase text-[10px] tracking-widest text-gray-400">Action</th>
               </tr>
             </thead>
@@ -280,7 +280,9 @@ function ApplicationList({ applications }) {
                      <p className="text-[10px] font-bold text-gray-400 tracking-widest mt-0.5 uppercase">{app.user.sfaId}</p>
                   </td>
                   <td className="p-6 text-[11px] font-bold text-gray-600 uppercase tracking-tight">{app.formName}</td>
-                  <td className="p-6 text-gray-500 font-bold text-xs">{new Date(app.createdAt).toLocaleDateString()}</td>
+                  <td className="p-6 text-gray-500 font-bold text-xs uppercase tracking-tight">
+                    {new Date(app.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()}
+                  </td>
                   <td className="p-6">
                     <Badge
                       variant="outline"

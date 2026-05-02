@@ -214,7 +214,7 @@ const getDashboardStats = async (req, res) => {
 const getAdminStaff = async (req, res) => {
   try {
     const { role, search = "" } = req.query;
-    const matchQuery = { role: { $in: ["Zone Admin", "Division Admin", "HQ Admin", "Collection Admin"] } };
+    const matchQuery = { role: { $in: ["Zone Admin", "Division Admin", "HQ Admin", "Collection Admin", "General Committee Member", "Central Committee Member"] } };
     if (role && role !== "all") matchQuery.role = role;
     if (search) {
       matchQuery.$or = [
@@ -265,12 +265,23 @@ const updateStaffRole = async (req, res) => {
         }
       }
 
-      if (!user.role.includes(role)) user.role.push(role);
+      // If user was previously just a "Member" and is now getting an admin role, replace Member
+      // Or just push if they have other roles
+      if (!user.role.includes(role)) {
+        user.role.push(role);
+      }
+
       if (zoneId) user.railway_zone = zoneId;
       if (divisionId) user.division = divisionId;
       if (hqId) user.hq = hqId;
     } else {
+      // Action === "remove"
       user.role = user.role.filter(r => r !== role);
+      
+      // If we removed their last admin role, they revert back to standard Member
+      if (user.role.length === 0) {
+        user.role = ["Member"];
+      }
     }
 
     await user.save();
@@ -366,7 +377,16 @@ const updateStructuralStatus = async (req, res) => {
   try {
     const { type, id, status, remarks } = req.body;
     
-    if (type === "zone") {
+    if (type === "global") {
+      // Use GlobalConfig or a similar mechanism for platform-wide state if appropriate
+      // Actually, let's just use the first 'membership_rules' config as a proxy for platform status if needed, 
+      // OR better, create a new configType: "platform_status"
+      await GlobalConfig.findOneAndUpdate(
+        { configType: "platform_status", zone: null, division: null },
+        { $set: { mode: status === "active" ? "manual" : "member_form", updatedAt: new Date() } },
+        { upsert: true }
+      );
+    } else if (type === "zone") {
       const zone = await Zone.findById(id);
       if (!zone) return res.status(404).json({ success: false, message: "Zone not found" });
       zone.workingStatus = status;
@@ -389,16 +409,18 @@ const updateStructuralStatus = async (req, res) => {
 const sendEmergencyBroadcast = async (req, res) => {
   const Announcement = require("../Models/announcementSchema");
   try {
-    const { message, target } = req.body;
+    const { message, target, zoneId, divisionId } = req.body;
 
     const newAnnouncement = new Announcement({
        title: "🚨 EMERGENCY BROADCAST",
        content: message,
        type: "Emergency",
        priority: "high",
-       targetGroup: target === "all" ? "Whole SFA" : target === "admins" ? "Admins Only" : "Whole SFA",
+       targetGroup: target === "all" ? "Whole SFA" : target === "admins" ? "Admins Only" : "Role Specific",
+       targetZone: zoneId || null,
+       targetDivision: divisionId || null,
        createdBy: req.user.id,
-       isGlobal: true,
+       isGlobal: !zoneId && !divisionId,
        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
     });
 
@@ -414,16 +436,51 @@ const sendEmergencyBroadcast = async (req, res) => {
  */
 const getMembershipConfig = async (req, res) => {
   try {
-    let config = await GlobalConfig.findOne({ configType: "membership_rules" });
+    const { divisionId, zoneId, type = "membership_rules" } = req.query;
+    const query = { configType: type };
+    
+    // Determine the target scope
+    if (divisionId && divisionId !== "global") {
+      query.division = divisionId;
+    } else if (zoneId && zoneId !== "global") {
+      query.zone = zoneId;
+      query.division = null;
+    } else {
+      query.zone = null;
+      query.division = null;
+    }
+
+    let config = await GlobalConfig.findOne(query);
+    
+    // If specific not found, implement fallback inheritance: Division -> Zone -> Global
+    if (!config) {
+      if (divisionId && divisionId !== "global") {
+        // Try fallback to Zone rule first
+        const zoneRef = await Division.findById(divisionId).select("zone");
+        if (zoneRef && zoneRef.zone) {
+          config = await GlobalConfig.findOne({ configType: type, zone: zoneRef.zone, division: null });
+        }
+      }
+      
+      // Still not found? Fallback to Global platform rule
+      if (!config) {
+        config = await GlobalConfig.findOne({ configType: type, zone: null, division: null });
+      }
+    }
+
     if (!config) {
       config = await GlobalConfig.create({
-        configType: "membership_rules",
+        configType: type,
+        zone: (zoneId && zoneId !== "global" && (divisionId === "global" || !divisionId)) ? zoneId : null,
+        division: (divisionId && divisionId !== "global") ? divisionId : null,
         minJoinAge: 18,
         maxJoinAge: 60
       });
     }
+
     return res.status(200).json({ success: true, config });
   } catch (error) {
+    console.error("getMembershipConfig error:", error);
     return res.status(500).json({ success: false, message: "Failed to fetch config" });
   }
 };
@@ -433,26 +490,79 @@ const getMembershipConfig = async (req, res) => {
  */
 const updateMembershipConfig = async (req, res) => {
   try {
-    const { minJoinAge, maxJoinAge } = req.body;
+    const { 
+      minJoinAge, 
+      maxJoinAge, 
+      allowActiveJoin,
+      allowSickJoin,
+      allowSuspendedJoin,
+      allowLeaveJoin,
+      divisionId, 
+      zoneId, 
+      type = "membership_rules" 
+    } = req.body;
     
-    if (minJoinAge < 10 || maxJoinAge > 100 || minJoinAge >= maxJoinAge) {
-      return res.status(400).json({ success: false, message: "Invalid age range provided." });
+    // Default update data maps to Age logic
+    let updateData = {
+      updatedAt: new Date()
+    };
+
+    if (type === "membership_rules") {
+        const min = Number(minJoinAge);
+        const max = Number(maxJoinAge);
+        if (isNaN(min) || isNaN(max) || min < 10 || max > 100 || min >= max) {
+            return res.status(400).json({ success: false, message: "Invalid age range. Min >= 10, Min < Max." });
+        }
+        updateData.minJoinAge = min;
+        updateData.maxJoinAge = max;
+    } else if (type === "membership_status_rules") {
+        updateData.allowActiveJoin = allowActiveJoin;
+        updateData.allowSickJoin = allowSickJoin;
+        updateData.allowSuspendedJoin = allowSuspendedJoin;
+        updateData.allowLeaveJoin = allowLeaveJoin;
     }
 
-    let config = await GlobalConfig.findOneAndUpdate(
-      { configType: "membership_rules" },
-      { 
-        minJoinAge, 
-        maxJoinAge, 
-        updatedBy: req.user.id,
-        updatedAt: new Date()
-      },
-      { new: true, upsert: true }
+    // Default to Global Scope
+    const query = { 
+      configType: type,
+      zone: null,
+      division: null
+    };
+
+    // Override with Division Scope if provided
+    if (divisionId && divisionId !== "global" && mongoose.Types.ObjectId.isValid(divisionId)) {
+      query.division = new mongoose.Types.ObjectId(divisionId);
+      const divDoc = await Division.findById(divisionId);
+      if (divDoc && divDoc.zone) {
+        query.zone = new mongoose.Types.ObjectId(divDoc.zone);
+      }
+    } 
+    // Or Zone Scope if provided
+    else if (zoneId && zoneId !== "global" && mongoose.Types.ObjectId.isValid(zoneId)) {
+      query.zone = new mongoose.Types.ObjectId(zoneId);
+      query.division = null;
+    }
+
+    const userId = req.user?._id || req.user?.id;
+    if (userId && mongoose.Types.ObjectId.isValid(userId)) {
+      updateData.updatedBy = new mongoose.Types.ObjectId(userId);
+    }
+
+    const config = await GlobalConfig.findOneAndUpdate(
+      query,
+      { $set: updateData },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
     );
 
-    return res.status(200).json({ success: true, message: "Membership age limits updated successfully.", config });
+    return res.status(200).json({ success: true, message: "Membership configuration updated successfully.", config });
   } catch (error) {
-    return res.status(500).json({ success: false, message: "Failed to update config" });
+    console.error("CRITICAL EXCEPTION in updateMembershipConfig:", error);
+    return res.status(500).json({ 
+      success: false, 
+      message: "A database error occurred while saving the configuration.",
+      error: error.message,
+      stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
   }
 };
 

@@ -23,7 +23,7 @@ const sfaSchema = mongoose.Schema(
     isVerified: { type: Boolean, default: false },
 
     formName: { type: String, required: true, default: "SFA Details Form" },
-    workingStatus: {type: String,enum:["working","railway sick","private sick","absent"], required:true},
+    workingStatus: {type: String, enum:["Working", "Railway Sick", "Private Sick", "Absent", "active service", "railway sick", "suspended", "on leave", "working", "private sick", "absent", "Active", "Sick", "Leave"], required:true},
 
     formId: { type: String, required: true, default: "No ID", unique:true},
     withdrawalNote: { type: String, default: "" },
@@ -127,6 +127,11 @@ const sfaSchema = mongoose.Schema(
       accountHolderName: { type: String, default: "Not defined" },
       skipBanking: { type: Boolean, default: false },
       nominees: [nomineeSchema],
+    },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null, // null means self-submitted by the member
     },
   },
   { timestamps: true }

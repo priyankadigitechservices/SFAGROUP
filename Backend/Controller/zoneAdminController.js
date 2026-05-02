@@ -66,7 +66,10 @@ const getZoneDivisions = async (req, res) => {
       return { ...div.toObject(), memberCount, hqCount, admin };
     }));
 
-    return res.status(200).json({ success: true, divisions: divisionWithStats });
+    return res.status(200).json({ 
+      success: true, 
+      divisions: divisionWithStats 
+    });
   } catch (error) {
     console.error("Zone divisions error:", error);
     return res.status(500).json({ success: false, message: "Server error fetching zonal divisions" });
@@ -87,7 +90,10 @@ const getZoneHelpRequests = async (req, res) => {
       .sort({ submittedAt: -1 })
       .limit(200);
 
-    return res.status(200).json({ success: true, requests });
+    return res.status(200).json({ 
+      success: true, 
+      requests 
+    });
   } catch (error) {
     console.error("Zone help requests error:", error);
     return res.status(500).json({ success: false, message: "Server error" });
@@ -121,7 +127,10 @@ const getZoneCollections = async (req, res) => {
       membersContributed: c.participatingMembersCount || 0,
     }));
 
-    return res.status(200).json({ success: true, collections: enriched });
+    return res.status(200).json({ 
+      success: true, 
+      collections: enriched 
+    });
   } catch (error) {
     console.error("Zone collections error:", error);
     return res.status(500).json({ success: false, message: "Server error" });
@@ -137,7 +146,22 @@ const sendZoneNotification = async (req, res) => {
     if (!title || !message) return res.status(400).json({ success: false, message: "Title and message are required." });
 
     let recipientQuery = { railway_zone: zoneId, isActive: true };
-    if (target === "all_division_admins") recipientQuery.role = "Division Admin";
+    
+    const { divisionIds, hqIds } = req.body;
+
+    if (target === "specific_divisions") {
+      recipientQuery.role = "Division Admin";
+      if (divisionIds && divisionIds.length > 0) {
+        recipientQuery.railway_division = { $in: divisionIds };
+      }
+    }
+    else if (target === "specific_hqs") {
+      recipientQuery.role = "HQ Admin";
+      if (hqIds && hqIds.length > 0) {
+        recipientQuery.headquarter = { $in: hqIds };
+      }
+    }
+    else if (target === "all_division_admins") recipientQuery.role = "Division Admin";
     else if (target === "all_hq_admins") recipientQuery.role = "HQ Admin";
     else if (target === "all_members") recipientQuery.role = "Member";
 
@@ -202,7 +226,10 @@ const getZoneNotifications = async (req, res) => {
       { $limit: 30 }
     ]);
 
-    return res.status(200).json({ success: true, notifications });
+    return res.status(200).json({ 
+      success: true, 
+      notifications 
+    });
   } catch (error) {
     console.error("Zone notifications error:", error);
     return res.status(500).json({ success: false, message: "Server error" });
@@ -226,10 +253,37 @@ const getPastMembers = async (req, res) => {
     .populate("newZone", "name")
     .sort({ reviewedAt: -1 });
 
-    return res.status(200).json({ success: true, members: pastMembers });
+    return res.status(200).json({ 
+      success: true, 
+      members: pastMembers 
+    });
   } catch (error) {
     console.error("Zone past members error:", error);
     return res.status(500).json({ success: false, message: "Server error fetching zonal history" });
+  }
+};
+
+const getZoneHQs = async (req, res) => {
+  try {
+    const zoneId = req.user.zone;
+    
+    // First find all divisions in this zone
+    const divisions = await Division.find({ zone: zoneId, isActive: true }, "_id");
+    const divIds = divisions.map(d => d._id);
+
+    // Then find HQs belonging to these divisions
+    const hqs = await HQ.find({ division: { $in: divIds }, isActive: true })
+      .select("name code division")
+      .populate("division", "name")
+      .sort({ name: 1 });
+
+    return res.status(200).json({
+      success: true,
+      hqs
+    });
+  } catch (error) {
+    console.error("Get zone HQs error:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
   }
 };
 
@@ -240,5 +294,6 @@ module.exports = {
   getZoneCollections,
   sendZoneNotification,
   getZoneNotifications,
-  getPastMembers
+  getPastMembers,
+  getZoneHQs
 };

@@ -53,7 +53,7 @@ export default function ManageAssignedUsers() {
     queryKey: ["activeDepartments"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-departments");
-      return res.data || [];
+      return res.data.data || res.data || [];
     },
   });
 
@@ -61,7 +61,7 @@ export default function ManageAssignedUsers() {
     queryKey: ["activeSubDepartments"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-subdepartments");
-      return res.data.subDepartments || [];
+      return res.data.data || res.data.subDepartments || res.data || [];
     },
   });
 

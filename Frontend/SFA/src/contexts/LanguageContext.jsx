@@ -5,9 +5,13 @@ const LanguageContext = createContext();
 export const translations = {
   en: {
     // Header
-    about: 'About',
+    about: 'How it Works',
     login: 'Login',
-    signUp: 'Join',
+    signUp: 'Apply Now',
+    eligibility: 'Can I Join?',
+    roadmap: 'Join Process',
+    knowledge: 'Help & FAQ',
+    joinNode: 'Join SFA',
     
     // Hero Section
     badge: 'Special Financial Assistance',
@@ -112,9 +116,13 @@ export const translations = {
   },
   hi: {
     // Header
-    about: 'हमारे बारे में',
+    about: 'यह कैसे काम करता है',
     login: 'लॉगिन',
-    signUp: 'साइन अप',
+    signUp: 'अभी आवेदन करें',
+    eligibility: 'क्या मैं जुड़ सकता हूँ?',
+    roadmap: 'जुड़ने की प्रक्रिया',
+    knowledge: 'सहायता और प्रश्न',
+    joinNode: 'SFA से जुड़ें',
     
     // Hero Section
     badge: 'विशेष वित्तीय सहायता',

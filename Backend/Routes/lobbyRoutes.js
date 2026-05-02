@@ -13,6 +13,8 @@ const {
   unassignMemberFromCollectionCoordinator,
   getAllCoordinatorAssignments,
   updateMemberActiveStatus,
+  requestMemberDeactivation,
+  getLobbyDeactivationRequests,
   updateProfilePhoto,
   terminateMembership,
   resetMemberPassword,
@@ -20,7 +22,13 @@ const {
   manualMemberCreation,
   getPastMembers,
   getHQCollectionProgress,
-  getHQOperationalStats
+  getHQOperationalStats,
+  getLobbyCollections,
+  createAnnouncement,
+  getAnnouncements,
+  getAnnounementById,
+  deleteAnnouncement,
+  updateAnnouncement
 } = require("../Controller/lobbyAdminController");
 
 const { verifyAccessToken } = require("../Middleware/authMiddleware");
@@ -66,6 +74,24 @@ lobbyRoutes.put(
   verifyLobbyAdmin,
   updateMemberActiveStatus
 );
+
+// Submit deactivation request
+lobbyRoutes.post(
+  "/request-member-deactivation",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  upload.single("proofDocument"),
+  requestMemberDeactivation
+);
+
+// Get deactivation requests
+lobbyRoutes.get(
+  "/deactivation-requests",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  getLobbyDeactivationRequests
+);
+
 
 // get status counts
 lobbyRoutes.get(
@@ -180,6 +206,49 @@ lobbyRoutes.get(
   verifyAccessToken,
   verifyLobbyAdmin,
   getPastMembers
+);
+
+lobbyRoutes.get(
+  "/collections",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  getLobbyCollections
+);
+
+// Announcements Routes
+lobbyRoutes.post(
+  "/create-announcement",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  createAnnouncement
+);
+
+lobbyRoutes.get(
+  "/announcements",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  getAnnouncements
+);
+
+lobbyRoutes.get(
+  "/announcements/:id",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  getAnnounementById
+);
+
+lobbyRoutes.delete(
+  "/announcements/:id",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  deleteAnnouncement
+);
+
+lobbyRoutes.put(
+  "/announcements/:id",
+  verifyAccessToken,
+  verifyLobbyAdmin,
+  updateAnnouncement
 );
 
 module.exports = lobbyRoutes;

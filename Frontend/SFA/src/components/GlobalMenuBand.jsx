@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Wallet, Bell, MapPin } from "lucide-react";
+import { Bell, MapPin, ClipboardCheck, Zap } from "lucide-react";
 import { useSelector } from "react-redux";
 
 const GlobalMenuBand = () => {
@@ -12,7 +12,7 @@ const GlobalMenuBand = () => {
       case "HQ Admin": return "/lobby-admin";
       case "Division Admin": return "/division-admin";
       case "Master Admin": return "/master-admin";
-      case "zone-admin": return "/zone-admin";
+      case "Zone Admin": return "/zone-admin";
       case "Collection Admin": return "/collection-admin";
       case "Committee Member": return "/committee";
       case "Central Committee Member": return "/central-committee";
@@ -20,49 +20,72 @@ const GlobalMenuBand = () => {
     }
   };
 
-  const globalPath = getBasePrefix() + "/global-collections";
-  const announcementsPath = getBasePrefix() + "/all-announcements";
-  const runningLocationsPath = getBasePrefix() + "/running-locations";
+  const menuItems = [
+    {
+      id: "global-collections",
+      label: "All Collections",
+      icon: ClipboardCheck,
+      path: getBasePrefix() + "/global-collections",
+    },
+    {
+      id: "all-announcements",
+      label: "Announcements",
+      icon: Bell,
+      path: getBasePrefix() + "/all-announcements",
+    },
+    {
+      id: "running-locations",
+      label: "Active HQs",
+      icon: MapPin,
+      path: getBasePrefix() + "/running-locations",
+    },
+  ];
 
   return (
-    <div className="sticky top-[calc(var(--impersonation-banner-height,0px)+64px)] z-40 w-full h-[52px] border-b bg-white/95 dark:bg-gray-900/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-gray-900/80 shadow-sm overflow-x-auto transition-all duration-300">
-      <div className="flex items-center gap-6 px-6 py-3 min-w-max">
-        <Link 
-          to={globalPath} 
-          className={`flex items-center gap-2 text-sm font-semibold transition-colors ${
-            location.pathname.includes('global-collections') ? 'text-blue-600' : 'text-gray-600 hover:text-blue-600 dark:text-gray-400'
-          }`}
-        >
-          <div className="p-1.5 bg-blue-100 dark:bg-blue-900/50 rounded-md">
-            <Wallet className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-          </div>
-          Global Collections
-        </Link>
-        
-        <Link 
-          to={announcementsPath} 
-          className={`flex items-center gap-2 text-sm font-semibold transition-colors ${
-            location.pathname.includes('all-announcements') ? 'text-indigo-600' : 'text-gray-600 hover:text-indigo-600 dark:text-gray-400'
-          }`}
-        >
-          <div className="p-1.5 bg-indigo-100 dark:bg-indigo-900/50 rounded-md">
-            <Bell className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-          </div>
-          Announcements
-        </Link>
+    <div className="w-full h-12 border-b border-[#f0f4fa] bg-white sticky top-0 z-40 transition-all flex items-center">
+      <div className="flex items-center gap-8 px-8 h-full w-full mx-auto overflow-x-auto no-scrollbar">
+        {menuItems.map((item) => {
+          const isActive = location.pathname.includes(item.id);
+          const Icon = item.icon;
+          
+          return (
+            <Link 
+              key={item.id}
+              to={item.path} 
+              className={`flex items-center gap-3 py-1.5 transition-all duration-300 group shrink-0 relative ${
+                isActive 
+                  ? "text-[#1a3a6b]" 
+                  : "text-slate-400 hover:text-slate-900"
+              }`}
+            >
+              <Icon className={`h-3.5 w-3.5 transition-colors ${isActive ? "text-[#1a3a6b]" : "text-slate-300 group-hover:text-slate-500"}`} />
+              <span className={`text-[10px] font-black uppercase tracking-[0.1em] ${isActive ? "text-[#1a3a6b]" : "text-slate-400"}`}>
+                {item.label}
+              </span>
+              {isActive && (
+                <div className="absolute -bottom-[1px] left-0 right-0 h-[2px] bg-[#1a3a6b] rounded-full" />
+              )}
+            </Link>
+          );
+        })}
 
-        <Link 
-          to={runningLocationsPath} 
-          className={`flex items-center gap-2 text-sm font-semibold transition-colors ${
-            location.pathname.includes('running-locations') ? 'text-emerald-600' : 'text-gray-600 hover:text-emerald-600 dark:text-gray-400'
-          }`}
-        >
-          <div className="p-1.5 bg-emerald-50 dark:bg-emerald-900/50 rounded-md">
-            <MapPin className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          </div>
-          Running Locations
-        </Link>
+        <div className="ml-auto hidden md:flex items-center gap-2 px-3 py-1.5 bg-orange-500 rounded-sm shadow-lg shadow-orange-500/20 border border-orange-400 ring-1 ring-orange-500/20">
+           <Zap className="h-3 w-3 text-white fill-white animate-pulse" />
+           <span className="text-[9px] font-black uppercase text-white tracking-[0.3em]">
+              Live Updates
+           </span>
+        </div>
       </div>
+      
+      <style>{`
+        .no-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        .no-scrollbar {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+      `}</style>
     </div>
   );
 };

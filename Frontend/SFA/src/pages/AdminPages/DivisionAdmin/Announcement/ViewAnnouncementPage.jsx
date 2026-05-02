@@ -42,7 +42,10 @@ export default function ViewAnnouncementPage() {
       <Card className="shadow-md rounded-2xl">
         <CardHeader>
           <CardTitle>{announcement.title}</CardTitle>
-          <CardDescription>{announcement.content}</CardDescription>
+          <div 
+            className="whitespace-pre-wrap break-words text-gray-700 text-base leading-relaxed mt-4 prose prose-sm max-w-none"
+            dangerouslySetInnerHTML={{ __html: announcement.content }}
+          />
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-4 text-gray-600">

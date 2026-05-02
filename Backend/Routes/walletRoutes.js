@@ -14,13 +14,15 @@ const {
   adminGetMemberWallet,
   adminGetAllMemberWallets,
   adminGetAllCoordinatorWallets,
-  adminAdjustment,
+  requestFinancialAdjustment,
+  verifyFinancialAdjustment,
   initiateHQTransferSettlement,
   uploadTransferProof,
   approveHQTransferSettlement,
   rejectHQTransferSettlement,
   getAllHQTransferSettlements,
-  reverseTransaction,
+  requestTransactionReversal,
+  verifyTransactionReversal,
   coordinatorTransferToBank,
   adminWalletStats,
   coordinatorGetMemberWallet,
@@ -40,7 +42,10 @@ const {
   getHQAdminYearlyReport,
   getHQAdminMemberReport,
   getDivisionAdminMonthlyReport,
-  getDivisionAdminYearlyReport
+  getDivisionAdminYearlyReport,
+  verifyCoordinatorBankTransfer,
+  disburseToBeneficiary,
+  getFinancialSettlementStats
 } = require("../Controller/walletController");
 
 const {
@@ -312,20 +317,38 @@ walletRouter.get(
   adminGetAllCoordinatorWallets
 );
 
-// ⚖️ Manual adjustment (credit / debit)
+// ⚖️ Manual adjustment (Maker: Request)
 walletRouter.post(
-  "/admin/adjustment",
+  "/admin/request-adjustment",
   verifyAccessToken,
   verifyAdminAny,
-  adminAdjustment
+  upload.single("proofDocument"),
+  requestFinancialAdjustment
 );
 
-// 🔄 Reverse a transaction
+// ⚖️ Manual adjustment (Checker: Verify)
 walletRouter.post(
-  "/admin/reverse/:transactionId",
+  "/central/verify-adjustment/:requestId",
+  verifyAccessToken,
+  verifyMasterAdmin,
+  verifyFinancialAdjustment
+);
+
+// 🔄 Reversal (Maker: Request)
+walletRouter.post(
+  "/admin/request-reversal/:transactionId",
   verifyAccessToken,
   verifyAdminAny,
-  reverseTransaction
+  upload.single("proofDocument"), // Reuse upload logic
+  requestTransactionReversal
+);
+
+// ⚖️ Reversal (Checker: Verify)
+walletRouter.post(
+  "/central/verify-reversal/:requestId",
+  verifyAccessToken,
+  verifyMasterAdmin, // Strictly Master Admin / CC
+  verifyTransactionReversal
 );
 
 // 📜 Admin: Get global manual payment history (Approved/Rejected)
@@ -371,6 +394,35 @@ walletRouter.get(
   verifyAccessToken,
   verifyAdminAny,
   getDivisionAdminYearlyReport
+);
+
+// ═══════════════════════════════════════════════════════════
+// CENTRAL COMMITTEE ROUTES (Master Admin / Central Oversight)
+// ═══════════════════════════════════════════════════════════
+
+// ✅ CC: Verify Coordinator Bank Transfer
+walletRouter.post(
+  "/central/verify-transfer/:transferId",
+  verifyAccessToken,
+  verifyMasterAdmin, // Only Master Admin / CC
+  verifyCoordinatorBankTransfer
+);
+
+// 🎁 CC: Disburse to Beneficiary
+walletRouter.post(
+  "/central/disburse",
+  verifyAccessToken,
+  verifyMasterAdmin,
+  upload.single("proofDocument"), // Using standard proof upload
+  disburseToBeneficiary
+);
+
+// 📊 CC: Financial Settlement Stats (Division-wise / Collection-wise)
+walletRouter.get(
+  "/central/settlement-stats",
+  verifyAccessToken,
+  verifyMasterAdmin,
+  getFinancialSettlementStats
 );
 
 module.exports = walletRouter;

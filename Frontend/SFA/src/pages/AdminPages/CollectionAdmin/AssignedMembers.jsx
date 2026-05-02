@@ -29,18 +29,37 @@ import {
   Layers,
   Activity,
   Clock,
+  FileText,
+  ArrowDownLeft,
+  ShieldCheck,
+  Zap,
+  Target,
+  ChevronRight,
+  Shield,
+  ArrowRight,
+  ShieldAlert,
+  BadgeCheck,
+  Loader2
 } from "lucide-react";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useSelector } from "react-redux";
+import { getUserProfile } from "@/redux/slice/userProfile";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
+import { cn } from "@/lib/utils";
 
 const fmt = (n) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n || 0);
 
 const fmtDate = (d) =>
-  d ? new Date(d).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+  d ? new Date(d).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).toUpperCase() : "—";
 
 export default function AssignedMembers() {
+  const user = useSelector(getUserProfile);
   const [searchParams] = useSearchParams();
   const queryMode = searchParams.get("mode"); // 'registry' or 'collection'
   const displayMode = queryMode || "registry"; 
@@ -63,28 +82,23 @@ export default function AssignedMembers() {
   });
 
   const activeCollections = activeCollectionsRes?.data?.data || activeCollectionsRes?.data || [];
-  // FOCUS: Only consider the target/latest current collection as the primary baseline for the "Update Status"
   const currentCollection = activeCollections.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
   const currentCollectionId = currentCollection?._id;
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["coordinatorWallet"], // Reusing the same API as it returns the assigned member wallets
+    queryKey: ["coordinatorWallet"], 
     queryFn: getCoordinatorWallet,
     staleTime: 60_000,
   });
 
   const memberWallets = data?.data?.memberWallets || [];
 
-  // Determine which members have paid for the CURRENT collection
   const membersWithInfo = memberWallets.map(mw => {
     const paidIds = (mw.transactions || [])
       .filter(tx => tx.type === "collection_deduction")
       .map(tx => typeof tx.collectionId === 'object' ? tx.collectionId._id : tx.collectionId);
     
-    // Status is strictly based on the CURRENT/LATEST collection cycle
     const isUpdated = currentCollectionId ? paidIds.includes(currentCollectionId) : true;
-    
-    // Check if they have ANY pending collections from the active pool
     const pendingActive = activeCollections.filter(c => !paidIds.includes(c._id));
     const hasAnyPending = pendingActive.length > 0;
 
@@ -100,18 +114,11 @@ export default function AssignedMembers() {
 
     if (!matchesSearch) return false;
 
-    // If in "Operations" (Ongoing Collection Update) mode, hide members who have no stake in the current collection
     if (displayMode === "collection") {
-      // Only show if there's an active collection and they haven't paid ALL active collections
-      if (!currentCollectionId) return false; 
       if (!mw.hasAnyPending && activeFilter === "update_needed") return false;
       if (mw.isUpdated && activeFilter === "updated") return true;
       if (!mw.isUpdated && activeFilter === "update_needed") return true;
-      
-      // If "All Members" in Operations mode, only show if they have pending OR were just updated in the current cycle
-      if (activeFilter === "all") {
-         return mw.hasAnyPending || mw.isUpdated;
-      }
+      if (activeFilter === "all") return mw.hasAnyPending || mw.isUpdated;
     }
 
     if (activeFilter === "update_needed") return !mw.isUpdated;
@@ -131,42 +138,30 @@ export default function AssignedMembers() {
     );
   };
 
-  const selectAllWithBalance = () => {
-    const ids = filteredMembers.filter(m => m.balance > 0).map(m => m.memberId?._id).filter(Boolean);
-    setSelectedMemberIds(ids);
-  };
-
   const executeBulkProcess = async (e) => {
     e.preventDefault();
     if (!selectedMemberIds.length) return;
-    
     setBulkProcessState({ isProcessing: true, current: 0, total: selectedMemberIds.length });
     let successCount = 0;
-    
     try {
       const collectionsDataResponse = await getBeneficiaryCollections("active");
       const collectionsData = collectionsDataResponse?.data?.data || collectionsDataResponse?.data || [];
-      
       for (let i = 0; i < selectedMemberIds.length; i++) {
         const mId = selectedMemberIds[i];
         setBulkProcessState((prev) => ({ ...prev, current: i + 1 }));
-        
         try {
           const walletResp = await getCoordinatorMemberWallet(mId);
           const memberWallet = walletResp.data;
-          
           const transactions = memberWallet.transactions || [];
           const paidCollectionIds = transactions
             .filter(tx => tx.type === "collection_deduction" && tx.collectionId)
             .map(tx => typeof tx.collectionId === 'object' ? tx.collectionId._id : tx.collectionId);
-
            const pendingCollections = collectionsData.filter(c => !paidCollectionIds.includes(c._id));
            const currentBalance = memberWallet.memberWallet?.balance || 0;
            const totalPendingAmount = pendingCollections.reduce((sum, c) => sum + c.amount, 0);
-
            if (pendingCollections.length > 0) {
              if (bulkMode === "exempt") {
-               if (!bulkRemarks) throw new Error("Remarks required for exemption");
+               if (!bulkRemarks) throw new Error("Remarks required");
                for (const c of pendingCollections) {
                  await exemptMemberFromCollection({ memberId: mId, collectionId: c._id, remark: bulkRemarks });
                }
@@ -174,595 +169,508 @@ export default function AssignedMembers() {
              } else {
                if (currentBalance >= totalPendingAmount) {
                  for (const c of pendingCollections) {
-                   await deductFromMemberWallet({ memberId: mId, collectionId: c._id, amount: c.amount, description: bulkRemarks || "Bulk deduction by admin" });
+                   await deductFromMemberWallet({ memberId: mId, collectionId: c._id, amount: c.amount, description: bulkRemarks || "Bulk deduction" });
                  }
                  successCount++;
                }
              }
-           } else {
-             successCount++; // No pending means naturally compliant
-           }
-        } catch (err) {
-           console.error("Error processing member", mId, err);
-        }
+           } else { successCount++; }
+        } catch (err) { console.error(err); }
       }
-      
-      toast.success(`Processed ${successCount} out of ${selectedMemberIds.length} members successfully.`);
+      toast.success(`Processed ${successCount} successfully.`);
       queryClient.invalidateQueries({ queryKey: ["coordinatorWallet"] });
-      queryClient.invalidateQueries({ queryKey: ["coordinatorMemberWallet"] });
       setSelectedMemberIds([]);
       setBulkModalOpen(false);
       setBulkRemarks("");
-    } catch(err) {
-      toast.error("Failed to load active collections.");
-    } finally {
-      setBulkProcessState({ isProcessing: false, current: 0, total: 0 });
-    }
+    } catch(err) { toast.error("Process failed."); }
+    finally { setBulkProcessState({ isProcessing: false, current: 0, total: 0 }); }
   };
 
-  if (isLoading) {
-    return (
-      <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6">
-        <Skeleton height={80} borderRadius="1rem" />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(6)].map((_, i) => <Skeleton key={i} height={200} borderRadius="1rem" />)}
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="max-w-7xl mx-auto p-4 flex items-center justify-center min-h-[60vh]">
-        <div className="text-center space-y-4">
-          <AlertCircle className="w-16 h-16 text-rose-400 mx-auto" />
-          <p className="text-gray-600 dark:text-gray-400">Failed to load assigned members. Please try again.</p>
-          <button onClick={refetch} className="px-6 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors">Retry</button>
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return (
+     <div className="min-h-screen bg-[#FDFDFF] p-6 lg:p-12 flex flex-col items-center justify-center font-black text-[#1a3a6b] uppercase tracking-[0.2em] gap-6 animate-pulse">
+        <Loader2 className="w-12 h-12 animate-spin text-orange-500" strokeWidth={2} />
+        Loading Members...
+     </div>
+  );
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-6 pb-12">
-      <style>{`
-        @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
-      `}</style>
-      
-      {/* Header & Search */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6" style={{ animation: "slideUp 0.5s ease-out both" }}>
-        <div>
-          <div className="flex items-center gap-3">
-             <div className={`p-2 rounded-xl ${displayMode === 'registry' ? 'bg-blue-100 text-blue-600' : 'bg-emerald-100 text-emerald-600'}`}>
-                {displayMode === 'registry' ? <Users className="w-6 h-6" /> : <Activity className="w-6 h-6" />}
-             </div>
-             <h1 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">
-               {displayMode === 'registry' ? "Member Registry" : "Ongoing Collection Update"}
-             </h1>
-          </div>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-2 font-medium max-w-lg">
-             {displayMode === 'registry' 
-               ? `Complete staff listing across your assigned pool (${memberWallets.length} members).` 
-               : "Real-time status of the current collection cycle. Update deductions and view pending payments."
-             }
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4 w-full xl:w-auto">
-          {/* Search bar */}
-          <div className="relative group xl:w-80">
-            <Search className={`absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:${displayMode === 'registry' ? 'text-blue-500' : 'text-emerald-500'} transition-colors`} />
-            <input 
-              type="text" 
-              placeholder="Search by name, ID..." 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className={`w-full pl-12 pr-6 py-3.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl text-sm focus:ring-4 ${displayMode === 'registry' ? 'focus:ring-blue-500/10 focus:border-blue-500' : 'focus:ring-emerald-500/10 focus:border-emerald-500'} transition-all outline-none shadow-sm`}
-            />
-          </div>
-
-          <div className="flex items-center p-1.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm">
-             <button 
-               onClick={() => setViewMode("grid")}
-               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${viewMode === 'grid' ? (displayMode === 'registry' ? 'bg-blue-600 text-white shadow-md' : 'bg-emerald-600 text-white shadow-md') : 'text-gray-400 hover:text-gray-600'}`}
-             >
-               <LayoutGrid className="w-4 h-4" />
-               <span className="text-[10px] font-black uppercase">Grid</span>
-             </button>
-             <button 
-               onClick={() => setViewMode("list")}
-               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all ${viewMode === 'list' ? (displayMode === 'registry' ? 'bg-blue-600 text-white shadow-md' : 'bg-emerald-600 text-white shadow-md') : 'text-gray-400 hover:text-gray-600'}`}
-             >
-               <List className="w-4 h-4" />
-               <span className="text-[10px] font-black uppercase">List</span>
-             </button>
-          </div>
-
-          <button onClick={() => refetch()} className="h-12 w-12 flex items-center justify-center rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all shadow-sm">
-             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''} ${displayMode === 'registry' ? 'text-blue-500' : 'text-emerald-500'}`} />
-          </button>
-          
-          <button 
-            onClick={selectAllWithBalance} 
-            className={`h-12 px-6 flex items-center justify-center gap-2 rounded-2xl transition-all shadow-sm font-black text-[10px] uppercase tracking-widest border ${
-              displayMode === 'registry' 
-                ? 'bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-100' 
-                : 'bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100'
-            }`}
-          >
-             <CheckSquare className="w-4 h-4" /> Select All With Balance
-          </button>
-        </div>
-      </div>
-
-      {/* Modern Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-8" style={{ animation: "slideUp 0.5s ease-out 0.1s both" }}>
-         <div className="flex flex-wrap items-center gap-3">
-            <button 
-              onClick={() => setActiveFilter("all")}
-              className={`px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2 transition-all ${activeFilter === "all" ? "bg-slate-900 text-white shadow-xl dark:bg-white dark:text-slate-900" : "bg-white dark:bg-slate-800 text-slate-400 hover:bg-slate-50 border border-slate-100 dark:border-slate-700"}`}
-            >
-              <Filter className="w-3 h-3" /> All {displayMode === 'registry' ? 'Staff' : 'Members'} <span className="bg-slate-100/20 px-2 py-0.5 rounded-full ml-1">{memberWallets.length}</span>
-            </button>
-            <button 
-              onClick={() => setActiveFilter("update_needed")}
-              className={`px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2 transition-all ${activeFilter === "update_needed" ? "bg-rose-500 text-white shadow-xl shadow-rose-200" : "bg-white dark:bg-slate-800 text-slate-400 hover:bg-slate-50 border border-slate-100 dark:border-slate-700"}`}
-            >
-              <Clock className="w-3 h-3" /> {displayMode === 'registry' ? 'Action Required' : 'Pending Payment'} <span className="bg-rose-100 text-rose-600 px-2 py-0.5 rounded-full ml-1">{updateNeededCount}</span>
-            </button>
-            <button 
-              onClick={() => setActiveFilter("updated")}
-              className={`px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2 transition-all ${activeFilter === "updated" ? "bg-emerald-500 text-white shadow-xl shadow-emerald-200" : "bg-white dark:bg-slate-800 text-slate-400 hover:bg-slate-50 border border-slate-100 dark:border-slate-700"}`}
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" /> Paid <span className="bg-emerald-100 text-emerald-600 px-2 py-0.5 rounded-full ml-1">{updatedCount}</span>
-            </button>
-            <button 
-              onClick={() => setActiveFilter("auto_deduct")}
-              className={`px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2 transition-all ${activeFilter === "auto_deduct" ? "bg-indigo-500 text-white shadow-xl shadow-indigo-200" : "bg-white dark:bg-slate-800 text-slate-400 hover:bg-slate-50 border border-slate-100 dark:border-slate-700"}`}
-            >
-              <RefreshCw className="w-3.5 h-3.5" /> Auto-Deduct <span className="bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-full ml-1">{memberWallets.filter(m => m.autoDeduct).length}</span>
-            </button>
-            <button 
-              onClick={() => setActiveFilter("low_wallet")}
-              className={`px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2 transition-all ${activeFilter === "low_wallet" ? "bg-amber-500 text-white shadow-xl shadow-amber-200" : "bg-white dark:bg-slate-800 text-slate-400 hover:bg-slate-50 border border-slate-100 dark:border-slate-700"}`}
-            >
-              <Wallet className="w-3.5 h-3.5" /> Low Wallet <span className="bg-amber-100 text-amber-600 px-2 py-0.5 rounded-full ml-1">{memberWallets.filter(m => m.balance < 500).length}</span>
-            </button>
-         </div>
-
-         {displayMode === 'collection' && currentCollection && (
-            <div className="px-4 py-2 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800 rounded-2xl flex items-center gap-3">
-               <Calendar className="w-4 h-4 text-indigo-500" />
-               <span className="text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Current Cycle: {currentCollection.title}</span>
+    <main className="min-h-screen bg-[#FDFDFF] p-4 lg:p-8 w-full pb-40 animate-in fade-in duration-700">
+      <div className="max-w-[1700px] mx-auto space-y-8">
+        
+        {/* Institutional Identity Banner */}
+        <Card className="shadow-sm border border-[#e8edf5] overflow-hidden animate-in fade-in duration-500 rounded-sm bg-white">
+          <div className="bg-[#1a3a6b] px-6 py-2.5 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-1.5 h-3.5 bg-orange-400 rounded-sm"></div>
+              <span className="text-white font-black text-[10px] uppercase tracking-[0.2em] leading-none pt-0.5">
+                MY MEMBERS
+              </span>
             </div>
-         )}
-      </div>
-
-      {/* Conditional Rendering Based on Mode */}
-      {filteredMembers.length === 0 ? (
-        <div className="border border-dashed border-gray-100 dark:border-gray-800 rounded-[3rem] p-24 text-center bg-gray-50/30" style={{ animation: "slideUp 0.5s ease-out 0.1s both" }}>
-          <div className="w-24 h-24 bg-white dark:bg-gray-800 rounded-[2rem] shadow-sm flex items-center justify-center mx-auto mb-6">
-            <Users className="w-10 h-10 text-gray-300" />
+            <span className="text-blue-100/60 text-[9px] font-black uppercase tracking-[0.3em] italic">
+              COLLECTION COORDINATOR
+            </span>
           </div>
-          <h3 className="text-xl font-black text-gray-900 dark:text-white">No Members Found</h3>
-          <p className="text-sm text-gray-500 mt-2 max-w-sm mx-auto font-medium">
-            {searchTerm ? `No results for "${searchTerm}". Try a different name or SFA ID.` : `There are currently no members assigned to your pool.`}
-          </p>
-        </div>
-      ) : displayMode === "collection" ? (
-        /* ==========================================
-           MODERN COLLECTION VIEW (OPERATIONAL)
-           ========================================== */
-        <div className="space-y-10" style={{ animation: "slideUp 0.6s ease-out both" }}>
-           {currentCollection && (
-             <div className="bg-gradient-to-br from-indigo-600 via-blue-600 to-indigo-700 rounded-[2.5rem] p-8 text-white shadow-2xl shadow-indigo-200 dark:shadow-none relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -translate-y-32 translate-x-32 blur-3xl"></div>
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                   <div className="space-y-2">
-                      <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-[10px] font-black uppercase tracking-widest">
-                         <Activity className="w-3 h-3" /> Live Operation
-                      </div>
-                      <h2 className="text-4xl font-black tracking-tight">{currentCollection.title || "Current Cycle"}</h2>
-                      <p className="opacity-80 font-medium max-w-md">Target Beneficiary: <span className="font-bold underline italic">{currentCollection.beneficiaryName || "N/A"}</span></p>
-                   </div>
-                   <div className="flex gap-4">
-                      <div className="bg-white/10 backdrop-blur-md p-4 rounded-3xl border border-white/10 text-center min-w-[120px]">
-                         <p className="text-[10px] font-black uppercase opacity-60">Cycle Amount</p>
-                         <p className="text-2xl font-black">{fmt(currentCollection.amount)}</p>
-                      </div>
-                      <div className="bg-white/10 backdrop-blur-md p-4 rounded-3xl border border-white/10 text-center min-w-[120px]">
-                         <p className="text-[10px] font-black uppercase opacity-60">Status</p>
-                         <p className="text-2xl font-black capitalize">{currentCollection.status || "Active"}</p>
-                      </div>
-                   </div>
+          
+          <CardContent className="p-0">
+            <div className="flex flex-col md:flex-row items-stretch">
+              <div className="bg-[#f0f4fa] border-r border-[#e8edf5] p-6 flex flex-col items-center justify-center gap-3 min-w-[180px]">
+                <div className="relative">
+                  <Avatar className="h-24 w-24 border border-[#e8edf5] rounded-sm shadow-sm">
+                    <AvatarImage src={user?.avatar} alt={user?.name} className="object-cover" />
+                    <AvatarFallback className="text-3xl font-black bg-[#1a3a6b] text-white rounded-sm">
+                      {user?.name?.[0]?.toUpperCase() || "CO"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="absolute -bottom-1.5 -right-1.5 w-4 h-4 bg-emerald-500 border-2 border-white rounded-sm shadow-sm"></div>
                 </div>
-             </div>
-           )}
-
-           <div className={`grid ${viewMode === 'grid' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'} gap-8`}>
-              {filteredMembers.map((mw, i) => {
-                 const member = mw.memberId || {};
-                 return (
-                   <div 
-                     key={mw._id} 
-                     className={`relative bg-white dark:bg-gray-900 border-2 rounded-[2.5rem] p-8 transition-all duration-500 overflow-hidden group 
-                       ${mw.isUpdated 
-                         ? "border-emerald-100 dark:border-emerald-900/30 bg-gradient-to-b from-white to-emerald-50/30 dark:from-gray-900 dark:to-emerald-900/5" 
-                         : "border-slate-100 dark:border-gray-800 hover:border-indigo-400 shadow-sm hover:shadow-2xl"
-                       }`}
-                   >
-                     {/* Checkbox placement */}
-                     {!mw.isUpdated && mw.balance > 0 && (
-                        <button 
-                          onClick={(e) => { e.stopPropagation(); toggleSelection(member._id); }} 
-                          className="absolute top-6 right-6 z-20 text-indigo-300 hover:text-indigo-600 transition-colors"
-                        >
-                           {selectedMemberIds.includes(member._id) ? <CheckSquare className="w-7 h-7 text-indigo-600" /> : <Square className="w-7 h-7" />}
-                        </button>
-                     )}
-
-                     {/* Main Content */}
-                     <div className="flex items-center justify-between mb-8">
-                        <div className="flex items-center gap-4">
-                           <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-white font-black text-lg transition-all group-hover:rotate-6 
-                              ${mw.isUpdated ? "bg-emerald-500" : "bg-slate-200 text-slate-500 dark:bg-gray-800 dark:text-gray-400"}`}>
-                              {member.name?.slice(0, 1).toUpperCase()}
-                           </div>
-                           <div>
-                              <h3 className="font-black text-gray-900 dark:text-white group-hover:text-indigo-600 transition-colors uppercase tracking-tight">{member.name}</h3>
-                              <p className="text-[10px] font-mono text-gray-400">{member.sfaId}</p>
-                           </div>
-                        </div>
-                        {mw.isUpdated && (
-                           <div className="px-3 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 animate-in zoom-in-50">
-                              <CheckCircle2 className="w-3.5 h-3.5" /> Updated
-                           </div>
-                        )}
-                        {!mw.isUpdated && (
-                           <div className="px-3 py-1 bg-rose-50 dark:bg-rose-900/20 text-rose-500 dark:text-rose-400 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5">
-                              <Clock className="w-3.5 h-3.5 animate-pulse" /> Pending
-                           </div>
-                        )}
-                     </div>
-
-                     <div className="grid grid-cols-2 gap-4 mb-6">
-                        <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-3xl border border-transparent group-hover:border-indigo-100 transition-all">
-                           <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Available</p>
-                           <p className={`text-xl font-black ${mw.balance >= (currentCollection?.amount || 0) ? 'text-emerald-500' : 'text-rose-500'}`}>{fmt(mw.balance)}</p>
-                        </div>
-                        <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-3xl">
-                           <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Required</p>
-                           <p className="text-xl font-black text-slate-700 dark:text-slate-300">{fmt(currentCollection?.amount)}</p>
-                        </div>
-                     </div>
-
-                     <button 
-                        onClick={() => setSelectedMemberId(member._id)}
-                        className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2
-                           ${mw.isUpdated 
-                             ? "bg-slate-50 dark:bg-gray-800 text-slate-400 hover:text-slate-600" 
-                             : "bg-indigo-600 text-white shadow-lg shadow-indigo-100 hover:bg-indigo-700"
-                           }`}
-                     >
-                        {mw.isUpdated ? "View Ledger" : "Process Now"} <ArrowUpRight className="w-4 h-4" />
-                     </button>
-                   </div>
-                 );
-              })}
-           </div>
-        </div>
-      ) : (
-        /* ==========================================
-           CLEAN REGISTRY VIEW (INFORMATION)
-           ========================================== */
-        <div className={`grid ${viewMode === 'grid' ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'} gap-8`} style={{ animation: "slideUp 0.5s ease-out both" }}>
-          {filteredMembers.map((mw, i) => {
-            const member = mw.memberId || {};
-            return (
-              <div
-                key={mw._id}
-                className="group relative bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-[2.5rem] p-8 shadow-sm hover:shadow-2xl transition-all duration-500"
-              >
-                <div className="absolute inset-0 cursor-pointer" onClick={() => setSelectedMemberId(member._id)} />
-                <div className="relative z-10 flex flex-col items-center text-center">
-                   <div className="w-20 h-20 rounded-[1.8rem] bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-black text-2xl shadow-xl shadow-blue-100 mb-4 group-hover:scale-110 transition-transform">
-                      {member.name?.slice(0, 1).toUpperCase()}
-                   </div>
-                   <h3 className="text-xl font-black text-gray-900 dark:text-white group-hover:text-blue-600 transition-colors uppercase tracking-tight">{member.name}</h3>
-                   <span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded-full text-[10px] font-bold text-gray-500 mt-2">{member.sfaId}</span>
-
-                   <div className="w-full h-px bg-gray-50 dark:bg-gray-800 my-6"></div>
-
-                   <div className="w-full space-y-3">
-                      <div className="flex items-center gap-3 text-xs font-bold text-gray-500 bg-gray-50 dark:bg-gray-800/50 p-2 rounded-xl">
-                        <Phone className="w-4 h-4 text-blue-400" /> <span>{member.phone || "—"}</span>
-                      </div>
-                      <div className="flex items-center gap-3 text-xs font-bold text-gray-500 bg-gray-50 dark:bg-gray-800/50 p-2 rounded-xl">
-                        <Mail className="w-4 h-4 text-blue-400" /> <span className="truncate">{member.email || "—"}</span>
-                      </div>
-                   </div>
-
-                   <button className="mt-8 text-[10px] font-black uppercase tracking-[0.2em] text-blue-600 hover:text-blue-700 flex items-center gap-2">
-                       Full Profile <ArrowUpRight className="w-3 h-3" />
-                   </button>
+                <div className="text-center mt-2">
+                  <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-0.5">ADMIN ID</p>
+                  <p className="text-xs font-black text-[#1a3a6b] font-mono tracking-wider">#{user?.sfaId || 'COORD_NODE'}</p>
                 </div>
               </div>
-            );
-          })}
-        </div>
-      )}
 
-      {/* Bulk Processing Action Bar */}
-      {selectedMemberIds.length > 0 && (
-         <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 bg-white dark:bg-gray-900 border border-indigo-100 dark:border-indigo-800 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.25)] rounded-full px-4 py-3 flex items-center gap-4 animate-in slide-in-from-bottom-10">
-            <p className="font-black text-xs uppercase tracking-wider text-indigo-900 dark:text-indigo-100 ml-4 whitespace-nowrap">
-               <span className="text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-full mr-3 text-sm">{selectedMemberIds.length}</span> Selected
-            </p>
-            <div className="w-px h-6 bg-gray-200 dark:bg-gray-700 block mx-2"></div>
-            <button onClick={() => { setBulkMode("deduct"); setBulkModalOpen(true); }} className="px-5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-full text-xs font-black uppercase tracking-widest transition-colors flex items-center gap-2 whitespace-nowrap">
-               <IndianRupee className="w-4 h-4"/> Bulk Deduct
-            </button>
-            <button onClick={() => { setBulkMode("exempt"); setBulkModalOpen(true); }} className="px-5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-full text-xs font-black uppercase tracking-widest transition-colors flex items-center gap-2 whitespace-nowrap">
-               <X className="w-4 h-4"/> Bulk Exempt
-            </button>
-            <div className="w-px h-6 bg-gray-200 dark:bg-gray-700 block mx-2"></div>
-            <button onClick={() => setSelectedMemberIds([])} className="p-2.5 bg-gray-100 text-gray-500 rounded-full hover:bg-gray-200 transition-colors mr-1">
-               <X className="w-4 h-4"/>
-            </button>
-         </div>
-      )}
-
-      {/* Bulk Processing Modal */}
-      {bulkModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-           <div className="bg-white dark:bg-gray-900 rounded-[2.5rem] w-full max-w-md p-8 shadow-2xl relative">
-              <button 
-                onClick={() => !bulkProcessState.isProcessing && setBulkModalOpen(false)}
-                className="absolute top-6 right-6 p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
-              >
-                <X className="w-5 h-5"/>
-              </button>
-
-              <div className="flex items-center gap-4 mb-8">
-                 <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg ${bulkMode === 'deduct' ? 'bg-emerald-500 shadow-emerald-500/30' : 'bg-rose-500 shadow-rose-500/30'}`}>
-                    {bulkMode === 'deduct' ? <IndianRupee className="w-7 h-7 text-white" /> : <X className="w-7 h-7 text-white" />}
-                 </div>
-                 <div>
-                   <h2 className="text-2xl font-black text-gray-900 dark:text-white capitalize">Bulk {bulkMode}</h2>
-                   <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">Processing {selectedMemberIds.length} Members</p>
-                 </div>
-              </div>
-
-              {!bulkProcessState.isProcessing ? (
-                <form onSubmit={executeBulkProcess} className="space-y-6">
-                  <div className="space-y-2">
-                     <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Remarks / Reason <span className="text-rose-500">*</span></label>
-                     <textarea
-                       required
-                       value={bulkRemarks}
-                       onChange={e => setBulkRemarks(e.target.value)}
-                       placeholder={`Reason for bulk ${bulkMode}...`}
-                       rows={3}
-                       className="w-full text-sm bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl py-3 px-4 focus:outline-none focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-900/20 resize-none transition-all"
-                     />
+              <div className="flex-1 flex flex-col">
+                <div className="px-8 py-5 border-b border-[#e8edf5] bg-white flex flex-col justify-center">
+                  <div className="flex items-center gap-4 mb-3">
+                    <h2 className="text-xl font-black text-[#1a3a6b] tracking-tight uppercase leading-none">{user?.name || "My Members"}</h2>
+                    <Badge className="bg-orange-50 text-orange-600 border border-orange-200 px-2 py-0.5 rounded-sm font-black text-[9px] uppercase tracking-widest shadow-none">
+                      Collection Admin
+                    </Badge>
                   </div>
-                  <button type="submit" className={`w-full py-4 text-sm font-black uppercase tracking-widest rounded-2xl text-white shadow-lg flex justify-center items-center gap-2 transition-all hover:-translate-y-1 ${bulkMode === 'deduct' ? 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/30 hover:shadow-emerald-500/50' : 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/30 hover:shadow-rose-500/50'}`}>
-                     <CheckCircle2 className="w-5 h-5"/> Confirm {bulkMode}
-                  </button>
-                </form>
-              ) : (
-                <div className="text-center py-8">
-                   <RefreshCw className="w-12 h-12 text-blue-500 animate-spin mx-auto mb-6" />
-                   <h3 className="text-lg font-black text-gray-900 dark:text-white mb-2">Processing Members...</h3>
-                   <div className="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-3 mb-4 overflow-hidden">
-                      <div className="bg-blue-500 h-3 rounded-full transition-all duration-300" style={{ width: `${(bulkProcessState.current / bulkProcessState.total) * 100}%` }}></div>
-                   </div>
-                   <p className="text-sm font-bold text-gray-500 uppercase tracking-widest">{bulkProcessState.current} / {bulkProcessState.total}</p>
+                  <div className="flex items-center gap-12">
+                     <div className="flex flex-col">
+                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">ZONE</span>
+                        <span className="text-[10px] font-black text-[#1a3a6b] uppercase tracking-tight">{user?.railway_zone?.name || "NORTHERN RAILWAY"}</span>
+                     </div>
+                     <div className="flex flex-col">
+                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">DIVISION</span>
+                        <span className="text-[10px] font-black text-[#1a3a6b] uppercase tracking-tight">{user?.division?.name || "DELHI / DIVISION"}</span>
+                     </div>
+                     <div className="flex flex-col">
+                        <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">ROLE</span>
+                        <span className="text-[10px] font-black text-emerald-600 uppercase tracking-tight">COLLECTION COORDINATOR</span>
+                     </div>
+                  </div>
                 </div>
-              )}
+
+                <div className="grid grid-cols-4 divide-x divide-[#e8edf5] flex-1">
+                  <DashBannerField label="Total Members" value={`${memberWallets.length} Members`} icon={<Users className="h-4 w-4" />} />
+                  <DashBannerField label="Pending Actions" value={`${updateNeededCount} Payments`} icon={<ShieldAlert className="h-4 w-4" />} />
+                  <DashBannerField label="Verification Status" value="All Clear" icon={<BadgeCheck className="h-4 w-4" />} />
+                  <DashBannerField label="Last Sync" value={new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()} icon={<Calendar className="h-4 w-4" />} />
+                </div>
+              </div>
+
+              <div className="bg-[#fafbfe] border-l border-[#e8edf5] p-6 flex flex-col items-center justify-center gap-4 min-w-[200px]">
+                 <div className="flex p-0.5 bg-white rounded-sm border border-[#e8edf5] shadow-sm w-full">
+                    <button onClick={() => setViewMode("grid")}
+                      className={cn("flex-1 flex items-center justify-center gap-2 py-2 rounded-sm transition-all font-black text-[9px] uppercase tracking-widest", viewMode === 'grid' ? 'bg-[#1a3a6b] text-white shadow-sm' : 'text-slate-400 hover:text-[#1a3a6b]')}>
+                      <LayoutGrid className="w-3.5 h-3.5" /> Grid
+                    </button>
+                    <button onClick={() => setViewMode("list")}
+                      className={cn("flex-1 flex items-center justify-center gap-2 py-2 rounded-sm transition-all font-black text-[9px] uppercase tracking-widest", viewMode === 'list' ? 'bg-[#1a3a6b] text-white shadow-sm' : 'text-slate-400 hover:text-[#1a3a6b]')}>
+                      <List className="w-3.5 h-3.5" /> List
+                    </button>
+                 </div>
+                 <Button onClick={() => refetch()} variant="outline" className="w-full h-10 bg-white text-[#1a3a6b] rounded-sm font-black text-[9px] uppercase tracking-widest shadow-sm border border-[#e8edf5]">
+                    <RefreshCw className={cn("w-4 h-4 mr-2 text-orange-500", isLoading ? 'animate-spin' : '')} />
+                    Sync Now
+                 </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Tactical Interaction Matrix */}
+        <div className="flex flex-col lg:flex-row gap-6 items-start lg:items-center justify-between">
+           <div className="flex flex-wrap items-center gap-3">
+               {[
+                 { id: "all", label: "All", count: memberWallets.length, bg: "bg-[#1a3a6b]" },
+                 { id: "update_needed", label: "Needs Payment", count: updateNeededCount, bg: "bg-orange-500" },
+                 { id: "updated", label: "Paid", count: updatedCount, bg: "bg-emerald-600" }
+               ].map(f => (
+                 <button key={f.id} onClick={() => setActiveFilter(f.id)}
+                   className={cn(
+                     "px-6 py-3 rounded-sm text-[9px] font-black uppercase tracking-widest flex items-center gap-4 transition-all border",
+                     activeFilter === f.id ? `${f.bg} text-white border-transparent shadow-md` : "bg-white text-slate-400 border-[#e8edf5] hover:border-slate-300 hover:text-[#1a3a6b]"
+                   )}>
+                   {f.label} 
+                   <span className={cn("px-2 py-0.5 rounded-sm font-black text-[10px] tabular-nums", activeFilter === f.id ? "bg-white/20 text-white" : "bg-slate-50 text-slate-400")}>
+                      {f.count}
+                   </span>
+                 </button>
+               ))}
+           </div>
+
+           <div className="relative w-full max-w-md group">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-orange-500 transition-transform group-focus-within:scale-110" />
+              <input type="text" value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
+                placeholder="SEARCH BY NAME OR ID..."
+                className="w-full pl-12 pr-4 h-12 bg-white border border-[#e8edf5] rounded-sm text-[11px] font-black text-[#1a3a6b] focus:ring-1 focus:ring-orange-500/20 placeholder:text-slate-300 tracking-widest uppercase focus:outline-none transition-all shadow-sm" />
            </div>
         </div>
-      )}
 
-      {/* Member Details Drawer/Overlay */}
-      {selectedMemberId && (
-        <MemberDetailsDrawer
-          memberId={selectedMemberId}
-          onClose={() => setSelectedMemberId(null)}
-        />
-      )}
-    </div>
+        {/* Global Content Archive */}
+        {filteredMembers.length === 0 ? (
+          <div className="bg-white border border-[#e8edf5] border-dashed rounded-sm py-24 text-center flex flex-col items-center">
+            <div className="w-20 h-20 bg-slate-50 rounded-sm flex items-center justify-center mb-8 shadow-inner">
+              <Users className="w-10 h-10 text-slate-200" />
+            </div>
+            <h3 className="text-xl font-black text-[#1a3a6b] uppercase tracking-tight">No Members Found</h3>
+            <p className="text-[10px] text-slate-400 mt-4 font-black uppercase tracking-widest max-w-sm mx-auto leading-relaxed">
+              Try adjusting your search or filters.
+            </p>
+          </div>
+        ) : viewMode === "list" ? (
+          <Card className="rounded-sm border border-[#e8edf5] shadow-sm overflow-hidden bg-white">
+            <div className="overflow-x-auto no-scrollbar">
+               <table className="w-full text-left min-w-[1000px]">
+                <thead>
+                  <tr className="bg-slate-900">
+                    <th className="py-4 px-6 text-[9px] font-black uppercase tracking-widest text-slate-400 border-r border-white/5 w-20 text-center">No.</th>
+                    <th className="py-4 px-8 text-[9px] font-black uppercase tracking-widest text-slate-400 border-r border-white/5">Member Details</th>
+                    {displayMode === "registry" && <th className="py-4 px-8 text-[9px] font-black uppercase tracking-widest text-slate-400 border-r border-white/5">Channel</th>}
+                    <th className="py-4 px-8 text-[9px] font-black uppercase tracking-widest text-orange-500 border-r border-white/5 bg-white/5">Wallet Balance</th>
+                    <th className="py-4 px-8 text-[9px] font-black uppercase tracking-widest text-slate-400 border-r border-white/5 text-center">Status</th>
+                    <th className="py-4 px-8 text-[9px] font-black uppercase tracking-widest text-slate-400 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {filteredMembers.map((mw, i) => {
+                    const member = mw.memberId || {};
+                    const isSelected = selectedMemberIds.includes(member._id);
+                    return (
+                      <tr key={mw._id} className={cn("group hover:bg-slate-50/50 transition-all", isSelected ? 'bg-orange-50/20' : '')}>
+                        <td className="py-5 px-6 text-center border-r border-slate-50">
+                          {displayMode === "collection" && !mw.isUpdated ? (
+                            <button onClick={() => toggleSelection(member._id)}
+                              className={cn("w-10 h-10 rounded-sm flex items-center justify-center transition-all border-2 mx-auto active:scale-90", 
+                                isSelected ? 'bg-[#1a3a6b] border-white text-white shadow-md' : 'bg-white border-slate-100 hover:border-orange-500 text-slate-200'
+                              )}>
+                              {isSelected && <CheckSquare className="w-5 h-5" />}
+                              {!isSelected && <Square className="w-5 h-5" />}
+                            </button>
+                          ) : <span className="text-[11px] font-black text-slate-200 tabular-nums">#{i + 1}</span>}
+                        </td>
+                        <td className="py-5 px-8 border-r border-slate-50">
+                          <div className="flex items-center gap-5">
+                            <div className={cn("w-12 h-12 rounded-sm flex items-center justify-center text-white font-black text-lg italic shadow-sm transition-all group-hover:scale-105", mw.isUpdated ? 'bg-emerald-600' : 'bg-[#1a3a6b]')}>
+                              {member.name?.[0].toUpperCase()}
+                            </div>
+                            <div className="space-y-1">
+                               <p className="font-black text-[13px] text-[#1a3a6b] uppercase tracking-tight leading-none group-hover:text-orange-500 transition-colors">{member.name}</p>
+                               <p className="text-[9px] text-slate-300 font-black tracking-widest uppercase leading-none">ID: #{member.sfaId}</p>
+                            </div>
+                          </div>
+                        </td>
+                        {displayMode === "registry" && (
+                          <td className="py-5 px-8 border-r border-slate-50">
+                             <div className="flex items-center gap-2 text-[11px] font-black text-[#1a3a6b] mb-1">
+                                <Phone className="w-3.5 h-3.5 text-orange-500" /> {member.phone}
+                             </div>
+                             <div className="flex items-center gap-2 text-[9px] font-bold text-slate-300 uppercase tracking-widest">
+                                <Mail className="w-3.5 h-3.5 text-slate-200" /> {member.email}
+                             </div>
+                          </td>
+                        )}
+                        <td className="py-5 px-8 bg-slate-50/30 border-r border-slate-50">
+                          <p className={cn("text-xl font-black tabular-nums tracking-tight leading-none", mw.balance < 500 ? 'text-orange-600' : 'text-[#1a3a6b]')}>{fmt(mw.balance)}</p>
+                          {mw.autoDeduct && <Badge className="bg-orange-50 text-orange-500 border border-orange-100 rounded-sm text-[8px] font-black uppercase flex items-center gap-1.5 mt-2 shadow-none w-fit"><RefreshCw className="w-2.5 h-2.5" /> Auto Pay</Badge>}
+                        </td>
+                        <td className="py-5 px-8 border-r border-slate-50">
+                          <div className="flex justify-center">
+                            {mw.isUpdated ? (
+                              <span className="px-4 py-1.5 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-sm text-[8px] font-black uppercase tracking-widest flex items-center gap-2 shadow-sm">
+                                <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full" /> Paid
+                              </span>
+                            ) : (
+                              <span className="px-4 py-1.5 bg-orange-50 text-orange-600 border border-orange-100 rounded-sm text-[8px] font-black uppercase tracking-widest flex items-center gap-2 shadow-sm">
+                                <div className="w-1.5 h-1.5 bg-orange-500 rounded-full animate-pulse" /> Unpaid {mw.hasAnyPending && `[${mw.pendingCount}]`}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-5 px-8 text-right">
+                          <button onClick={() => setSelectedMemberId(member._id)}
+                            className="h-10 px-6 bg-white border border-[#e8edf5] text-slate-400 hover:text-[#1a3a6b] hover:border-[#1a3a6b] rounded-sm font-black text-[9px] uppercase tracking-widest transition-all shadow-sm flex items-center gap-2 ml-auto group/btn">
+                             Details <ArrowRight className="w-3.5 h-3.5 text-orange-500 group-hover/btn:translate-x-1 transition-all" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+             {filteredMembers.map((mw) => {
+                const member = mw.memberId || {};
+                const isSelected = selectedMemberIds.includes(member._id);
+                return (
+                  <Card key={mw._id} className={cn("rounded-sm p-6 transition-all duration-300 relative group overflow-hidden border border-[#e8edf5] shadow-sm", 
+                    mw.isUpdated ? "bg-emerald-50/30" : "bg-white hover:border-orange-200",
+                    isSelected ? 'ring-1 ring-[#1a3a6b] shadow-md scale-[1.01]' : ''
+                  )}>
+                    <div className="absolute top-0 right-0 w-24 h-24 bg-slate-50 rounded-full blur-2xl -mr-12 -mt-12 group-hover:scale-150 transition-transform duration-700 opacity-50" />
+                    
+                    {!mw.isUpdated && mw.balance > 0 && displayMode === 'collection' && (
+                       <button onClick={() => toggleSelection(member._id)} className="absolute top-4 right-4 z-20 transition-all transform hover:scale-110 active:scale-90">
+                          {isSelected ? <CheckSquare className="w-6 h-6 text-[#1a3a6b] bg-white rounded-sm shadow-sm" /> : <Square className="w-6 h-6 text-slate-100 hover:text-[#1a3a6b] transition-colors" />}
+                       </button>
+                    )}
+
+                    <div className="flex flex-col h-full relative z-10">
+                      <div className="mb-6 flex items-start justify-between">
+                         <div className={cn("w-14 h-14 rounded-sm flex items-center justify-center text-white font-black text-xl shadow-sm transition-all group-hover:rotate-3", 
+                            mw.isUpdated ? "bg-emerald-600" : "bg-[#1a3a6b]"
+                         )}>
+                            {member.name?.[0].toUpperCase()}
+                         </div>
+                         <div className="text-right">
+                            <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest mb-2 leading-none tabular-nums">SFA-#{member.sfaId?.slice(-4)}</p>
+                            {mw.isUpdated ? (
+                               <Badge className="bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-sm text-[8px] font-black uppercase tracking-widest border border-emerald-100 shadow-none leading-none">Active</Badge>
+                            ) : (
+                               <Badge className="bg-orange-50 text-orange-600 px-2 py-0.5 rounded-sm text-[8px] font-black uppercase tracking-widest border border-orange-100 shadow-none leading-none animate-pulse">Action Needed</Badge>
+                            )}
+                         </div>
+                      </div>
+
+                      <h3 className="text-lg font-black text-[#1a3a6b] uppercase tracking-tight leading-tight mb-8 group-hover:text-orange-500 transition-colors pr-6">{member.name}</h3>
+
+                      <div className="bg-slate-50/80 rounded-sm p-6 space-y-4 mb-8 shadow-inner border border-[#e8edf5] group-hover:bg-white transition-all duration-300">
+                         <div className="flex justify-between items-end">
+                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Balance</p>
+                            <p className={cn("text-2xl font-black tabular-nums tracking-tighter leading-none", mw.balance < 500 ? 'text-orange-600' : 'text-[#1a3a6b]')}>{fmt(mw.balance)}</p>
+                         </div>
+                         <div className="h-px bg-[#e8edf5] w-full" />
+                         <div className="flex justify-between items-end">
+                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Pending</p>
+                            <p className="text-lg font-black text-slate-300 tabular-nums leading-none">{mw.pendingCount || 0} CYCLES</p>
+                         </div>
+                      </div>
+
+                      <button onClick={() => setSelectedMemberId(member._id)}
+                         className={cn("w-full h-12 rounded-sm font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-3 border shadow-sm active:scale-95 mt-auto group/btn", 
+                            mw.isUpdated ? "bg-white border-[#e8edf5] text-slate-400 hover:bg-[#1a3a6b] hover:text-white" : "bg-[#1a3a6b] text-white border-transparent hover:bg-slate-900"
+                         )}>
+                         View Profile <ChevronRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
+                      </button>
+                    </div>
+                  </Card>
+                );
+             })}
+          </div>
+        )}
+
+        {/* Global Batch Action Terminal */}
+        {selectedMemberIds.length > 0 && (
+           <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-[100] bg-[#1a3a6b] border border-white/10 shadow-2xl rounded-sm px-8 py-6 flex items-center gap-12 animate-in slide-in-from-bottom-20 duration-500 backdrop-blur-md">
+              <div className="flex items-center gap-6">
+                 <div className="w-12 h-12 bg-orange-500 text-white rounded-sm flex items-center justify-center font-black text-xl shadow-lg animate-pulse">
+                    {selectedMemberIds.length}
+                 </div>
+                 <div className="hidden lg:block space-y-1">
+                    <p className="font-black text-[11px] uppercase tracking-widest text-white leading-none">Members Selected</p>
+                    <p className="text-[9px] font-black uppercase text-orange-400 tracking-widest opacity-80">Ready for batch action</p>
+                 </div>
+              </div>
+              <div className="w-px h-10 bg-white/10"></div>
+              <div className="flex items-center gap-4">
+                <button onClick={() => { setBulkMode("deduct"); setBulkModalOpen(true); }} 
+                  className="h-14 px-8 bg-white text-[#1a3a6b] hover:bg-orange-500 hover:text-white rounded-sm text-[10px] font-black uppercase tracking-widest transition-all shadow-xl flex items-center gap-3 active:scale-95">
+                   <Target className="w-4 h-4" /> Batch Pay Collections
+                </button>
+                <button onClick={() => setSelectedMemberIds([])} className="h-14 w-14 flex items-center justify-center bg-white/5 text-slate-400 rounded-sm hover:bg-rose-600 hover:text-white transition-all border border-white/5 group shadow-xl">
+                   <X className="w-6 h-6 group-hover:rotate-90 transition-transform"/>
+                </button>
+              </div>
+           </div>
+        )}
+
+        {/* Node Infrastructure Detail Overlay */}
+        {selectedMemberId && (
+          <MemberDrawer 
+            memberId={selectedMemberId} 
+            onClose={() => setSelectedMemberId(null)} 
+            displayMode={displayMode}
+          />
+        )}
+
+        {/* Global Batch Transaction Terminal (Modal) */}
+        {bulkModalOpen && (
+          <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-in fade-in duration-300">
+             <Card className="bg-white rounded-sm w-full max-w-xl shadow-2xl relative overflow-hidden border-none">
+                <div className={cn("p-10 relative overflow-hidden", bulkMode === 'deduct' ? 'bg-[#1a3a6b]' : 'bg-orange-600')}>
+                   <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -mr-32 -mt-32" />
+                   <button onClick={() => !bulkProcessState.isProcessing && setBulkModalOpen(false)} className="absolute top-8 right-8 p-3 bg-white/10 rounded-sm hover:bg-white/20 transition-all text-white"><X className="w-6 h-6"/></button>
+                   <div className="flex items-center gap-6 relative z-10">
+                      <div className="w-16 h-16 rounded-sm bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-xl">
+                         <ShieldCheck className="w-8 h-8 text-orange-500" strokeWidth={2} />
+                      </div>
+                      <div>
+                        <h2 className="text-2xl font-black uppercase tracking-tight text-white">Batch <span className="text-orange-500">Pay</span></h2>
+                        <p className="text-[10px] font-black uppercase tracking-widest mt-2 text-white/50">Selected Members: {selectedMemberIds.length}</p>
+                      </div>
+                   </div>
+                </div>
+                <div className="p-10 bg-white space-y-10">
+                  {!bulkProcessState.isProcessing ? (
+                    <div className="space-y-8">
+                      <div className="space-y-4">
+                         <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Remarks</label>
+                         <textarea required value={bulkRemarks} onChange={e => setBulkRemarks(e.target.value)}
+                           placeholder="Enter remarks for this batch payment..." rows={4}
+                           className="w-full text-[14px] font-black bg-slate-50 border border-[#e8edf5] rounded-sm py-6 px-8 focus:ring-1 focus:ring-[#1a3a6b] outline-none resize-none transition-all shadow-inner text-[#1a3a6b]" />
+                      </div>
+                      <div className="flex gap-4">
+                         <Button type="button" onClick={() => setBulkModalOpen(false)} className="flex-1 h-16 bg-white border border-[#e8edf5] text-slate-400 rounded-sm font-black uppercase tracking-widest text-[10px] hover:bg-slate-50 transition-all shadow-sm">Cancel</Button>
+                         <Button onClick={executeBulkProcess} className={cn("flex-[2] h-16 rounded-sm text-white text-[10px] font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all border-none", 
+                            bulkMode === 'deduct' ? 'bg-[#1a3a6b] hover:bg-slate-900' : 'bg-orange-600 hover:bg-orange-700'
+                         )}>
+                            Process Batch Payment
+                         </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-10 space-y-10">
+                      <div className="relative w-40 h-40 mx-auto">
+                         <div className="absolute inset-0 border-[8px] border-slate-50 rounded-full" />
+                         <div className="absolute inset-0 border-[8px] border-[#1a3a6b] rounded-full border-t-orange-500 animate-spin" />
+                         <div className="absolute inset-0 flex items-center justify-center">
+                            <p className="text-4xl font-black text-[#1a3a6b] tabular-nums tracking-tighter">
+                               {Math.round((bulkProcessState.current / bulkProcessState.total) * 100)}%
+                            </p>
+                         </div>
+                      </div>
+                      <div className="space-y-2">
+                         <p className="text-[12px] font-black uppercase tracking-widest text-[#1a3a6b] animate-pulse">Processing {bulkProcessState.current} / {bulkProcessState.total}</p>
+                         <p className="text-[9px] font-black uppercase tracking-widest text-slate-300">Updating member records...</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+             </Card>
+          </div>
+        )}
+      </div>
+    </main>
   );
 }
 
-// ────────────────────────────────────────────────────────────
-// DETAILED DRAWER COMPONENT
-// ────────────────────────────────────────────────────────────
-function MemberDetailsDrawer({ memberId, onClose }) {
-  const { data, isLoading, error } = useQuery({
+// ─── Sub Components for Hardened Drawer ───
+
+function MemberDrawer({ memberId, onClose, displayMode }) {
+  const queryClient = useQueryClient();
+  const { data: walletData, isLoading } = useQuery({
     queryKey: ["coordinatorMemberWallet", memberId],
     queryFn: () => getCoordinatorMemberWallet(memberId),
   });
 
-  const wallet = data?.data?.wallet || null;
-  const member = data?.data?.member || null;
-  const transactions = data?.data?.transactions || [];
+  if (isLoading) return (
+     <div className="fixed inset-0 z-[140] flex justify-end bg-slate-900/20 backdrop-blur-sm">
+        <div className="w-full max-w-xl bg-white h-full animate-pulse flex flex-col p-8 space-y-8">
+            <div className="h-48 bg-slate-100 rounded-sm" />
+            <div className="h-16 bg-slate-50 rounded-sm" />
+            <div className="flex-1 bg-slate-50 rounded-sm" />
+        </div>
+     </div>
+  );
+
+  const mw = walletData?.data?.memberWallet || {};
+  const member = mw.memberId || {};
+  const transactions = walletData?.data?.transactions || [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4 transition-opacity animate-in fade-in duration-300">
-      <div 
-        className="bg-white dark:bg-gray-900 w-full max-w-md sm:max-w-lg md:max-w-2xl lg:max-w-4xl xl:max-w-5xl max-h-[90vh] rounded-[2rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 flex flex-col relative"
-      >
-        {/* Header - Fixed Top */}
-        <div className="flex-shrink-0 z-20 flex items-center justify-between p-5 md:p-6 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800">
-          <h2 className="text-lg font-black tracking-tight text-gray-900 dark:text-white flex items-center gap-2">
-            Wallet & Profile
-          </h2>
-          <button 
-            onClick={onClose}
-            className="p-2 bg-gray-100 dark:bg-gray-800 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white rounded-full transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Scrollable Area */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden w-full relative">
-          {isLoading ? (
-            <div className="p-6 md:p-8 space-y-4">
-              <Skeleton height={150} borderRadius="1rem" />
-              <Skeleton height={80} count={3} className="mb-2" />
-            </div>
-          ) : error ? (
-            <div className="p-10 text-center">
-              <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
-              <p className="text-gray-600 dark:text-gray-400 font-medium">Failed to load member info.</p>
-            </div>
-          ) : member ? (
-            <div className="p-6 md:p-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
-            
-            {/* === LEFT COLUMN: PROFILE & INFO === */}
-            <div className="space-y-8">
-                {/* Profile Overview */}
-                <div className="flex flex-col items-center text-center space-y-3 bg-gray-50/50 dark:bg-gray-800/30 p-6 rounded-3xl border border-gray-100 dark:border-gray-800">
-                   <div className="w-24 h-24 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-bold text-3xl shadow-lg border-4 border-white dark:border-gray-800">
-                     {member.avatar ? (
-                        <img src={member.avatar} alt="avatar" className="w-full h-full rounded-full object-cover" />
-                     ) : (
-                        member.name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
-                     )}
-                   </div>
-                   <div>
-                      <h3 className="text-2xl font-black text-gray-900 dark:text-white">{member.name}</h3>
-                      <p className="text-indigo-600 dark:text-indigo-400 font-mono text-sm mt-1">{member.sfaId || "NO SFA ID"}</p>
-                   </div>
-                   <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
-                      <span className="bg-white dark:bg-gray-900 shadow-sm border border-gray-100 dark:border-gray-700 px-3 py-1 rounded-full text-xs text-gray-600 dark:text-gray-300">
-                        {member.division?.name || "No Division"}
-                      </span>
-                      <span className="bg-white dark:bg-gray-900 shadow-sm border border-gray-100 dark:border-gray-700 px-3 py-1 rounded-full text-xs text-gray-600 dark:text-gray-300">
-                        {member.hq?.name || "No HQ"}
-                      </span>
+    <div className="fixed inset-0 z-[140] flex justify-end bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-500">
+       <Card className="w-full max-w-xl bg-[#FDFDFF] h-full shadow-2xl border-none animate-in slide-in-from-right duration-500 flex flex-col overflow-hidden rounded-none">
+          <CardHeader className="p-10 bg-[#1a3a6b] text-white relative overflow-hidden flex-shrink-0 border-none">
+             <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -mr-32 -mt-32" />
+             <button onClick={onClose} className="absolute top-8 right-8 p-3 bg-white/10 rounded-sm hover:bg-white/20 transition-all text-white active:scale-90 border border-white/10"><X className="w-6 h-6" /></button>
+             <div className="flex items-center gap-8 relative z-10">
+                <div className="w-24 h-24 rounded-sm bg-white text-[#1a3a6b] flex items-center justify-center text-4xl font-black shadow-lg border-2 border-orange-500">
+                   {member.name?.[0].toUpperCase()}
+                </div>
+                <div className="space-y-2">
+                   <h2 className="text-3xl font-black uppercase tracking-tight leading-none">{member.name}</h2>
+                   <div className="flex items-center gap-3 pt-1">
+                      <Badge className="bg-orange-500 text-white px-3 py-1 rounded-sm font-black text-[9px] uppercase tracking-widest border-none">#{member.sfaId}</Badge>
+                      <p className="text-[9px] font-black uppercase tracking-widest text-blue-100/40 leading-none">SFA Identity</p>
                    </div>
                 </div>
+             </div>
+          </CardHeader>
 
-                {/* Wallet Stats */}
-                <div className="bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-900/20 dark:to-teal-900/20 rounded-3xl p-6 border border-emerald-100 dark:border-emerald-800/30">
-                   <div className="flex items-center justify-between">
-                     <p className="text-emerald-800 dark:text-emerald-300 font-semibold text-sm">Wallet Balance</p>
-                     <Wallet className="w-5 h-5 text-emerald-600 dark:text-emerald-400 opacity-50" />
-                   </div>
-                   <p className="text-4xl font-black text-emerald-600 dark:text-emerald-400 mt-2">
-                     {fmt(wallet?.balance || 0)}
-                   </p>
-                   <div className="mt-4 pt-4 border-t border-emerald-200/50 dark:border-emerald-800/50 flex justify-between text-sm">
-                     <div>
-                       <p className="text-emerald-700/70 dark:text-emerald-400/70 text-xs font-medium">Deposited</p>
-                       <p className="font-bold text-emerald-700 dark:text-emerald-400">{fmt(wallet?.totalDeposited || 0)}</p>
-                     </div>
-                     <div className="text-right">
-                       <p className="text-emerald-700/70 dark:text-emerald-400/70 text-xs font-medium">Deducted</p>
-                       <p className="font-bold text-emerald-700 dark:text-emerald-400">{fmt(wallet?.totalDeducted || 0)}</p>
-                     </div>
-                   </div>
+          <CardContent className="flex-1 overflow-y-auto no-scrollbar p-10 space-y-10">
+             <div className="grid grid-cols-2 gap-6">
+                <div className="bg-white p-8 rounded-sm border border-[#e8edf5] shadow-sm relative group overflow-hidden">
+                   <div className="absolute top-0 right-0 w-24 h-24 bg-slate-50 rounded-full blur-2xl -mr-12 -mt-12 group-hover:scale-150 transition-transform duration-700 opacity-50" />
+                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 leading-none">Wallet Balance</p>
+                   <p className="text-3xl font-black text-[#1a3a6b] tracking-tight tabular-nums leading-none relative z-10">{fmt(mw.balance)}</p>
                 </div>
-
-                {/* Contact Info */}
-                <div>
-                   <h4 className="text-sm font-bold text-gray-900 dark:text-white mb-3 uppercase tracking-wider">Contact & Info</h4>
-                   <div className="space-y-3 bg-gray-50 dark:bg-gray-800/50 rounded-2xl p-4">
-                     <div className="flex items-center gap-3">
-                       <Phone className="w-5 h-5 text-gray-400" />
-                       <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{member.phone || "N/A"}</span>
-                     </div>
-                     <div className="flex items-center gap-3">
-                       <Mail className="w-5 h-5 text-gray-400" />
-                       <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{member.email || "N/A"}</span>
-                     </div>
-                     {member.dob && (
-                       <div className="flex items-center gap-3">
-                         <Calendar className="w-5 h-5 text-gray-400" />
-                         <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                           {new Date(member.dob).toLocaleDateString()}
-                         </span>
-                       </div>
-                     )}
-                   </div>
+                <div className="bg-white p-8 rounded-sm border border-[#e8edf5] shadow-sm relative group overflow-hidden">
+                   <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-50 rounded-full blur-2xl -mr-12 -mt-12 group-hover:scale-150 transition-transform duration-700 opacity-50" />
+                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4 leading-none">Total Deposits</p>
+                   <p className="text-3xl font-black text-emerald-600 tracking-tight tabular-nums leading-none relative z-10">{fmt(mw.totalDeposited)}</p>
                 </div>
-            </div>
+             </div>
 
-            {/* === RIGHT COLUMN: ACTIONS & HISTORY === */}
-            <div className="space-y-8">
-                {/* 🔄 Auto-Deduct Status */}
-                <div className={`p-4 rounded-3xl border flex items-center justify-between ${wallet?.autoDeduct ? "bg-indigo-50 border-indigo-100 dark:bg-indigo-900/20 dark:border-indigo-800/50" : "bg-gray-50 border-gray-100 dark:bg-gray-800/30 dark:border-gray-800"}`}>
-                   <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-xl ${wallet?.autoDeduct ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : "bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-400"}`}>
-                         <RefreshCw className={`w-4 h-4 ${wallet?.autoDeduct ? "animate-spin-slow" : ""}`} />
-                      </div>
-                      <div>
-                        <h5 className="text-xs font-black uppercase tracking-widest text-gray-400">Auto-Deduct</h5>
-                        <p className={`text-sm font-bold ${wallet?.autoDeduct ? "text-indigo-600 dark:text-indigo-400" : "text-gray-500 dark:text-gray-400"}`}>
-                           {wallet?.autoDeduct ? "Enabled" : "Disabled"}
-                        </p>
-                      </div>
-                   </div>
-                   {wallet?.autoDeduct && (
-                      <BadgeIndianRupee className="w-5 h-5 text-indigo-400 opacity-50" />
-                   )}
+             <div className="space-y-8">
+                <div className="flex items-center gap-4 mb-8">
+                   <div className="w-1 h-8 bg-orange-500 rounded-sm" />
+                   <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-slate-900 leading-none">Member Actions</h4>
                 </div>
+                <DeductionSection memberId={memberId} walletBalance={mw.balance} transactions={transactions} />
+             </div>
 
-                {/* 💸 Manual Deduction Action */}
-                <DeductionSection memberId={memberId} walletBalance={wallet?.balance || 0} transactions={transactions} />
-
-                {/* 💀 Generate Proxy Death Link Action */}
-                <GenerateDeathLinkSection sfaId={member?.sfaId} />
-
-                {/* Transactions History */}
-                <div className="bg-white dark:bg-gray-900 h-px lg:hidden border-t-2 border-dashed border-gray-100 dark:border-gray-800 my-8"></div>
-                <div>
-                   <h4 className="text-sm font-bold text-gray-900 dark:text-white mb-3 uppercase tracking-wider flex justify-between">
-                     <span>Recent History</span>
-                     <span className="bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 px-2 py-0.5 rounded-full text-[10px]">{transactions.length}</span>
-                   </h4>
-                   
-                   {transactions.length === 0 ? (
-                     <div className="text-center py-6 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-100 dark:border-gray-800">
-                       <p className="text-sm text-gray-500">No transactions recorded yet.</p>
-                     </div>
-                   ) : (
-                     <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                       {transactions.map(tx => (
-                         <div key={tx._id} className="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-2xl flex items-center justify-between border border-transparent hover:border-gray-200 dark:hover:border-gray-700 transition-colors">
-                            <div className="flex items-center gap-3">
-                              <div className={`p-2 rounded-xl flex-shrink-0 ${tx.direction === "credit" ? "bg-emerald-100 dark:bg-emerald-900/30" : "bg-rose-100 dark:bg-rose-900/30"}`}>
-                                {tx.direction === "credit" ? <ArrowUpRight className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <ArrowDownLeft className="w-4 h-4 text-rose-600 dark:text-rose-400" />}
+             <div className="space-y-8">
+                <div className="flex items-center justify-between">
+                   <div className="flex items-center gap-4">
+                      <div className="w-1 h-8 bg-slate-900 rounded-sm" />
+                      <h4 className="text-[11px] font-black uppercase tracking-[0.3em] text-slate-900 leading-none">Transaction History</h4>
+                   </div>
+                   <Activity className="w-5 h-5 text-slate-200" />
+                </div>
+                
+                {transactions.length === 0 ? (
+                  <div className="text-center py-16 bg-slate-50/50 rounded-sm border border-[#e8edf5] border-dashed">
+                      <Clock className="w-10 h-10 text-slate-200 mx-auto mb-6 opacity-50" />
+                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-300">No transaction history</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                     {transactions.map(tx => (
+                        <div key={tx._id} className="bg-white p-6 rounded-sm border border-[#e8edf5] shadow-sm flex items-center justify-between transition-all hover:translate-x-1 group">
+                           <div className="flex items-center gap-6">
+                              <div className={cn("w-12 h-12 rounded-sm flex items-center justify-center transition-all shadow-sm border border-white", 
+                                 tx.direction === 'credit' ? 'bg-emerald-50 text-emerald-600' : 'bg-orange-50 text-orange-500'
+                              )}>
+                                 {tx.direction === 'credit' ? <ArrowUpRight className="w-6 h-6" /> : <ArrowDownLeft className="w-6 h-6" />}
                               </div>
-                              <div>
-                                <p className="text-sm font-semibold capitalize text-gray-900 dark:text-white line-clamp-1">{tx.type.replace(/_/g, " ")}</p>
-                                <p className="text-[10px] text-gray-500">{fmtDate(tx.createdAt)}</p>
+                              <div className="space-y-2">
+                                 <p className="text-[12px] font-black uppercase tracking-tight text-[#1a3a6b] mb-1 leading-none group-hover:text-orange-500 transition-colors">{tx.type.replace(/_/g, " ")}</p>
+                                 <p className="text-[9px] font-black uppercase text-slate-300 tracking-widest tabular-nums leading-none">{fmtDate(tx.createdAt)}</p>
                               </div>
-                            </div>
-                            <p className={`font-bold shrink-0 ml-2 ${tx.direction === "credit" ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                              {tx.direction === "credit" ? "+" : "-"}{fmt(tx.amount)}
-                            </p>
-                         </div>
-                       ))}
-                     </div>
-                   )}
-                </div>
-            </div>
-
-            </div>
-          ) : null}
-        </div>
-      </div>
+                           </div>
+                           <div className="text-right">
+                              <p className={cn("text-2xl font-black tabular-nums tracking-tighter leading-none", tx.direction === 'credit' ? 'text-emerald-600' : 'text-orange-600')}>
+                                 {tx.direction === 'credit' ? '+' : '-'}{fmt(tx.amount)}
+                              </p>
+                              <p className="text-[8px] font-black uppercase text-slate-200 mt-3 tracking-widest leading-none">Verified</p>
+                           </div>
+                        </div>
+                     ))}
+                  </div>
+                )}
+             </div>
+          </CardContent>
+       </Card>
     </div>
   );
 }
 
-// ────────────────────────────────────────────────────────────
-// SUB-COMPONENT: Deduction Section
-// ────────────────────────────────────────────────────────────
 function DeductionSection({ memberId, walletBalance, transactions }) {
   const [showForm, setShowForm] = useState(false);
   const [remarks, setRemarks] = useState("");
@@ -779,254 +687,109 @@ function DeductionSection({ memberId, walletBalance, transactions }) {
   const mutation = useMutation({
     mutationFn: deductFromMemberWallet,
     onSuccess: () => {
-      // Success toasts handled locally in loop
       queryClient.invalidateQueries({ queryKey: ["coordinatorMemberWallet", memberId] });
       queryClient.invalidateQueries({ queryKey: ["coordinatorWallet"] });
     },
-    onError: (err) => {
-      toast.error(err.response?.data?.message || "Deduction failed");
-    }
   });
 
   const exemptMutation = useMutation({
     mutationFn: exemptMemberFromCollection,
     onSuccess: () => {
-      // Success toasts handled locally in loop
       queryClient.invalidateQueries({ queryKey: ["coordinatorMemberWallet", memberId] });
       queryClient.invalidateQueries({ queryKey: ["coordinatorWallet"] });
     },
-    onError: (err) => {
-      if (!isProcessingBulk) toast.error(err.response?.data?.message || "Exemption failed");
-    }
   });
 
-  const paidCollectionIds = transactions
-    ?.filter(tx => tx.type === "collection_deduction" && tx.collectionId)
-    .map(tx => typeof tx.collectionId === 'object' ? tx.collectionId._id : tx.collectionId) || [];
-
+  const paidCollectionIds = transactions?.filter(tx => tx.type === "collection_deduction" && tx.collectionId).map(tx => typeof tx.collectionId === 'object' ? tx.collectionId._id : tx.collectionId) || [];
   const pendingCollections = collectionsData?.filter(c => !paidCollectionIds.includes(c._id)) || [];
   const totalPendingAmount = pendingCollections.reduce((sum, c) => sum + c.amount, 0);
 
   const handleDeduct = async (e) => {
     e.preventDefault();
-
-    if (pendingCollections.length === 0) return toast.info("No pending collections found.");
+    if (pendingCollections.length === 0) return toast.info("No pending cycles identified.");
     setIsProcessingBulk(true);
-      
-      let successCount = 0;
+    try {
       if (isExemptMode) {
-        if (!remarks) { setIsProcessingBulk(false); return toast.error("Please provide remarks for bulk exemption"); }
+        if (!remarks) throw new Error("Please enter remarks.");
         for (const c of pendingCollections) {
-          try {
-            await exemptMutation.mutateAsync({ memberId, collectionId: c._id, remark: remarks });
-            successCount++;
-          } catch (error) { console.error("Bulk exempt error", error); }
+          await exemptMutation.mutateAsync({ memberId, collectionId: c._id, remark: remarks });
         }
-        toast.success(`Exempted ${successCount} out of ${pendingCollections.length} collections!`);
+        toast.success("Execution Bypass Success");
       } else {
-        if (totalPendingAmount > walletBalance) { setIsProcessingBulk(false); return toast.error(`Insufficient balance. Need ₹${totalPendingAmount}`); }
+        if (totalPendingAmount > walletBalance) throw new Error("Insufficient funds.");
         for (const c of pendingCollections) {
-          try {
-            await mutation.mutateAsync({ memberId, collectionId: c._id, amount: c.amount, description: remarks || "Bulk ongoing deduction" });
-            successCount++;
-          } catch (error) { console.error("Bulk deduct error", error); }
+          await mutation.mutateAsync({ memberId, collectionId: c._id, amount: c.amount, description: remarks || "Auto-recovery" });
         }
-        toast.success(`Deducted for ${successCount} out of ${pendingCollections.length} collections!`);
+        toast.success("Recovery Success");
       }
-
-      queryClient.invalidateQueries({ queryKey: ["coordinatorMemberWallet", memberId] });
-      queryClient.invalidateQueries({ queryKey: ["coordinatorWallet"] });
       setShowForm(false);
       setRemarks("");
-      setIsProcessingBulk(false);
+    } catch(err) { toast.error(err.message || "Action Failure"); }
+    finally { setIsProcessingBulk(false); }
   };
 
   return (
     <>
-      <button 
-        onClick={() => setShowForm(true)}
-        disabled={walletBalance <= 0 || pendingCollections.length === 0}
-        className="w-full py-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-[2rem] font-black text-lg shadow-xl shadow-emerald-100 dark:shadow-none hover:shadow-2xl hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed flex items-center justify-center gap-3"
-      >
-        <IndianRupee className="w-6 h-6" /> Deduct from Wallet
-      </button>
+      <Button onClick={() => setShowForm(true)} disabled={walletBalance <= 0 || pendingCollections.length === 0}
+        className="w-full h-16 bg-slate-900 border-none text-white rounded-sm font-black text-[11px] uppercase tracking-[0.3em] shadow-lg hover:bg-orange-500 active:scale-95 transition-all disabled:opacity-30 flex items-center justify-center gap-6 group">
+        <ShieldCheck className="w-5 h-5 text-orange-500 transition-transform" strokeWidth={2.5} /> 
+        Pay Pending Collections
+      </Button>
 
       {showForm && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-in fade-in duration-200">
-          <form onSubmit={handleDeduct} className="w-full max-w-md p-6 bg-white dark:bg-gray-900 rounded-[2.5rem] shadow-2xl space-y-5 animate-in zoom-in-95 duration-300">
-             <div className="flex items-center justify-between mb-4">
-                <h4 className="text-lg font-black tracking-tight text-gray-900 dark:text-white">
-                   {isExemptMode ? "Exempt Member" : "Wallet Deduction"}
-                </h4>
-                <div className="flex items-center gap-3">
-                   <button 
-                     type="button" 
-                     onClick={() => setIsExemptMode(!isExemptMode)} 
-                     className={`text-[10px] font-bold px-3 py-1.5 rounded-xl uppercase transition-colors shadow-sm ${isExemptMode ? 'bg-indigo-100 text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300' : 'bg-rose-100 text-rose-700 hover:bg-rose-200 dark:bg-rose-900/40 dark:text-rose-300'}`}
-                   >
-                     {isExemptMode ? "Switch to Deduct" : "Switch to Exempt"}
-                   </button>
-                   <button type="button" onClick={() => setShowForm(false)} className="p-2 bg-gray-100 dark:bg-gray-800 text-gray-400 hover:text-gray-600 rounded-full transition-colors"><X className="w-4 h-4" /></button>
+        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 animate-in fade-in duration-300">
+          <Card className="w-full max-w-xl bg-white rounded-sm shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 border-none">
+             <div className={cn("p-10 relative overflow-hidden", isExemptMode ? 'bg-orange-600' : 'bg-[#1a3a6b]')}>
+                <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full blur-3xl -mr-24 -mt-24" />
+                <div className="flex items-center justify-between relative z-10">
+                   <h4 className="text-2xl font-black uppercase tracking-tight text-white">{isExemptMode ? "Mark as Exempt" : "Pay Collections"}</h4>
+                   <button type="button" onClick={() => setShowForm(false)} className="p-3 bg-white/10 rounded-sm hover:bg-white/20 transition-all text-white border border-white/10"><X className="w-6 h-6" /></button>
                 </div>
              </div>
-
-             {pendingCollections.length === 0 ? (
-                 <div className="p-6 bg-gray-50 dark:bg-gray-800 rounded-3xl text-center border border-gray-100 dark:border-gray-700">
-                    <p className="text-gray-500 font-semibold mb-1">No Ongoing Collections</p>
-                    <p className="text-xs text-gray-400">This member is not assigned to any pending collection cycle at the moment.</p>
-                 </div>
-              ) : (
-                 <>
-                    <div className="bg-indigo-50 dark:bg-indigo-900/20 rounded-3xl p-6 border border-indigo-100 dark:border-indigo-800/30 flex flex-col items-center text-center">
-                       <h5 className="text-[10px] font-black uppercase tracking-widest text-indigo-400 dark:text-indigo-500 mb-1">
-                         Bulk {isExemptMode ? 'Exemption' : 'Deduction'} Ready
-                       </h5>
-                       <p className="text-sm font-semibold text-indigo-900 dark:text-indigo-300 mb-4">
-                         {pendingCollections.length} Pending Collection{pendingCollections.length !== 1 ? 's' : ''}
-                       </p>
-                       {!isExemptMode && (
-                          <div className="bg-white dark:bg-gray-900 shadow-sm rounded-2xl p-4 w-full border border-indigo-50 dark:border-indigo-900/40">
-                             <p className="text-xs font-semibold tracking-wider text-gray-400 uppercase">Total Amount</p>
-                             <p className="text-3xl font-black text-indigo-600 mt-1">₹{totalPendingAmount}</p>
-                          </div>
-                       )}
-                    </div>
-
-                    <div className="space-y-1.5">
-                       <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-2">Remarks</label>
-                       <input 
-                         type="text"
-                         placeholder="Collection Month / Reason..."
-                         value={remarks}
-                         onChange={(e) => setRemarks(e.target.value)}
-                         className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-inner rounded-2xl p-4 text-sm font-bold text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
-                         required={isExemptMode}
-                         disabled={isProcessingBulk}
-                       />
-                    </div>
-
-                    <button 
-                      type="submit"
-                      disabled={mutation.isPending || exemptMutation.isPending || isProcessingBulk || pendingCollections.length === 0}
-                      className={`w-full py-4 text-white rounded-2xl font-black text-lg shadow-xl shadow-indigo-100 dark:shadow-none hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 mt-6 disabled:scale-100 disabled:opacity-70 ${isExemptMode ? 'bg-gradient-to-r from-rose-500 to-red-600' : 'bg-gradient-to-r from-indigo-600 to-blue-600'}`}
-                    >
-                      {(mutation.isPending || exemptMutation.isPending || isProcessingBulk) ? <RefreshCw className="w-5 h-5 animate-spin" /> : (isExemptMode ? <X className="w-5 h-5" /> : <IndianRupee className="w-5 h-5" />)}
-                      {isProcessingBulk ? "Processing..." : isExemptMode ? "Confirm Exemption" : "Confirm Deduction"}
-                    </button>
-                 </>
-              )}
-          </form>
+             <div className="p-10 space-y-10 bg-white">
+                <div className="bg-slate-50 p-8 rounded-sm space-y-6 shadow-inner border border-[#e8edf5]">
+                   <div className="flex justify-between items-center">
+                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">Pending Cycles</span>
+                      <span className="font-black text-[#1a3a6b] text-3xl tabular-nums leading-none">{pendingCollections.length}</span>
+                   </div>
+                   <div className="h-px bg-[#e8edf5] w-full" />
+                   {!isExemptMode && (
+                      <div className="flex justify-between items-center">
+                         <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none">Total Amount</span>
+                         <span className="font-black text-orange-500 text-3xl tabular-nums leading-none">{fmt(totalPendingAmount)}</span>
+                      </div>
+                   )}
+                </div>
+                <div className="space-y-4">
+                   <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">Remarks</label>
+                   <textarea required={isExemptMode} value={remarks} onChange={(e) => setRemarks(e.target.value)}
+                     placeholder="Enter remarks for this action..." className="w-full bg-slate-50 border border-[#e8edf5] rounded-sm p-6 text-[15px] font-black text-[#1a3a6b] focus:ring-1 focus:ring-[#1a3a6b] transition-all shadow-inner resize-none outline-none" rows={4} />
+                </div>
+                <div className="flex gap-4">
+                   <Button type="button" onClick={() => setIsExemptMode(!isExemptMode)} className="flex-1 h-16 bg-white border border-[#e8edf5] text-slate-400 rounded-sm font-black text-[10px] uppercase tracking-widest hover:text-[#1a3a6b] transition-all shadow-sm">
+                      MODE: {isExemptMode ? "PAY" : "EXEMPT"}
+                   </Button>
+                   <Button onClick={handleDeduct} disabled={isProcessingBulk} className={cn("flex-[2] h-16 text-white rounded-sm font-black text-[10px] uppercase tracking-widest shadow-xl active:scale-95 transition-all border-none", 
+                      isExemptMode ? 'bg-orange-600 hover:bg-orange-700' : 'bg-[#1a3a6b] hover:bg-slate-900'
+                   )}>
+                      {isProcessingBulk ? <RefreshCw className="w-6 h-6 animate-spin mx-auto text-orange-500" /> : (isExemptMode ? "MARK AS EXEMPT" : "PAY NOW")}
+                   </Button>
+                </div>
+             </div>
+          </Card>
         </div>
       )}
     </>
   );
 }
 
-function BadgeIndianRupee(props) {
+function DashBannerField({ label, value, icon }) {
   return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M6 3h12" />
-      <path d="M6 8h12" />
-      <path d="m6 13 8.5 8" />
-      <path d="M6 13h3" />
-      <path d="M9 13c6.667 0 6.667-10 0-10" />
-    </svg>
-  );
-}
-
-// ────────────────────────────────────────────────────────────
-// SUB-COMPONENT: Generate Death Link Section
-// ────────────────────────────────────────────────────────────
-function GenerateDeathLinkSection({ sfaId }) {
-  const [generatedLink, setGeneratedLink] = useState("");
-  const [passkey, setPasskey] = useState("");
-  const [isGenerating, setIsGenerating] = useState(false);
-
-  const handleGenerate = async () => {
-    if (!sfaId) return toast.error("Missing SFA ID");
-    setIsGenerating(true);
-    try {
-      const res = await generateDeathClaimLink({ sfaId });
-      if (res.success && res.data.token) {
-        // Construct the frontend URL mapping to the public death claim page
-        const url = `${window.location.origin}/claim/death/${sfaId}/${res.data.token}`;
-        setGeneratedLink(url);
-        setPasskey(res.data.passkey);
-        toast.success("Death claim proxy link generated successfully!");
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to generate link");
-    } finally {
-      setIsGenerating(false);
-    }
-  };
-
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(generatedLink);
-    toast.success("Link copied to clipboard!");
-  };
-
-  return (
-    <div className="bg-slate-50 dark:bg-slate-800/50 rounded-[2rem] p-6 border border-slate-100 dark:border-slate-800 transition-all">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-           <h4 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-             <Link2 className="w-4 h-4 text-rose-500" /> Death Claim Proxy Link
-           </h4>
-           <p className="text-xs text-slate-500 mt-1 max-w-sm">
-             Generate a secure link and a **4-digit passkey** for the family.
-           </p>
-        </div>
-      </div>
-
-      {!generatedLink ? (
-        <button
-          onClick={handleGenerate}
-          disabled={isGenerating || !sfaId}
-          className="w-full py-3.5 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 dark:text-slate-900 text-white rounded-2xl font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-        >
-          {isGenerating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
-          {isGenerating ? "Generating Secure Link..." : "Generate Proxy Link"}
-        </button>
-      ) : (
-        <div className="space-y-4 mt-4 animate-in fade-in zoom-in-95">
-          <div className="flex items-center gap-3">
-             <div className="flex-1 p-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
-                <input 
-                  type="text" 
-                  readOnly 
-                  value={generatedLink} 
-                  className="flex-1 bg-transparent text-xs font-mono text-slate-600 dark:text-slate-400 outline-none truncate" 
-                />
-                <button onClick={copyToClipboard} className="p-2 bg-indigo-50 text-indigo-600 rounded-xl hover:bg-indigo-100 transition-colors">
-                   <Copy className="w-4 h-4" />
-                </button>
-             </div>
-             
-             <div className="p-3 bg-rose-50 border border-rose-100 rounded-2xl text-center min-w-[80px]">
-                <p className="text-[8px] font-black text-rose-400 uppercase tracking-widest leading-none mb-1">Passkey</p>
-                <p className="text-sm font-black text-rose-600 tracking-[0.2em]">{passkey}</p>
-             </div>
-          </div>
-
-          <div className="p-4 bg-indigo-50/50 border border-indigo-100 rounded-2xl">
-             <p className="text-[10px] font-bold text-indigo-600 uppercase tracking-widest leading-tight">
-               * Share both the Link and the Passkey with the family. The link will expire in 30 days.
-             </p>
-          </div>
-        </div>
-      )}
+    <div className="p-5 flex flex-col justify-center space-y-1.5 group">
+       <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+         {icon} {label}
+       </p>
+       <p className="text-[11px] font-black text-[#1a3a6b] tracking-wider uppercase">{value || "—"}</p>
     </div>
   );
 }

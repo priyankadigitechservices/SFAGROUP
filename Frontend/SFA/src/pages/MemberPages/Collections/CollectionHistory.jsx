@@ -32,137 +32,132 @@ export default function CollectionHistory() {
   }, [collections, searchTerm]);
 
   return (
-    <div className="container mx-auto p-4 md:p-8 space-y-8 animate-fadeIn max-w-7xl">
+    <div className="container mx-auto p-2 sm:p-4 space-y-4 animate-fadeIn max-w-7xl pb-24">
       {/* ── Header Section ── */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-             <div className="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-200">
-                <History className="w-6 h-6 text-white" />
-             </div>
-             <div>
-                <h1 className="text-3xl font-black text-slate-800 dark:text-white tracking-tight leading-none">
-                  Beneficiary Ledger
-                </h1>
-                <p className="text-sm text-slate-400 font-bold uppercase tracking-widest mt-1.5 opacity-80">Audit-Ready Historical Records</p>
-             </div>
-          </div>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+           <div className="w-1.5 h-10 bg-[#1a3a6b] rounded-full hidden sm:block"></div>
+           <div>
+              <h1 className="text-xl sm:text-2xl font-black text-[#1a3a6b] dark:text-white tracking-tight leading-none uppercase">
+                Beneficiary Ledger
+              </h1>
+              <p className="text-[10px] text-slate-400 font-black uppercase tracking-[0.2em] mt-1.5 opacity-80 leading-none">Audit-Ready Historical Records</p>
+           </div>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="relative group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 group-focus-within:text-[#1a3a6b] transition-colors" />
             <input 
                type="text" 
-               placeholder="Search by name or SFA ID..." 
+               placeholder="Search ledger..." 
                value={searchTerm}
                onChange={(e) => setSearchTerm(e.target.value)}
-               className="pl-11 pr-5 py-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all w-full md:w-80 shadow-sm"
+               className="pl-9 pr-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-sm text-[11px] font-black uppercase tracking-widest text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#1a3a6b] transition-all w-full md:w-64 shadow-sm"
             />
           </div>
-          <button className="p-3 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-2xl hover:bg-slate-50 transition-colors shadow-sm">
-             <Download className="w-5 h-5 text-slate-600" />
+          <button className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-sm hover:bg-slate-50 transition-colors shadow-sm">
+             <Download className="w-4 h-4 text-slate-600" />
           </button>
         </div>
       </div>
 
       {/* ── Stats Summary ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-0 border border-[#d0daea] rounded-sm bg-white overflow-hidden shadow-sm">
          {[
-           { label: "Total Cases", value: collections?.length || 0, icon: History, color: "indigo" },
-           { label: "Active Cycles", value: collections?.filter(c => c.status === 'active').length || 0, icon: Clock, color: "amber" },
-           { label: "Cases Completed", value: collections?.filter(c => c.status === 'completed').length || 0, icon: CheckCircle, color: "emerald" },
-           { label: "Total Aid Distributed", value: `₹${collections?.reduce((acc, c) => acc + (c.amount || 0), 0)?.toLocaleString()}`, icon: Wallet, color: "purple" }
+           { label: "Total Cases", value: collections?.length || 0, icon: History, color: "text-[#1a3a6b] bg-slate-50" },
+           { label: "Active Cycles", value: collections?.filter(c => c.status === 'active').length || 0, icon: Clock, color: "text-amber-600 bg-amber-50" },
+           { label: "Cases Completed", value: collections?.filter(c => c.status === 'completed').length || 0, icon: CheckCircle, color: "text-emerald-600 bg-emerald-50" },
+           { label: "Total Distributed", value: `₹${collections?.reduce((acc, c) => acc + (c.amount || 0), 0)?.toLocaleString()}`, icon: Wallet, color: "text-purple-600 bg-purple-50" }
          ].map((stat, i) => (
-           <div key={i} className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-50 dark:border-slate-800 shadow-sm hover:translate-y-[-4px] transition-all duration-300">
-             <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center mb-4 shadow-sm", {
-               'bg-indigo-50 text-indigo-600': stat.color === 'indigo',
-               'bg-amber-50 text-amber-600': stat.color === 'amber',
-               'bg-emerald-50 text-emerald-600': stat.color === 'emerald',
-               'bg-purple-50 text-purple-600': stat.color === 'purple'
-             })}>
-               <stat.icon className="w-5 h-5" />
+           <div key={i} className="p-4 border-b sm:border-b-0 border-r border-[#d0daea] last:border-0 hover:bg-[#fafbfe] transition-colors">
+             <div className="flex items-start justify-between">
+               <div>
+                 <p className="text-[9px] uppercase font-black text-slate-400 tracking-widest leading-none mb-1.5">{stat.label}</p>
+                 <h4 className="text-lg sm:text-xl font-black text-slate-800 dark:text-white mb-0 leading-none">{stat.value}</h4>
+               </div>
+               <div className={cn("w-8 h-8 rounded-sm flex items-center justify-center shrink-0 border border-current/10", stat.color)}>
+                 <stat.icon className="w-4 h-4" />
+               </div>
              </div>
-             <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest leading-none mb-1.5">{stat.label}</p>
-             <h4 className="text-2xl font-black text-slate-800 dark:text-white mb-0">{stat.value}</h4>
            </div>
          ))}
       </div>
 
       {/* ── Main Ledger View ── */}
-      <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-xl">
+      <div className="bg-white dark:bg-slate-900 rounded-sm border border-[#d0daea] shadow-md overflow-hidden">
         {isLoading ? (
           <div className="p-8 space-y-4">
-             {[...Array(5)].map((_, i) => <Skeleton key={i} height={60} borderRadius="1rem" />)}
+             {[...Array(5)].map((_, i) => <Skeleton key={i} height={60} borderRadius="0.5rem" />)}
           </div>
         ) : filteredCollections.length > 0 ? (
-          <div className="overflow-x-auto max-h-[70vh] rounded-[2.5rem]">
+          <div className="overflow-x-auto max-h-[70vh]">
             <table className="w-full text-left border-collapse relative">
-              <thead className="sticky top-0 z-20 bg-slate-50 dark:bg-slate-800 shadow-sm">
+              <thead className="sticky top-0 z-20 bg-[#1a3a6b] shadow-sm">
                 <tr>
-                  <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Date/Month</th>
-                  <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Beneficiary Member</th>
-                  <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-center">Contribution Per Member</th>
-                  <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-center">Case Category</th>
-                  <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Status</th>
-                  <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-right pr-12">Total Aid Paid</th>
+                  <th className="px-5 py-3 text-[9px] font-black text-white uppercase tracking-widest">Date/Month</th>
+                  <th className="px-5 py-3 text-[9px] font-black text-white uppercase tracking-widest">Beneficiary Member</th>
+                  <th className="px-5 py-3 text-[9px] font-black text-white uppercase tracking-widest text-center">Contribution</th>
+                  <th className="px-5 py-3 text-[9px] font-black text-white uppercase tracking-widest text-center">Case Category</th>
+                  <th className="px-5 py-3 text-[9px] font-black text-white uppercase tracking-widest">Status</th>
+                  <th className="px-5 py-3 text-[9px] font-black text-white uppercase tracking-widest text-right pr-8">Total Aid Paid</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50 dark:divide-slate-800 bg-white dark:bg-slate-900">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
                 {filteredCollections.map((collection) => (
-                  <tr key={collection._id} className="group hover:bg-indigo-50/30 dark:hover:bg-indigo-900/5 transition-all duration-200 cursor-default">
-                     <td className="px-8 py-6">
+                  <tr key={collection._id} className="group hover:bg-[#fafbfe] dark:hover:bg-indigo-900/5 transition-all duration-150 cursor-pointer">
+                     <td className="px-5 py-3">
                         <div>
-                           <p className="text-sm font-black text-slate-800 dark:text-white mb-0.5">
+                           <p className="text-[13px] font-black text-[#1a2b4a] dark:text-white leading-none">
                               {format(new Date(collection.createdAt), "MMMM yyyy")}
                            </p>
-                           <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
+                           <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">
                               Recorded: {format(new Date(collection.createdAt), "dd MMM, yyyy")}
                            </p>
                         </div>
                      </td>
-                     <td className="px-8 py-6">
-                        <div className="flex items-center gap-4">
+                     <td className="px-5 py-3">
+                        <div className="flex items-center gap-3">
                            <div className="relative">
-                              <div className="w-11 h-11 bg-slate-100 dark:bg-slate-800 rounded-2xl flex items-center justify-center text-slate-500 font-bold group-hover:bg-indigo-100 group-hover:text-indigo-600 transition-colors uppercase">
+                              <div className="w-9 h-9 bg-slate-100 dark:bg-slate-800 rounded-sm flex items-center justify-center text-slate-500 font-black text-[10px] group-hover:bg-[#1a3a6b] group-hover:text-white transition-colors uppercase">
                                  {collection.beneficiaryId?.name?.slice(0, 2) || "NA"}
                               </div>
                            </div>
                            <div>
-                              <p className="text-sm font-black text-slate-800 dark:text-white leading-none mb-1 group-hover:text-indigo-600 transition-colors uppercase">
+                              <p className="text-[13px] font-black text-[#1a2b4a] dark:text-white leading-none mb-0.5 group-hover:text-[#1a3a6b] transition-colors uppercase">
                                  {collection.beneficiaryId?.name}
                               </p>
-                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{collection.beneficiaryId?.sfaId}</p>
+                              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest font-mono">{collection.beneficiaryId?.sfaId}</p>
                            </div>
                         </div>
                      </td>
-                     <td className="px-8 py-6 text-center">
+                     <td className="px-5 py-3 text-center">
                         <div className="flex flex-col items-center">
-                           <p className="text-base font-black text-indigo-600 dark:text-indigo-400 leading-none mb-1">
+                           <p className="text-sm font-black text-[#1a3a6b] dark:text-indigo-400 leading-none mb-0.5">
                               ₹{collection.contributionPerMember || 0}
                            </p>
-                           <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">Contribution</p>
+                           <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest leading-none">Contribution</p>
                         </div>
                      </td>
-                     <td className="px-8 py-6 text-center">
+                     <td className="px-5 py-3 text-center">
                         <div className="flex flex-col items-center">
-                           <Badge variant="outline" className={cn("text-[9px] font-black uppercase tracking-widest border-none px-3", {
-                              "bg-rose-50 text-rose-600": collection.collectionType === "special",
-                              "bg-blue-50 text-blue-600": collection.collectionType === "general"
+                           <Badge variant="outline" className={cn("text-[8px] font-black uppercase tracking-widest border-none px-2 py-0.5 rounded-sm outline outline-1 outline-offset-1 mb-1", {
+                              "bg-rose-50 text-rose-600 outline-rose-200": collection.collectionType === "special",
+                              "bg-blue-50 text-blue-600 outline-blue-200": collection.collectionType === "general"
                            })}>
                               {collection.collectionType}
                            </Badge>
-                           <p className="text-[10px] font-black text-slate-500 mt-1 uppercase tracking-tight">{collection.caseType || "Standard"}</p>
+                           <p className="text-[9px] font-black text-slate-500 mt-1 uppercase tracking-tight leading-none">{collection.caseType || "Standard"}</p>
                         </div>
                      </td>
-                     <td className="px-8 py-6">
+                     <td className="px-5 py-3">
                         <div className="flex items-center gap-2">
-                           <div className={cn("w-2 h-2 rounded-full", {
-                              "bg-emerald-500 ring-4 ring-emerald-500/10": collection.status === "completed",
-                              "bg-amber-500 animate-pulse ring-4 ring-amber-500/10": collection.status === "active",
+                           <div className={cn("w-1.5 h-1.5 rounded-full", {
+                              "bg-emerald-500": collection.status === "completed",
+                              "bg-amber-500 animate-pulse": collection.status === "active",
                               "bg-slate-400": collection.status === "scrapped"
                            })} />
-                           <span className={cn("text-[10px] font-black uppercase tracking-widest", {
+                           <span className={cn("text-[9px] font-black uppercase tracking-widest", {
                               "text-emerald-700": collection.status === "completed",
                               "text-amber-700": collection.status === "active",
                               "text-slate-500": collection.status === "scrapped"
@@ -171,9 +166,9 @@ export default function CollectionHistory() {
                            </span>
                         </div>
                      </td>
-                     <td className="px-8 py-6 text-right">
+                     <td className="px-5 py-3 text-right">
                         <div className="flex flex-col items-end">
-                           <p className="text-lg font-black tracking-tighter text-slate-800 dark:text-white leading-none">
+                           <p className="text-base font-black tracking-tight text-slate-800 dark:text-white leading-none">
                               ₹{collection.amount?.toLocaleString()}
                            </p>
                         </div>
@@ -194,14 +189,14 @@ export default function CollectionHistory() {
         )}
       </div>
 
-      <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-8 bg-slate-50/50 dark:bg-slate-800/30 rounded-[2.5rem] border border-slate-100 dark:border-slate-800">
-         <div className="flex items-center gap-4 text-slate-400 text-[10px] font-bold uppercase tracking-widest italic leading-relaxed max-w-lg">
-            <Filter className="w-4 h-4 flex-shrink-0" />
+      <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-5 px-6 bg-[#fafbfe] dark:bg-slate-800/30 rounded-sm border border-[#d0daea]">
+         <div className="flex items-center gap-4 text-slate-400 text-[9px] font-bold uppercase tracking-[0.1em] italic leading-tight max-w-lg">
+            <Filter className="w-3.5 h-3.5 flex-shrink-0" />
             <p>Auditors Note: Historical aid disbursements pre-March 2024 are imported from manual archives. For queries, contact your Lobby Administrator.</p>
          </div>
          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">End of Ledger Records</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">End of Ledger Records</span>
          </div>
       </div>
     </div>

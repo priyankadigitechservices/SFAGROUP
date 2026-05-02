@@ -1,19 +1,41 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { selectAuth } from "@/redux/slice/authSlice";
 import { Loader2, ShieldAlert } from "lucide-react";
 
 export default function Unauthorized() {
   const navigate = useNavigate();
   const [isSwitching, setIsSwitching] = useState(true);
 
-  useEffect(() => {
-    // Show switching message for a short duration to provide a smoother transition during role changes
-    const timer = setTimeout(() => {
-      setIsSwitching(false);
-    }, 1500);
+  const { currentRole } = useSelector(selectAuth);
+  const location = useLocation();
 
-    return () => clearTimeout(timer);
-  }, []);
+  const roleDashboardMap = {
+    "Master Admin": "/master-admin/dashboard",
+    "Division Admin": "/division-admin/dashboard",
+    "HQ Admin": "/lobby-admin/dashboard",
+    "Collection Admin": "/collection-admin/dashboard",
+    "Zone Admin": "/zone-admin/dashboard",
+    "General Committee Member": "/committee/dashboard",
+    "Committee Member": "/committee/dashboard",
+    "Central Committee Member": "/central-committee/dashboard",
+    "Member": "/member/dashboard",
+  };
+
+  useEffect(() => {
+    // If we are in "switching" mode (from a role change), automatically redirect after timer
+    if (location.state?.switching || !location.state) {
+        const timer = setTimeout(() => {
+          const target = location.state?.target || roleDashboardMap[currentRole] || "/member/dashboard";
+          navigate(target, { replace: true });
+        }, 500); // Reduced from 1500ms to 500ms for snappier transitions
+        return () => clearTimeout(timer);
+    } else {
+        // If it's a genuine unauthorized access (not a switch), stop switching state
+        setIsSwitching(false);
+    }
+  }, [currentRole, navigate, location.state]);
 
   if (isSwitching) {
     return (

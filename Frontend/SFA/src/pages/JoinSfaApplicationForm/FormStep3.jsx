@@ -1,4 +1,5 @@
 import { useFormContext, useFieldArray } from "react-hook-form";
+import { toast } from "react-toastify";
 import {
   Card,
   CardHeader,
@@ -58,8 +59,12 @@ function FormStep3() {
             variant="outline"
             size="sm"
             onClick={() =>
-              append({ name: "", relation: "", contactNumber: "", percentage: "" })
+                totalShare >= 100 
+                  ? toast.warning("Total allocation already reached 100%") 
+                  : append({ name: "", relation: "", contactNumber: "", percentage: "" })
             }
+            disabled={totalShare >= 100}
+            className={totalShare >= 100 ? "opacity-50 cursor-not-allowed" : ""}
           >
             + Add Nominee
           </Button>

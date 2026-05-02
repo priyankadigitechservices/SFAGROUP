@@ -18,404 +18,335 @@ import {
   FileCheck,
   Users,
   CheckCircle,
+  Maximize2,
+  ShieldCheck,
+  ArrowRight
 } from "lucide-react";
+import { useState } from "react";
+import DocumentViewerModal from "@/components/DocumentViewerModal";
+import { cn } from "@/lib/utils";
 
 export default function RequestDetailsDrawer({ open, onClose, request }) {
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
+
   if (!request) return null;
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
+  // Compile all documents for the gallery
+  const allDocuments = [];
+  if (request.paySlipFile) {
+    allDocuments.push({ 
+        label: "Pay Slip", 
+        url: request.paySlipFile, 
+        category: "Payroll",
+        isPDF: request.paySlipFile?.toLowerCase().split('?')[0].endsWith('.pdf')
     });
+  }
+  if (request.caseSpecificDocuments) {
+    request.caseSpecificDocuments.forEach((doc, idx) => {
+      allDocuments.push({ 
+        label: doc.category?.replace(/_/g, ' ') || `Document ${idx + 1}`, 
+        url: doc.documentPath,
+        category: doc.category,
+        isPDF: doc.documentPath?.toLowerCase().split('?')[0].endsWith('.pdf')
+      });
+    });
+  }
+  if (request.statusDetails) {
+    request.statusDetails.forEach((status, idx) => {
+      if (status.relatedDocument) {
+        allDocuments.push({
+          label: `Status Document ${idx + 1}`,
+          url: status.relatedDocument,
+          category: "Status Detail",
+          isPDF: status.relatedDocument?.toLowerCase().split('?')[0].endsWith('.pdf')
+        });
+      }
+    });
+  }
+  if (request.additionalDocuments) {
+    request.additionalDocuments.forEach((doc, idx) => {
+      allDocuments.push({
+        label: doc.documentName || `Additional Doc ${idx + 1}`,
+        url: doc.documentPath,
+        category: "Additional",
+        isPDF: doc.documentPath?.toLowerCase().split('?')[0].endsWith('.pdf')
+      });
+    });
+  }
+
+  const openViewer = (url) => {
+    const idx = allDocuments.findIndex(d => d.url === url);
+    setCurrentIndex(idx !== -1 ? idx : 0);
+    setViewerOpen(true);
+  };
+
+  const formatDate = (date) => {
+    if (!date) return "N/A";
+    return new Date(date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
   const getStatusBadge = (status) => {
-    const statusConfig = {
-      submitted: {
-        label: "Submitted",
-        className: "bg-blue-500 text-white",
-      },
-      hq_approved: {
-        label: "HQ Approved",
-        className: "bg-green-500 text-white",
-      },
-      hq_rejected: {
-        label: "HQ Rejected",
-        className: "bg-red-500 text-white",
-      },
-      in_committee_review: {
-        label: "Committee Review",
-        className: "bg-purple-500 text-white",
-      },
+    const statusMap = {
+      approved: "bg-emerald-50 text-emerald-600 border-emerald-100",
+      pending: "bg-amber-50 text-amber-600 border-amber-100",
+      rejected: "bg-rose-50 text-rose-600 border-rose-100",
     };
-
-    const config = statusConfig[status] || statusConfig.submitted;
-    return <Badge className={`${config.className} px-3 py-1`}>{config.label}</Badge>;
+    return (
+      <Badge className={cn("rounded-sm font-semibold text-[11px] px-3 h-6", statusMap[status?.toLowerCase()] || "bg-slate-50 text-slate-600")}>
+        {status?.charAt(0).toUpperCase() + status?.slice(1).toLowerCase() || "Unknown"}
+      </Badge>
+    );
   };
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent className="w-full sm:max-w-xl md:max-w-2xl overflow-y-auto p-0">
+      <SheetContent className="w-full sm:max-w-xl md:max-w-2xl overflow-y-auto p-0 bg-[#FDFDFF] border-l border-[#e8edf5]">
         {/* Header */}
-        <div className="sticky top-0 z-10 bg-white border-b px-6 py-4">
+        <div className="sticky top-0 z-10 bg-white border-b border-[#e8edf5] px-8 py-6 shadow-sm">
           <SheetHeader>
-            <SheetTitle className="flex items-center gap-2 text-xl font-bold">
-              <FileText className="h-5 w-5 text-blue-600" />
-              Request Details
-            </SheetTitle>
-            <SheetDescription className="text-sm text-gray-600">
-              Complete information about this financial aid request
-            </SheetDescription>
+            <div className="flex items-center gap-4">
+              <div className="bg-[#1a3a6b] p-2.5 rounded-sm border border-[#e8edf5] shadow-sm">
+                 <FileText className="h-5 w-5 text-orange-500" />
+              </div>
+              <div>
+                <SheetTitle className="text-xl font-bold text-[#1a3a6b] tracking-tight leading-none">
+                  Request Details
+                </SheetTitle>
+                <SheetDescription className="text-[12px] font-medium text-slate-500 mt-1">
+                  Full details and attached documents for this financial request
+                </SheetDescription>
+              </div>
+            </div>
           </SheetHeader>
         </div>
 
         {/* Content */}
-        <div className="px-6 py-6 space-y-6">
+        <div className="px-8 py-8 space-y-10">
           {/* Status Badge */}
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
-              Status
+          <div className="flex items-center justify-between bg-slate-50 border border-[#e8edf5] p-4 rounded-sm">
+            <span className="text-[12px] font-semibold text-slate-500">
+              Current Status
             </span>
             {getStatusBadge(request.currentStatus)}
           </div>
 
-          <Separator className="my-4" />
-
           {/* Request Period */}
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <Calendar className="h-4 w-4 text-blue-600" />
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-1 h-3.5 bg-orange-500 rounded-full" />
+              <h3 className="text-[12px] font-bold text-[#1a3a6b]">
                 Request Period
               </h3>
             </div>
-            <div className="ml-6 flex items-center gap-3">
-              <p className="text-lg font-bold text-gray-900">
-                {request.requestMonth} {request.requestYear}
-              </p>
+            <div className="bg-white border border-[#e8edf5] p-5 rounded-sm flex items-center justify-between shadow-sm">
+              <div className="flex items-center gap-4">
+                 <Calendar className="h-4 w-4 text-slate-400" />
+                 <p className="text-[13px] font-bold text-[#1a3a6b] capitalize">
+                    {request.requestMonth} {request.requestYear}
+                 </p>
+              </div>
               {request.caseType && (
-                <Badge className="bg-purple-100 text-purple-700 border-purple-200 border capitalize">
+                <Badge className="bg-[#1a3a6b] text-white rounded-sm font-semibold text-[11px] px-2 h-5 capitalize">
                   {request.caseType.replace(/_/g, ' ')}
                 </Badge>
               )}
             </div>
           </div>
 
-          <Separator className="my-4" />
-
           {/* Member Information */}
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <User className="h-4 w-4 text-blue-600" />
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-1 h-3.5 bg-orange-500 rounded-full" />
+              <h3 className="text-[12px] font-bold text-[#1a3a6b]">
                 Member Information
               </h3>
             </div>
-            <div className="ml-6 space-y-2">
-              <div className="flex flex-col">
-                <span className="text-xs font-medium text-gray-500">Name</span>
-                <span className="text-sm font-semibold text-gray-900">{request.memberName}</span>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-white border border-[#e8edf5] p-5 rounded-sm shadow-sm space-y-1">
+                 <span className="text-[11px] font-medium text-slate-500 block">Name</span>
+                 <span className="text-[13px] font-bold text-[#1a3a6b] block">{request.memberName}</span>
               </div>
-              <div className="flex flex-col">
-                <span className="text-xs font-medium text-gray-500">CMS ID</span>
-                <span className="text-sm font-semibold text-gray-900">{request.memberCMSID}</span>
+              <div className="bg-white border border-[#e8edf5] p-5 rounded-sm shadow-sm space-y-1">
+                 <span className="text-[11px] font-medium text-slate-500 block">CMS ID</span>
+                 <span className="text-[13px] font-bold text-[#1a3a6b] block tabular-nums">{request.memberCMSID}</span>
               </div>
             </div>
           </div>
 
-          <Separator className="my-4" />
-
           {/* Description */}
-          <div>
-            <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-              Description
-            </h3>
-            <p className="text-sm text-gray-700 leading-relaxed bg-gray-50 p-4 rounded-lg border">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-1 h-3.5 bg-orange-500 rounded-full" />
+              <h3 className="text-[12px] font-bold text-[#1a3a6b]">
+                Request Description
+              </h3>
+            </div>
+            <div className="text-[13px] font-medium text-slate-700 leading-relaxed bg-slate-50 p-6 rounded-sm border border-[#e8edf5] shadow-sm">
               {request.briefDescription}
-            </p>
+            </div>
           </div>
 
           {/* Case-Specific Documents */}
           {request.caseSpecificDocuments && request.caseSpecificDocuments.length > 0 && (
-            <>
-              <Separator className="my-4" />
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-                  Case-Specific Documents ({request.caseSpecificDocuments.length})
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-1 h-3.5 bg-orange-500 rounded-full" />
+                <h3 className="text-[12px] font-bold text-[#1a3a6b]">
+                  Supporting Documents ({request.caseSpecificDocuments.length})
                 </h3>
-                <div className="space-y-2">
-                  {request.caseSpecificDocuments.map((doc, index) => (
-                    <a
-                      key={index}
-                      href={doc.documentPath}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 p-3 border rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-colors group"
-                    >
-                      <FileText className="h-5 w-5 text-purple-600 flex-shrink-0 group-hover:text-purple-700" />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm text-gray-900 truncate capitalize group-hover:text-purple-700">
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {request.caseSpecificDocuments.map((doc, index) => (
+                  <button
+                    key={index}
+                    onClick={() => openViewer(doc.documentPath)}
+                    className="flex items-center justify-between p-4 bg-white border border-[#e8edf5] rounded-sm hover:border-[#1a3a6b] hover:bg-slate-50 transition-all group shadow-sm"
+                  >
+                    <div className="flex items-center gap-4 overflow-hidden">
+                      <div className="bg-slate-50 p-2 rounded-sm group-hover:bg-white transition-colors">
+                         <FileText className="h-4 w-4 text-[#1a3a6b]" />
+                      </div>
+                      <div className="text-left overflow-hidden">
+                        <p className="text-[12px] font-semibold text-[#1a3a6b] truncate capitalize">
                           {doc.category?.replace(/_/g, ' ') || `Document ${index + 1}`}
                         </p>
-                        <p className="text-xs text-gray-500">Click to view</p>
                       </div>
-                      <Download className="h-4 w-4 text-gray-400 flex-shrink-0 group-hover:text-purple-600" />
-                    </a>
-                  ))}
-                </div>
+                    </div>
+                    <Maximize2 className="h-3.5 w-3.5 text-slate-400 group-hover:text-orange-500 transition-colors shrink-0 ml-2" />
+                  </button>
+                ))}
               </div>
-            </>
+            </div>
           )}
 
           {/* Self-Declarations */}
           {request.selfDeclarations && request.selfDeclarations.length > 0 && (
-            <>
-              <Separator className="my-4" />
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-                  Self-Declarations
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-1 h-3.5 bg-orange-500 rounded-full" />
+                <h3 className="text-[12px] font-bold text-[#1a3a6b]">
+                  Declarations
                 </h3>
-                <div className="space-y-2">
-                  {request.selfDeclarations.map((declaration, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg"
-                    >
-                      <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
-                      <div className="flex-1">
-                        <p className="text-sm text-gray-800 capitalize">
-                          {declaration.declarationType?.replace(/_/g, ' ')}
+              </div>
+              <div className="space-y-3">
+                {request.selfDeclarations.map((declaration, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center gap-4 p-4 bg-emerald-50 border border-emerald-100 rounded-sm"
+                  >
+                    <div className="bg-white p-1.5 rounded-sm border border-emerald-100 shadow-sm">
+                       <CheckCircle className="h-4 w-4 text-emerald-600" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-[12px] font-semibold text-emerald-800 capitalize">
+                        {declaration.declarationType?.replace(/_/g, ' ')}
+                      </p>
+                      {declaration.acceptedAt && (
+                        <p className="text-[11px] font-medium text-emerald-600 mt-0.5">
+                          Accepted on {formatDate(declaration.acceptedAt)}
                         </p>
-                        {declaration.acceptedAt && (
-                          <p className="text-xs text-gray-500">
-                            Accepted on {formatDate(declaration.acceptedAt)}
-                          </p>
-                        )}
-                      </div>
+                      )}
                     </div>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* Additional Case Fields */}
-          {request.additionalCaseFields && Object.keys(request.additionalCaseFields).length > 0 && (
-            <>
-              <Separator className="my-4" />
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-                  Additional Information
-                </h3>
-                <div className="grid grid-cols-2 gap-3">
-                  {Object.entries(request.additionalCaseFields).map(([key, value]) => (
-                    <div key={key} className="p-3 bg-gray-50 rounded-lg border">
-                      <p className="text-xs text-gray-500 capitalize">{key.replace(/_/g, ' ')}</p>
-                      <p className="text-sm font-medium text-gray-900">{value}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* Status Details */}
-          <div>
-            <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-              Status Details ({request.statusDetails?.length || 0})
-            </h3>
-            <div className="space-y-3">
-              {request.statusDetails?.map((status, index) => (
-                <div key={index} className="border rounded-lg p-4 bg-white hover:shadow-sm transition-shadow">
-                  <div className="flex items-center gap-2 text-xs font-medium text-gray-600 mb-2">
-                    <Calendar className="h-3.5 w-3.5" />
-                    <span>
-                      {formatDate(status.startDate)} - {formatDate(status.endDate)}
-                    </span>
                   </div>
-                  <p className="text-sm text-gray-800 mb-3">
-                    {status.statusDescription}
-                  </p>
-                  {status.relatedDocument && (
-                    <a
-                      href={status.relatedDocument}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-xs text-blue-600 hover:text-blue-800 font-medium"
-                    >
-                      <FileImage className="h-4 w-4" />
-                      View Document
-                    </a>
-                  )}
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-
-          <Separator className="my-4" />
+          )}
 
           {/* Pay Slip */}
           {request.paySlipFile && (
-            <>
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <FileCheck className="h-4 w-4 text-blue-600" />
-                  <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+            <div className="space-y-4">
+               <div className="flex items-center gap-3">
+                  <div className="w-1 h-3.5 bg-orange-500 rounded-full" />
+                  <h3 className="text-[12px] font-bold text-[#1a3a6b]">
                     Pay Slip
                   </h3>
+               </div>
+               <Button
+                onClick={() => openViewer(request.paySlipFile)}
+                className="w-full flex items-center justify-between h-12 bg-white border border-[#1a3a6b] text-[#1a3a6b] font-semibold text-[12px] rounded-sm hover:bg-[#1a3a6b] hover:text-white transition-all shadow-sm px-6"
+              >
+                <div className="flex items-center gap-3">
+                   <FileCheck className="h-4 w-4" />
+                   View Pay Slip Document
                 </div>
-                <a
-                  href={request.paySlipFile}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block ml-6"
-                >
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full flex items-center justify-center gap-2 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700"
-                  >
-                    <Download className="h-4 w-4" />
-                    View Pay Slip Document
-                  </Button>
-                </a>
-              </div>
-              <Separator className="my-4" />
-            </>
-          )}
-
-          {/* Additional Documents */}
-          {request.additionalDocuments && request.additionalDocuments.length > 0 && (
-            <>
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-                  Additional Documents ({request.additionalDocuments.length})
-                </h3>
-                <div className="space-y-2">
-                  {request.additionalDocuments.map((doc, index) => (
-                    <a
-                      key={index}
-                      href={doc.documentPath}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 p-3 border rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-colors group"
-                    >
-                      <FileText className="h-5 w-5 text-blue-600 flex-shrink-0 group-hover:text-blue-700" />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm text-gray-900 truncate group-hover:text-blue-700">
-                          {doc.documentName}
-                        </p>
-                        <p className="text-xs text-gray-500">Click to view</p>
-                      </div>
-                      <Download className="h-4 w-4 text-gray-400 flex-shrink-0 group-hover:text-blue-600" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-              <Separator className="my-4" />
-            </>
-          )}
-
-          {/* HQ Admin Review */}
-          {request.hqAdminReview && request.hqAdminReview.decision !== "pending" && (
-            <>
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-                  HQ Admin Review
-                </h3>
-                <div className="border rounded-lg p-4 bg-gray-50 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <User className="h-4 w-4 text-gray-600" />
-                      <span className="font-semibold text-sm text-gray-900">
-                        {request.hqAdminReview.reviewerName}
-                      </span>
-                    </div>
-                    <Badge
-                      className={
-                        request.hqAdminReview.decision === "approved"
-                          ? "bg-green-500 text-white"
-                          : "bg-red-500 text-white"
-                      }
-                    >
-                      {request.hqAdminReview.decision}
-                    </Badge>
-                  </div>
-                  {request.hqAdminReview.notes && (
-                    <p className="text-sm text-gray-700 bg-white p-3 rounded border">
-                      {request.hqAdminReview.notes}
-                    </p>
-                  )}
-                  <p className="text-xs text-gray-500 flex items-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    Reviewed on {formatDate(request.hqAdminReview.reviewedAt)}
-                  </p>
-                </div>
-              </div>
-              <Separator className="my-4" />
-            </>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
           )}
 
           {/* Committee Reviews */}
           {request.committeeReviews && request.committeeReviews.length > 0 && (
-            <>
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <Users className="h-4 w-4 text-blue-600" />
-                  <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
-                    Committee Members ({request.committeeReviews.length})
-                  </h3>
-                </div>
-                <div className="space-y-2 ml-6">
-                  {request.committeeReviews.map((review, index) => (
-                    <div key={index} className="border rounded-lg p-3 bg-white hover:shadow-sm transition-shadow">
-                      <div className="flex items-center justify-between mb-2">
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-1 h-3.5 bg-orange-500 rounded-full" />
+                <h3 className="text-[12px] font-bold text-[#1a3a6b]">
+                  Committee Reviews ({request.committeeReviews.length})
+                </h3>
+              </div>
+              <div className="space-y-3">
+                {request.committeeReviews.map((review, index) => (
+                  <div key={index} className="bg-white border border-[#e8edf5] p-5 rounded-sm shadow-sm hover:border-slate-300 transition-colors group">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-4">
+                        <div className="bg-slate-50 p-2 rounded-sm border border-[#e8edf5]">
+                           <User className="h-4 w-4 text-slate-500" />
+                        </div>
                         <div>
-                          <p className="font-semibold text-sm text-gray-900">
+                          <p className="text-[13px] font-bold text-[#1a3a6b] leading-none">
                             {review.memberName}
                           </p>
-                          <p className="text-xs text-gray-500">
-                            {review.memberDesignation}
+                          <p className="text-[11px] font-medium text-slate-500 mt-1 capitalize">
+                            {review.memberDesignation || "Committee Member"}
                           </p>
                         </div>
-                        <Badge
-                          className={
-                            review.decision === "approved"
-                              ? "bg-green-500 text-white"
-                              : review.decision === "rejected"
-                              ? "bg-red-500 text-white"
-                              : "bg-yellow-500 text-white"
-                          }
-                        >
-                          {review.decision}
-                        </Badge>
                       </div>
-                      {review.finalComment && review.isLocked && (
-                        <p className="text-sm text-gray-700 mt-2 pl-3 border-l-2 border-gray-300">
-                          {review.finalComment}
-                        </p>
-                      )}
+                      <Badge
+                        className={cn(
+                          "rounded-sm font-semibold text-[11px] px-2.5 h-6 capitalize",
+                          review.decision === "approved" ? "bg-emerald-50 text-emerald-600 border-emerald-100" : review.decision === "rejected" ? "bg-rose-50 text-rose-600 border-rose-100" : "bg-amber-50 text-amber-600 border-amber-100"
+                        )}
+                      >
+                        {review.decision}
+                      </Badge>
                     </div>
-                  ))}
-                </div>
+                    {review.finalComment && review.isLocked && (
+                      <div className="bg-slate-50 p-4 border-l-2 border-orange-500 rounded-r-sm">
+                         <p className="text-[12px] font-medium text-slate-700 leading-relaxed">
+                            {review.finalComment}
+                         </p>
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
-              <Separator className="my-4" />
-            </>
+            </div>
           )}
 
           {/* Submission Date */}
-          <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-            <div className="flex items-center gap-2 text-sm text-blue-900">
-              <Clock className="h-4 w-4 text-blue-600" />
-              <span className="font-medium">
-                Submitted on {formatDate(request.submittedAt)}
+          <div className="bg-slate-50 rounded-sm p-5 border border-[#e8edf5] shadow-sm">
+            <div className="flex items-center justify-between text-slate-500">
+              <div className="flex items-center gap-3">
+                 <Clock className="h-4 w-4" />
+                 <span className="text-[12px] font-semibold">
+                   Submitted On
+                 </span>
+              </div>
+              <span className="text-[12px] font-bold tabular-nums text-[#1a3a6b]">
+                 {formatDate(request.submittedAt)}
               </span>
             </div>
           </div>
         </div>
       </SheetContent>
+
+      <DocumentViewerModal
+        open={viewerOpen}
+        onOpenChange={setViewerOpen}
+        documents={allDocuments}
+        initialIndex={currentIndex}
+      />
     </Sheet>
   );
 }

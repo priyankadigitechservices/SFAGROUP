@@ -24,7 +24,7 @@ publicRouter.post("/upload-resource", verifyAccessToken, upload.single("file"), 
   }
 });
 
-publicRouter.get("/aid-config", verifyAccessToken, getAidConfig);
-publicRouter.get("/membership-config", verifyAccessToken, getMembershipConfig);
+publicRouter.get("/aid-config", getAidConfig);
+publicRouter.get("/membership-config", getMembershipConfig);
 
 module.exports = publicRouter;

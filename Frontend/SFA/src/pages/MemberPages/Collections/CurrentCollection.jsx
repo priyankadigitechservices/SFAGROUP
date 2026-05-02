@@ -71,87 +71,87 @@ export default function CurrentCollection() {
       : "bg-[#CB09B3] hover:bg-[#A60692] shadow-[0_4px_14px_0_rgba(203,9,179,0.39)]";
 
     return (
-      <Card className="rounded-[2rem] shadow-xl border-none bg-white dark:bg-gray-800 overflow-hidden mb-6">
-        <div className={`h-1.5 bg-gradient-to-r ${accentColorLine}`}></div>
-        <CardHeader className={`p-6 bg-gradient-to-r ${headerBg} flex flex-row flex-wrap sm:flex-nowrap items-start justify-between border-b gap-4`}>
-          <div className="flex flex-col gap-1.5 w-full sm:w-auto">
-            <CardTitle className={`text-[19px] font-black ${titleColor} uppercase tracking-tight`}>
+      <Card className="rounded-sm shadow-md border border-[#d0daea] bg-white dark:bg-gray-800 overflow-hidden mb-4">
+        <div className={`h-1 bg-gradient-to-r ${accentColorLine}`}></div>
+        <CardHeader className={`p-4 px-5 bg-[#fafbfe] dark:from-purple-900/10 dark:to-pink-900/10 flex flex-col sm:flex-row items-center justify-between border-b border-[#d0daea] gap-4`}>
+          <div className="flex flex-col gap-1 w-full sm:w-auto text-center sm:text-left">
+            <CardTitle className={`text-base sm:text-lg font-black ${titleColor} uppercase tracking-widest`}>
               {title}
             </CardTitle>
-            <p className="text-[13px] font-medium text-gray-500 dark:text-gray-400">
+            <p className="text-[10px] font-bold text-gray-400 dark:text-gray-400 uppercase tracking-widest leading-none">
               {isSpecial ? "High-priority emergency health collections" : "Standard scheduled beneficiary collections"}
             </p>
           </div>
-          <div className="flex flex-col items-start sm:items-end gap-3 min-w-[140px] w-full sm:w-auto">
-            <div className="flex flex-col items-start sm:items-end w-full">
-              <span className={`${pillBg} font-black tracking-wide text-[9px] uppercase px-2.5 py-1 rounded-full mb-0.5`}>
-                Collection for {totalItems} {totalItems === 1 ? "Beneficiary" : "Beneficiaries"}
+          <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-col items-start sm:items-end">
+              <span className={`text-[#1a3a6b] font-black tracking-widest text-[9px] uppercase mb-0.5`}>
+                {totalItems} {totalItems === 1 ? "Beneficiary" : "Beneficiaries"}
               </span>
-              <span className={`text-[26px] font-black ${amountColor} leading-tight`}>
+              <span className={`text-xl sm:text-2xl font-black ${amountColor} leading-none`}>
                 ₹{totalAmount.toLocaleString()}
               </span>
             </div>
             {!["Division Admin", "HQ Admin", "Master Admin", "Zone Admin"].includes(currentRole) && (
               <button
                 onClick={() => handlePayGroup(totalAmount)}
-                className={`w-full sm:w-auto px-6 py-2.5 text-white rounded-[14px] font-black text-[13px] transition-all flex items-center justify-center gap-2 active:scale-95 ${btnColor}`}
+                className={`flex-1 sm:flex-none px-4 py-2 text-white rounded-sm font-black text-[10px] uppercase tracking-widest transition-all flex items-center justify-center gap-2 active:scale-95 ${btnColor}`}
               >
                 <MdPayments className="w-4 h-4" /> Pay {isSpecial ? "Special" : "General"}
               </button>
             )}
           </div>
         </CardHeader>
-        <CardContent className="p-6">
-           <div className="flex flex-col gap-4">
+        <CardContent className="p-0">
+           <div className="flex flex-col divide-y divide-[#eff2f8]">
               {items.map((collection) => (
                 <div
                   key={collection._id}
                   onClick={() => setSelectedCollection(collection)}
-                  className="group flex flex-col md:flex-row md:items-center justify-between p-5 bg-white dark:bg-gray-800 border-2 border-transparent dark:border-transparent rounded-[1.5rem] shadow-[0_2px_10px_rgb(0,0,0,0.02)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.06)] hover:border-gray-100 dark:hover:border-gray-700/60 cursor-pointer transition-all duration-300 ring-1 ring-gray-100 dark:ring-gray-800"
+                  className="group flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:px-6 sm:py-4 bg-white dark:bg-gray-800 hover:bg-[#fafbfe] transition-all duration-150 cursor-pointer"
                 >
-                  <div className="flex items-center gap-4">
-                    <Avatar className={`w-[52px] h-[52px] shadow-sm border-2 ${isSpecial ? 'border-red-100 dark:border-red-900/50' : 'border-purple-100 dark:border-purple-900/50'}`}>
+                  <div className="flex items-center gap-3 sm:gap-4">
+                    <Avatar className={`w-10 h-10 sm:w-11 sm:h-11 shadow-sm border border-[#d0daea]`}>
                       <AvatarImage src={collection.beneficiaryId?.profilePhoto} />
-                      <AvatarFallback className={`${isSpecial ? 'bg-red-500' : 'bg-[#6B46C1]'} text-white font-black text-sm`}>
+                      <AvatarFallback className={`text-white font-black text-xs ${isSpecial ? 'bg-red-500' : 'bg-[#1a3a6b]'}`}>
                         {collection.beneficiaryId?.name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "NA"}
                       </AvatarFallback>
                     </Avatar>
-                    <div className="flex flex-col justify-center">
-                      <h3 className="font-black text-gray-900 dark:text-gray-100 text-[15px] uppercase tracking-wide leading-none mb-1.5">
+                    <div className="flex flex-col justify-center min-w-0">
+                      <h3 className="font-black text-[#1a2b4a] dark:text-gray-100 text-[13px] uppercase tracking-wide truncate mb-0.5">
                         {collection.beneficiaryId?.name || "Unknown"}
                       </h3>
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 leading-none">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-[9px] uppercase font-black text-gray-400 dark:text-gray-500 font-mono">
                           {collection.beneficiaryId?.sfaId || "N/A"}
                         </span>
-                        <span className={`text-[8.5px] font-black tracking-widest px-1.5 py-0.5 rounded-[4px] uppercase leading-none bg-[#E6F4EA] text-[#1E8E3E] border border-[#CEEAD6]`}>
+                        <span className={`text-[8.5px] font-black tracking-widest px-1.5 py-0.5 rounded-sm uppercase bg-emerald-50 text-emerald-700 border border-emerald-100`}>
                           {collection.status}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className={`text-[10px] font-black uppercase tracking-widest ${isSpecial ? 'text-red-500' : 'text-[#8326D8] dark:text-[#A75CEB]'}`}>
-                          {isSpecial ? "Special Priority" : "General Routine"}
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className={`text-[9px] font-black uppercase tracking-widest ${isSpecial ? 'text-red-500' : 'text-[#1a3a6b]'}`}>
+                          {isSpecial ? "High Priority" : "General"}
                         </span>
-                        <span className="text-gray-300 dark:text-gray-600 text-[8px]">•</span>
-                        <span className="text-[10px] font-black text-orange-500 uppercase tracking-widest">
+                        <span className="text-gray-300 dark:text-gray-600 text-[8px] sm:block hidden">•</span>
+                        <span className="text-[9px] font-black text-[#6b7a99] uppercase tracking-widest truncate">
                           Reason: {collection.caseType || collection.collectionType || 'General'}
                         </span>
                       </div>
                     </div>
                   </div>
                   
-                  <div className="mt-5 md:mt-0 pt-5 md:pt-0 border-t md:border-t-0 border-gray-100 dark:border-gray-800 flex items-center justify-between md:justify-end gap-10">
+                  <div className="mt-4 sm:mt-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-gray-100 dark:border-gray-800 flex items-center justify-between sm:justify-end gap-6 sm:gap-10">
                      {collection.initiatedBy && (
-                       <div className="flex flex-col text-left md:text-right">
-                         <span className="text-[9px] font-black text-gray-400/80 uppercase tracking-widest mb-1">Initiated By</span>
-                         <span className="text-[12px] font-bold text-gray-600 dark:text-gray-300">
-                           Div. Admin <span className="text-blue-500">({collection.initiatedBy.name.split(' ')[0].toUpperCase()})</span>
+                       <div className="flex flex-col text-left sm:text-right">
+                         <span className="text-[8px] sm:text-[9px] font-black text-gray-400/80 uppercase tracking-widest mb-0.5 sm:mb-1">Initiated By</span>
+                         <span className="text-[10px] sm:text-[12px] font-bold text-gray-600 dark:text-gray-300">
+                           {collection.initiatedBy.name.split(' ')[0].toUpperCase()}
                          </span>
                        </div>
                      )}
-                     <div className="flex flex-col text-right min-w-[70px]">
-                       <span className={`text-[9.5px] font-black uppercase tracking-widest mb-0.5 ${isSpecial ? 'text-red-400/80' : 'text-[#CB09B3]/60'}`}>Amount</span>
-                       <span className={`text-[18px] font-black ${isSpecial ? 'text-[#E63946] dark:text-[#FF6666]' : 'text-[#8326D8] dark:text-[#A75CEB]'}`}>₹{collection.amount?.toLocaleString()}</span>
+                     <div className="flex flex-col text-right min-w-[60px] sm:min-w-[70px]">
+                       <span className={`text-[8px] sm:text-[9.5px] font-black uppercase tracking-widest mb-0.5 ${isSpecial ? 'text-red-400/80' : 'text-[#CB09B3]/60'}`}>Amount</span>
+                       <span className={`text-base sm:text-[18px] font-black ${isSpecial ? 'text-[#E63946] dark:text-[#FF6666]' : 'text-[#8326D8] dark:text-[#A75CEB]'}`}>₹{collection.amount?.toLocaleString()}</span>
                      </div>
                   </div>
                 </div>
@@ -163,23 +163,21 @@ export default function CurrentCollection() {
   };
 
   return (
-    <div className="container mx-auto p-4 md:p-6 space-y-6 animate-fadeIn pb-24">
-      <div className="flex items-center gap-4 mb-2">
-        <div className="p-3.5 bg-gradient-to-br from-purple-100 to-pink-100 dark:from-purple-900 dark:to-pink-900 rounded-[1.2rem] shadow-inner border border-white dark:border-gray-700">
-          <Wallet className="w-7 h-7 text-purple-600 dark:text-purple-400" />
-        </div>
+    <div className="container mx-auto p-2 sm:p-4 space-y-4 animate-fadeIn pb-24">
+      <div className="flex items-center gap-3">
+        <div className="w-1.5 h-10 bg-[#1a3a6b] rounded-full hidden sm:block"></div>
         <div className="flex flex-col">
-          <h1 className="text-3xl font-black bg-gradient-to-r from-purple-700 to-pink-600 dark:from-purple-400 dark:to-pink-400 bg-clip-text text-transparent tracking-tight leading-none mb-1">
+          <h1 className="text-xl sm:text-2xl font-black text-[#1a3a6b] dark:text-white tracking-tight leading-none mb-1.5 uppercase">
             Current Collections
           </h1>
-          <p className="text-[13px] font-bold text-gray-400 dark:text-gray-500 tracking-wide uppercase">
+          <p className="text-[10px] font-black text-gray-400 dark:text-gray-500 tracking-[0.2em] uppercase leading-none opacity-80">
             Active Beneficiary Allocations
           </p>
         </div>
       </div>
 
-      <p className="text-gray-500 dark:text-gray-400 mb-8 max-w-2xl font-medium leading-relaxed">
-        Below are the active collections initiated by the administration. Collections have been professionally grouped by their operational category (General or Special) for clarity.
+      <p className="text-[11px] font-bold text-gray-500 dark:text-gray-400 max-w-2xl leading-relaxed uppercase tracking-wider">
+        Below are the active collections initiated by the administration, grouped by operational category for priority settlement.
       </p>
 
       {collectionsLoading ? (

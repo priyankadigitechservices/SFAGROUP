@@ -33,6 +33,19 @@ const activityLogSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
   },
+  // Location Scoping
+  zone: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Zone',
+  },
+  division: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Division',
+  },
+  hq: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'HQ',
+  },
   createdAt: {
     type: Date,
     default: Date.now,

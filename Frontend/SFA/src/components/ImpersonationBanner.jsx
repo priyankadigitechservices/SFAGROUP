@@ -1,5 +1,6 @@
 import React from "react";
 import { useSelector, useDispatch } from "react-redux";
+import { useLocation } from "react-router-dom";
 import { loginSuccess } from "@/redux/slice/authSlice";
 import axiosInstance from "@/services/api/api";
 import { toast } from "react-toastify";
@@ -8,7 +9,8 @@ import { Button } from "@/components/ui/button";
 
 export default function ImpersonationBanner() {
   const dispatch = useDispatch();
-  const { isImpersonating, currentRole } = useSelector((state) => state.auth);
+  const location = useLocation();
+  const { isImpersonating, currentRole, isAuthenticated } = useSelector((state) => state.auth);
   const user = useSelector((state) => state.user.data);
 
   React.useEffect(() => {
@@ -24,7 +26,10 @@ export default function ImpersonationBanner() {
     };
   }, [isImpersonating]);
 
-  if (!isImpersonating) return null;
+  const publicRoutes = ["/", "/login", "/register", "/forgot-password", "/reset-password", "/about", "/faq", "/eligibility", "/services", "/apply"];
+  const isPublicPage = publicRoutes.includes(location.pathname);
+
+  if (!isImpersonating || !isAuthenticated || isPublicPage) return null;
 
   // Helper to get formatted location string
   const getLocationContext = () => {

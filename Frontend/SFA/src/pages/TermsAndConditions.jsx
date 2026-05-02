@@ -1,7 +1,7 @@
 import React from "react";
 import { useLanguage } from '../contexts/LanguageContext';
 import { Globe, CheckCircle, AlertCircle } from 'lucide-react';
-import DeveloperFooter from '../components/DeveloperFooter';
+
 
 const TermsAndConditions = () => {
   const { language, toggleLanguage, t } = useLanguage();
@@ -128,7 +128,7 @@ const TermsAndConditions = () => {
       </div>
 
       {/* Developer Footer */}
-      <DeveloperFooter />
+
     </div>
   );
 };

@@ -37,8 +37,7 @@ export default function ZoneCollectionsPage() {
   const totalTarget = filtered.reduce((s, c) => s + (c.targetAmount || 0), 0);
 
   return (
-    <main className="flex-1 p-6 md:p-10 lg:p-14 bg-gray-50/30 min-h-screen">
-      <div className="max-w-[1400px] mx-auto space-y-10 animate-in fade-in duration-500">
+    <div className="max-w-[1400px] mx-auto space-y-10 animate-in fade-in duration-500">
 
         {/* Header */}
         <div>
@@ -50,7 +49,7 @@ export default function ZoneCollectionsPage() {
               Monitoring Hub
             </Badge>
           </div>
-          <h1 className="text-4xl font-black text-gray-900 tracking-tight leading-none uppercase italic">
+          <h1 className="text-2xl sm:text-4xl font-black text-gray-900 tracking-tight leading-none uppercase italic">
             Active Collections
           </h1>
           <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-2">
@@ -59,7 +58,7 @@ export default function ZoneCollectionsPage() {
         </div>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: "Active Cycles", value: filtered.length, icon: TrendingUp, color: "text-rose-600", bg: "bg-rose-50" },
             { label: "Total Collected", value: `₹${(totalCollected / 1000).toFixed(1)}K`, icon: Wallet, color: "text-emerald-600", bg: "bg-emerald-50" },
@@ -67,12 +66,12 @@ export default function ZoneCollectionsPage() {
             { label: "Divisions Active", value: new Set(filtered.map((c) => c.division?._id)).size, icon: Building, color: "text-indigo-600", bg: "bg-indigo-50" },
           ].map((s) => (
             <Card key={s.label} className="border-none shadow-sm rounded-[2rem] bg-white">
-              <CardContent className="p-6 flex items-center gap-4">
+              <CardContent className="p-4 sm:p-6 flex items-center gap-4">
                 <div className={`p-3 rounded-2xl ${s.bg}`}>
                   <s.icon className={`w-5 h-5 ${s.color}`} />
                 </div>
                 <div>
-                  <p className="text-2xl font-black text-gray-900">{s.value}</p>
+                  <p className="text-xl sm:text-2xl font-black text-gray-900">{s.value}</p>
                   <p className="text-[9px] font-black uppercase tracking-widest text-gray-400">{s.label}</p>
                 </div>
               </CardContent>
@@ -154,7 +153,6 @@ export default function ZoneCollectionsPage() {
             })}
           </div>
         )}
-      </div>
-    </main>
+    </div>
   );
 }

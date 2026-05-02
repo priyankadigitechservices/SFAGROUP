@@ -34,8 +34,8 @@ const REPORT_TYPES = [
     accent: "from-indigo-500 to-indigo-600",
   },
   {
-    title: "HQ Performance Report",
-    description: "Lobby-level analysis showing HQ-wise member distribution and operational metrics.",
+    title: "HQ Activity Report",
+    description: "HQ-level analysis showing member distribution and activity.",
     icon: Building,
     color: "text-violet-600",
     bg: "bg-violet-50",
@@ -50,8 +50,8 @@ const REPORT_TYPES = [
     accent: "from-rose-500 to-pink-500",
   },
   {
-    title: "Help Request Audit Report",
-    description: "Case-by-case audit trail of all financial aid requests including committee decisions.",
+    title: "Help Request Summary",
+    description: "Summary of all help requests including approvals and rejections.",
     icon: FileText,
     color: "text-amber-600",
     bg: "bg-amber-50",
@@ -74,8 +74,7 @@ export default function ZoneReportsPage() {
   };
 
   return (
-    <main className="flex-1 p-6 md:p-10 lg:p-14 bg-gray-50/30 min-h-screen">
-      <div className="max-w-[1400px] mx-auto space-y-10 animate-in fade-in duration-500">
+    <div className="max-w-[1400px] mx-auto space-y-10 animate-in fade-in duration-500">
 
         {/* Header */}
         <div>
@@ -87,11 +86,11 @@ export default function ZoneReportsPage() {
               Analytics
             </Badge>
           </div>
-          <h1 className="text-4xl font-black text-gray-900 tracking-tight leading-none uppercase italic">
-            Audit Reports
+          <h1 className="text-2xl sm:text-4xl font-black text-gray-900 tracking-tight leading-none uppercase italic">
+            System Reports
           </h1>
           <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-2">
-            Generate and download strategic zone-wide reports
+            Generate and download reports for your zone.
           </p>
         </div>
 
@@ -104,9 +103,9 @@ export default function ZoneReportsPage() {
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             {[
               { label: "Divisions", value: statsData?.totalDivisions || 0, color: "text-blue-600" },
-              { label: "HQ Lobbies", value: statsData?.totalHQs || 0, color: "text-indigo-600" },
+              { label: "Total HQs", value: statsData?.totalHQs || 0, color: "text-indigo-600" },
               { label: "Zone Members", value: statsData?.totalMembers || 0, color: "text-emerald-600" },
-              { label: "Div Admins", value: statsData?.totalDivAdmins || 0, color: "text-violet-600" },
+              { label: "Division Admins", value: statsData?.totalDivAdmins || 0, color: "text-violet-600" },
               { label: "Help Requests", value: statsData?.totalHelpRequests || 0, color: "text-amber-600" },
               { label: "Active Collections", value: statsData?.totalActiveCollections || 0, color: "text-rose-600" },
             ].map((s) => (
@@ -153,11 +152,10 @@ export default function ZoneReportsPage() {
         <div className="flex items-start gap-3 p-5 bg-blue-50 border border-blue-100 rounded-2xl max-w-2xl">
           <AlertCircle className="w-5 h-5 text-blue-500 mt-0.5 flex-shrink-0" />
           <p className="text-xs font-bold text-blue-700">
-            Report generation requires backend PDF/Excel export endpoints. Reports will reflect real-time data from the zone's operational database at the time of generation.
+            Report generation requires backend PDF/Excel export endpoints. Reports reflect real-time data from the zone's database.
           </p>
         </div>
 
-      </div>
-    </main>
+    </div>
   );
 }

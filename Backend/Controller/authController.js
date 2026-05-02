@@ -11,6 +11,7 @@ const {
   generateAccessToken,
   generateRefreshToken,
 } = require("../utils/tokenGeneration");
+const GlobalConfig = require("../Models/globalConfigSchema");
 const { ValidationError } = require("../customErrors/validationError");
 const { BadRequestError } = require("../customErrors/badRequest");
 const { ConflictError } = require("../customErrors/conflictError");
@@ -30,8 +31,10 @@ const VALID_ROLES = [
   "Zone Admin",
   "Division Admin",
   "HQ Admin",
-  "Collection Coordinator",
+  "Collection Admin",
   "Member",
+  "General Committee Member",
+  "Central Committee Member",
 ];
 
 function validateRoles(roles) {
@@ -183,6 +186,7 @@ const register = asyncHandler(async (req, res) => {
     hasAcceptedTnC,
     department: departmentId,
     subDepartment: subDepartmentId,
+    serviceStatus,
   } = req.body;
 
   const validEmailRegex = /^[a-zA-Z0-9._%+-]+@(gmail\.com|hotmail\.com|zohomail\.com|zoho\.com)$/i;
@@ -229,13 +233,68 @@ const register = asyncHandler(async (req, res) => {
     throw new ConflictError("User already exists with this email or phone", 409);
   }
 
-  const encryptedPassword = await bcrypt.hash(password, 10);
-
   const assignedRoles = Array.isArray(role) ? role : role ? [role] : ["Member"];
   if (!validateRoles(assignedRoles)) {
     logger.warn(`Register failed: Invalid roles for ${email}`);
     throw new ValidationError("Invalid roles provided", 400);
   }
+
+  // 🛡️ Membership Status Rule Enforcement
+  if (assignedRoles.includes("Member") && serviceStatus) {
+    // 1. Fetch relevant config (Inheritance: Division -> Zone -> Global)
+    // First, try to find an EXACT match for this division
+    let config = await GlobalConfig.findOne({ 
+      configType: "membership_status_rules", 
+      division: division
+    });
+
+    if (!config && division) {
+      // Fallback to the Zone this division belongs to
+      const { Division } = require("../Models/divisionSchema");
+      const divDoc = await Division.findById(division);
+      if (divDoc && divDoc.zone) {
+        config = await GlobalConfig.findOne({ 
+          configType: "membership_status_rules", 
+          zone: divDoc.zone, 
+          division: null 
+        });
+      }
+    }
+
+    if (!config && zone) {
+      // If still no config, try searching by the zone explicitly provided in request
+      config = await GlobalConfig.findOne({ 
+        configType: "membership_status_rules", 
+        zone: zone, 
+        division: null 
+      });
+    }
+
+    if (!config) {
+      // Final fallback to Global Baseline
+      config = await GlobalConfig.findOne({ 
+        configType: "membership_status_rules", 
+        zone: null, 
+        division: null 
+      });
+    }
+
+    if (config) {
+        const statusMap = {
+            "Working": config.allowActiveJoin,
+            "Railway Sick": config.allowSickJoin,
+            "Private Sick": config.allowSuspendedJoin,
+            "Absent": config.allowLeaveJoin
+        };
+
+        if (statusMap[serviceStatus] === false) {
+            logger.warn(`Register failed: Status '${serviceStatus}' is currently disabled for this region.`);
+            throw new ValidationError(`Registration with status '${serviceStatus}' is currently restricted in your region.`, 403);
+        }
+    }
+  }
+
+  const encryptedPassword = await bcrypt.hash(password, 10);
 
   // Generate a unique default avatar based on user's name seed
   const defaultAvatarUrl = `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(Name)}&backgroundColor=b6e3f4`;
@@ -253,6 +312,7 @@ const register = asyncHandler(async (req, res) => {
     subDepartment: subDepartmentId || null,
     designation,
     role: assignedRoles,
+    serviceStatus: serviceStatus || "none",
     hasAcceptedTnC,
     avatar: defaultAvatarUrl,
   });
@@ -367,52 +427,50 @@ const logout = asyncHandler(async (req, res) => {
 
 const switchRole = asyncHandler(async (req, res) => {
   const { role, zone, division, hq } = req.body;
-  const originalUser = await User.findById(req.user.id);
+  const user = await User.findById(req.user.id);
 
-  if (!originalUser || !originalUser.role.includes("Master Admin")) {
-    throw new BadRequestError("Only Master Admin can switch roles", 403);
+  if (!user) {
+    throw new BadRequestError("Account synchronization failed: User not found.", 404);
   }
 
-  const impersonationContext = { role, zone, division, hq };
+  // 🛡️ Authorization Check
+  const isMasterAdmin = user.role.includes("Master Admin");
+  
+  if (!isMasterAdmin) {
+    // Normal users can only switch to roles they explicitly possess
+    if (!user.role.includes(role)) {
+      throw new BadRequestError(`Institutional Constraint: You do not have the '${role}' clearance levels.`, 403);
+    }
+    // Normal users cannot override their geographical context
+  }
 
-  // 🛡️ Location Validation
-  if (zone) {
-    const zoneDoc = await Zone.findById(zone);
-    if (!zoneDoc || !zoneDoc.isActive) {
-      throw new ValidationError("Selected Zone is invalid or inactive", 400);
-    }
-  }
-  if (division) {
-    const divDoc = await Division.findById(division);
-    if (!divDoc || !divDoc.isActive) {
-      throw new ValidationError("Selected Division is invalid or inactive", 400);
-    }
-  }
-  if (hq) {
-    const hqDoc = await HQ.findById(hq);
-    if (!hqDoc || !hqDoc.isActive) {
-      throw new ValidationError("Selected HQ/Lobby is invalid or inactive", 400);
-    }
-  }
+  // Define Impersonation Context (Master Admin only) - Only if explicitly providing geographical context
+  const impersonationContext = (isMasterAdmin && (zone || division || hq)) ? { role, zone, division, hq } : null;
   
   const accessToken = generateAccessToken({ 
-    existingUser: originalUser, 
+    existingUser: user, 
     selectedRole: role, 
     impersonationContext 
   });
 
+  // Update session cookies with the new role-specific token
   res.cookie("accessToken", accessToken, {
     httpOnly: true,
     secure: cookieSecure,
     sameSite: cookieSameSite,
     path: "/",
-    maxAge: 10 * 60 * 1000,
+    maxAge: 3600 * 1000, // 1 Hour session
   });
 
   return res.status(200).json({
-    message: `Switched to role: ${role}`,
-    accessToken,
-    isImpersonating: true
+    message: `Context switched to: ${role}`,
+    data: {
+      accessToken,
+      isImpersonating: !!impersonationContext,
+      currentRole: role,
+      allRoles: user.role,
+      isActive: user.isActive !== false
+    }
   });
 });
 

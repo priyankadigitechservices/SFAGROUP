@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { logoutApi, login, signup } from "@/services/api/api";
+import { logoutApi, login, signup, switchRole } from "@/services/api/api";
+import axiosInstance from "@/services/api/api";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -87,7 +88,37 @@ const useAuth = () => {
     },
   });
 
-  return { logoutMutation, loginMutation, signupMutation };
+  const switchRoleMutation = useMutation({
+    mutationFn: async (newRole) => {
+      const response = await axiosInstance.post("/auth/switch-role", { role: newRole });
+      return { response: response.data, newRole };
+    },
+    onSuccess: ({ response, newRole }) => {
+      // The login API with switchRole should return the same structure as a normal login
+      dispatch(loginSuccess(response.data));
+      
+      const roleDashboardMap = {
+        "Master Admin": "/master-admin/dashboard",
+        "Division Admin": "/division-admin/dashboard",
+        "HQ Admin": "/lobby-admin/dashboard",
+        "Collection Admin": "/collection-admin/dashboard",
+        "Zone Admin": "/zone-admin/dashboard",
+        "General Committee Member": "/committee/dashboard",
+        "Committee Member": "/committee/dashboard",
+        "Central Committee Member": "/central-committee/dashboard",
+        "Member": "/member/dashboard",
+      };
+
+      const dashboard = roleDashboardMap[newRole] || "/member/dashboard";
+      navigate("/unauthorized", { state: { target: dashboard, switching: true } });
+      toast.success(`Switched to ${newRole === "Collection Admin" ? "Coordinator" : newRole} clearance`);
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || "Failed to switch role clearance");
+    },
+  });
+
+  return { logoutMutation, loginMutation, signupMutation, switchRoleMutation };
 };
 
 export default useAuth;

@@ -1,12 +1,12 @@
 import { useParams, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import axiosInstance from "@/services/api/api";
 import { generateDeathClaimLink } from "@/services/api/financialRequest.api";
 import { useState } from "react";
 import { toast } from "react-toastify";
 import { 
-  FilterX, 
+  X, 
   Shield, 
   Mail, 
   Phone, 
@@ -36,7 +36,8 @@ import {
   Loader2,
   Link2,
   Copy,
-  RefreshCw
+  RefreshCw,
+  ShieldAlert
 } from "lucide-react";
 import {
   Tabs,
@@ -64,6 +65,7 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
   const bloodGroup = searchParams.get("bloodGroup") || "all";
   const department = searchParams.get("department") || "all";
   const status = searchParams.get("status") || "all";
+  const selectedHq = searchParams.get("hq") || "all";
 
   const [selectedMember, setSelectedMember] = useState(null);
   const [initiateMember, setInitiateMember] = useState(null);
@@ -88,6 +90,7 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
       bloodGroup,
       department,
       status,
+      selectedHq,
     ],
     queryFn: async () => {
       const params = new URLSearchParams({
@@ -100,6 +103,7 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
       if (bloodGroup && bloodGroup !== "all") params.append("bloodGroup", bloodGroup);
       if (department && department !== "all") params.append("department", department);
       if (status && status !== "all") params.append("status", status);
+      if (selectedHq && selectedHq !== "all") params.append("hq", selectedHq);
       const url = isDivisionRegistry 
         ? `/division-admin/registry?${params}`
         : `/division-admin/hq/${hqId}/members?${params}`;
@@ -109,6 +113,82 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
     keepPreviousData: true,
   });
 
+  const queryClient = useQueryClient();
+  const [isReactivating, setIsReactivating] = useState(false);
+  const [reactivationReason, setReactivationReason] = useState("");
+
+  const reactivateMutation = useMutation({
+    mutationFn: async ({ memberId, reason }) => {
+      const response = await axiosInstance.put("/hq-admin/update-member-active-status", {
+        memberId,
+        isActive: true,
+        reason,
+        period: "Indefinite"
+      });
+      return response.data;
+    },
+    onSuccess: (data) => {
+      toast.success("Member account restored to active status");
+      queryClient.invalidateQueries(["lobbyMembers"]);
+      // Update local state to reflect change immediately
+      if (selectedMember) {
+        setSelectedMember({
+          ...selectedMember,
+          member: { ...selectedMember.member, isActive: true }
+        });
+      }
+      setIsReactivating(false);
+      setReactivationReason("");
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || "Restoration protocol failed");
+    }
+  });
+
+  const handleReactivate = () => {
+    if (!reactivationReason.trim()) {
+      toast.error("Provide a mandatory restoration justification");
+      return;
+    }
+    reactivateMutation.mutate({
+      memberId: selectedMember.member._id,
+      reason: reactivationReason
+    });
+  };
+
+  const { data: hqsList = [] } = useQuery({
+    queryKey: ["registry-hqs"],
+    queryFn: async () => {
+      const res = await axiosInstance.get("/division-admin/hqs");
+      return res.data.hqs;
+    },
+    enabled: isDivisionRegistry,
+  });
+
+  const calculateDetailedAge = (dob) => {
+    if (!dob) return "N/A";
+    const today = new Date();
+    const birth = new Date(dob);
+    let years = today.getFullYear() - birth.getFullYear();
+    let months = today.getMonth() - birth.getMonth();
+    let days = today.getDate() - birth.getDate();
+
+    if (days < 0) {
+      months--;
+      const lastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+      days += lastMonth.getDate();
+    }
+    if (months < 0) {
+      years--;
+      months += 12;
+    }
+
+    const yLabel = years === 1 ? "Year" : "Years";
+    const mLabel = months === 1 ? "Month" : "Months";
+    const dLabel = days === 1 ? "Day" : "Days";
+
+    return `${years} ${yLabel}, ${months} ${mLabel}, ${days} ${dLabel}`;
+  };
   const { data: pastMembersData, isLoading: isPastLoading } = useQuery({
     queryKey: ["pastMembersDivision"],
     queryFn: async () => {
@@ -116,6 +196,7 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
       return res.data;
     }
   });
+
   const updateSearchParams = (updates) => {
     const newParams = new URLSearchParams(searchParams);
     for (const key in updates) {
@@ -133,7 +214,7 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
   const totalPages = data.totalPages;
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div className="p-6 bg-gray-50 min-h-screen w-full">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
@@ -152,10 +233,10 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
       <Tabs defaultValue="active" className="space-y-6">
         <TabsList className="bg-white/80 backdrop-blur-md p-1.5 rounded-2xl h-14 w-full md:w-auto self-start border border-gray-200 shadow-sm">
           <TabsTrigger value="active" className="rounded-xl h-full px-8 font-black text-[10px] uppercase tracking-widest text-gray-500 data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm">
-            Active Hub
+            Active Members
           </TabsTrigger>
           <TabsTrigger value="past" className="rounded-xl h-full px-8 font-black text-[10px] uppercase tracking-widest text-gray-500 data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm">
-            Historical Archive
+            Past Members
           </TabsTrigger>
         </TabsList>
 
@@ -243,6 +324,17 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
                   <option value="pending">Pending</option>
                   <option value="terminated">Terminated</option>
                   <option value="blocked">Blocked</option>
+                </select>
+
+                <select
+                  value={selectedHq}
+                  onChange={(e) => updateSearchParams({ hq: e.target.value, page: 1 })}
+                  className="px-3 py-2 border border-gray-300 rounded-lg text-gray-700 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-300"
+                >
+                  <option value="all">All HQs</option>
+                  {hqsList?.map(hq => (
+                    <option key={hq._id} value={hq._id}>{hq.name}</option>
+                  ))}
                 </select>
               </>
             )}
@@ -358,7 +450,7 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
         )}
       </AnimatePresence>
 
-      {/* Member Profile Dossier Modal */}
+      {/* Member Details View */}
       <AnimatePresence>
         {selectedMember && (
           <motion.div
@@ -377,9 +469,9 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
             >
               <button
                 onClick={() => setSelectedMember(null)}
-                className="absolute top-6 right-6 w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-all z-20"
+                className="absolute top-6 right-6 w-10 h-10 rounded-full bg-slate-100/50 flex items-center justify-center text-slate-400 hover:text-slate-900 hover:bg-slate-200 transition-all z-20 group"
               >
-                <FilterX className="w-5 h-5" />
+                <X className="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" />
               </button>
 
               {/* Sidebar - Quick Profile */}
@@ -409,6 +501,9 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
                             CMS: {selectedMember.member.cmsId}
                         </Badge>
                     )}
+                    <Badge className="bg-slate-100 text-slate-700 border-none font-black text-[9px] px-3">
+                        AGE: {calculateDetailedAge(selectedMember.member.dob)}
+                    </Badge>
                 </div>
 
                 <div className="w-full space-y-4 mt-8">
@@ -437,20 +532,64 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
                 </div>
 
                 <div className="w-full space-y-3 mt-6">
-                    {selectedMember.member.membershipStatus !== "deceased" ? (
-                      <button 
-                        onClick={() => {
-                          setDeceasedMember(selectedMember.member);
-                          setIsDeceasedModalOpen(true);
-                        }}
-                        className="w-full py-3 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 border border-rose-200 transition-all shadow-sm"
-                      >
-                        <Heart className="w-4 h-4 fill-rose-600/20" /> Mark as Deceased
-                      </button>
+                    {selectedMember.member.isActive ? (
+                        <>
+                            {selectedMember.member.membershipStatus !== "deceased" ? (
+                              <button 
+                                onClick={() => {
+                                  setDeceasedMember(selectedMember.member);
+                                  setIsDeceasedModalOpen(true);
+                                }}
+                                className="w-full py-3 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 border border-rose-200 transition-all shadow-sm"
+                              >
+                                <Heart className="w-4 h-4 fill-rose-600/20" /> Mark as Deceased
+                              </button>
+                            ) : (
+                              <div className="w-full py-3 bg-slate-900 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg">
+                                <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Status: Deceased
+                              </div>
+                            )}
+                        </>
                     ) : (
-                      <div className="w-full py-3 bg-slate-900 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Status: Deceased
-                      </div>
+                        <div className="space-y-4">
+                            {!isReactivating ? (
+                                <button 
+                                    onClick={() => setIsReactivating(true)}
+                                    className="w-full py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg shadow-rose-200 transition-all"
+                                >
+                                    <RefreshCw className="w-4 h-4" /> Reactivate Member
+                                </button>
+                            ) : (
+                                <div className="space-y-3 p-4 bg-white rounded-2xl border border-rose-100 shadow-sm animate-in fade-in zoom-in-95">
+                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest text-center mb-1">Restoration Reason</p>
+                                    <textarea 
+                                        value={reactivationReason}
+                                        onChange={(e) => setReactivationReason(e.target.value)}
+                                        placeholder="Explain restoration rationale..."
+                                        className="w-full min-h-[80px] text-xs font-bold p-3 bg-slate-50 border-none rounded-xl focus:ring-1 focus:ring-rose-500 resize-none"
+                                    />
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <button 
+                                            onClick={() => setIsReactivating(false)}
+                                            className="py-2 bg-slate-100 text-slate-500 rounded-xl font-black text-[9px] uppercase tracking-widest"
+                                        >
+                                            Abort
+                                        </button>
+                                        <button 
+                                            onClick={handleReactivate}
+                                            disabled={reactivateMutation.isPending}
+                                            className="py-2 bg-rose-600 text-white rounded-xl font-black text-[9px] uppercase tracking-widest flex items-center justify-center gap-1.5"
+                                        >
+                                            {reactivateMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <ShieldCheck className="w-3 h-3" />}
+                                            Restore
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                            <div className="w-full py-3 bg-rose-50 text-rose-600 rounded-2xl font-black text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 border border-rose-100">
+                                <ShieldAlert className="w-4 h-4" /> Account Suspended
+                            </div>
+                        </div>
                     )}
                 </div>
 
@@ -460,7 +599,7 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
                 </div>
               </div>
 
-              {/* Main Content - Detailed Dossier */}
+              {/* Main Content - Detailed Profile */}
               <div className="flex-1 p-8 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200">
                  <div className="space-y-8">
                     {/* Identity Detail Grid */}
@@ -571,11 +710,11 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
                         )}
                     </section>
 
-                    {/* Applications Ledger */}
+                    {/* Application History */}
                     <section>
                         <div className="flex items-center justify-between mb-4">
                             <h4 className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em] flex items-center gap-2">
-                               Recent Aid Applications <div className="h-px w-24 bg-slate-50" />
+                               Recent Application History <div className="h-px w-24 bg-slate-50" />
                             </h4>
                             <Badge variant="outline" className="h-5 text-[9px] font-black border-slate-100 text-slate-400 uppercase">
                                Total History: {selectedMember.totalApplications}
@@ -606,7 +745,7 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
                                                 </div>
                                                 <div className="flex items-center gap-3 text-slate-400 font-bold text-[9px] uppercase tracking-widest">
                                                     <span className="flex items-center gap-1"><MapPin className="w-2.5 h-2.5" /> Stage: {app.currentStage}</span>
-                                                    <span className="flex items-center gap-1 text-slate-300 underline underline-offset-2 cursor-pointer hover:text-emerald-600">Audit Detailed Log</span>
+                                                    <span className="flex items-center gap-1 text-slate-300 underline underline-offset-2 cursor-pointer hover:text-emerald-600">View Detailed Activity</span>
                                                 </div>
                                             </div>
                                             <ChevronRight className="w-4 h-4 text-slate-200 group-hover:text-emerald-500 group-hover:translate-x-1 transition-all" />
@@ -618,9 +757,11 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
                     </section>
 
                     {/* Death Claim Proxy Generation for Division Admin */}
-                    <section className="pt-4">
-                        <GenerateDeathLinkSection sfaId={selectedMember.member.sfaId} />
-                    </section>
+                    {selectedMember.member.membershipStatus === "deceased" && (
+                        <section className="pt-4">
+                            <GenerateDeathLinkSection sfaId={selectedMember.member.sfaId} />
+                        </section>
+                    )}
                  </div>
               </div>
             </motion.div>
@@ -654,7 +795,7 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
                 </div>
                 <div>
                   <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Members Selected</p>
-                  <p className="text-sm font-bold">Ready for administrative recruitment</p>
+                  <p className="text-sm font-bold">Ready for administrative processing</p>
                 </div>
              </div>
 
@@ -717,7 +858,7 @@ export default function LobbyMembersPage({ isDivisionRegistry = false }) {
         onSuccess={() => {
            // Refetch data to update status in UI
            toast.success("Member status updated to Deceased");
-           setSelectedMember(null); // Close dossier
+           setSelectedMember(null); // Close profile view
         }}
       />
     </div>
@@ -760,7 +901,7 @@ function PastMembersList({ members, isLoading }) {
           </div>
           <div>
             <CardTitle className="text-2xl font-black tracking-tight uppercase">Divisional Archive</CardTitle>
-            <CardDescription className="text-slate-400 font-black uppercase tracking-[0.2em] text-[8px] mt-1">Audit Protocol: Outbound Personnel Transaction Log (Division Level)</CardDescription>
+            <CardDescription className="text-slate-400 font-black uppercase tracking-[0.2em] text-[8px] mt-1">Verification Log: Outbound Personnel Transaction Log (Division Level)</CardDescription>
           </div>
         </div>
       </CardHeader>

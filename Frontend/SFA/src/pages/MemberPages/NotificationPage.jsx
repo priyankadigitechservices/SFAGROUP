@@ -8,22 +8,14 @@ import {
   Clock, 
   Check, 
   Trash2,
-  ExternalLink,
   ChevronRight,
-  Filter,
-  Settings
+  ShieldCheck,
+  Zap,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/services/api/api";
@@ -35,7 +27,6 @@ export default function NotificationPage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("all");
 
-  // Fetch notifications
   const { data, isLoading } = useQuery({
     queryKey: ["notifications", activeTab],
     queryFn: async () => {
@@ -47,7 +38,6 @@ export default function NotificationPage() {
 
   const notifications = data?.notifications || [];
 
-  // Mutations
   const markReadMutation = useMutation({
     mutationFn: (id) => axiosInstance.put(`/notifications/${id}/read`),
     onSuccess: () => queryClient.invalidateQueries(["notifications"]),
@@ -69,21 +59,18 @@ export default function NotificationPage() {
     },
   });
 
-  const getNotifIcon = (type) => {
+  const getNotifMarker = (type, isRead) => {
+    if (isRead) return <div className="w-1.5 h-1.5 rounded-full bg-slate-200"></div>;
     switch (type) {
       case "SUCCESS":
       case "APPROVAL":
-        return <CheckCircle className="h-5 w-5 text-green-500" />;
+        return <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>;
       case "WARNING":
-        return <AlertTriangle className="h-5 w-5 text-amber-500" />;
+        return <div className="w-1.5 h-1.5 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.5)]"></div>;
       case "ERROR":
-        return <XCircle className="h-5 w-5 text-red-500" />;
-      case "PAYMENT":
-        return <Badge variant="outline" className="p-1 bg-blue-50 border-blue-200"><Info className="h-4 w-4 text-blue-500" /></Badge>;
-      case "ANNOUNCEMENT":
-        return <Bell className="h-5 w-5 text-indigo-500" />;
+        return <div className="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.5)]"></div>;
       default:
-        return <Info className="h-5 w-5 text-gray-400" />;
+        return <div className="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]"></div>;
     }
   };
 
@@ -93,146 +80,152 @@ export default function NotificationPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50/50 p-4 md:p-8">
-      <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-black text-gray-900 flex items-center gap-3">
-              <Bell className="h-8 w-8 text-blue-600" />
-              Notifications
-            </h1>
-            <p className="text-gray-500 text-sm mt-1 font-medium">Keep track of your membership activity and updates.</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button 
+    <div className="container mx-auto p-2 sm:p-4 animate-fadeIn max-w-5xl pb-24">
+      {/* ── Header ── */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-[#d0daea] pb-6 mb-6">
+        <div className="flex items-center gap-3 sm:gap-4">
+           <div className="w-1.5 h-12 bg-[#1a3a6b] rounded-full hidden sm:block"></div>
+           <div>
+              <h1 className="text-xl sm:text-2xl font-black text-[#1a3a6b] tracking-tight leading-none">
+                Notifications
+              </h1>
+              <p className="text-[10px] text-slate-400 font-bold mt-2 flex items-center gap-2 leading-none">
+                 Stay updated <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span> with your account activity
+              </p>
+           </div>
+        </div>
+        <div className="flex items-center gap-2">
+           <Button 
                 variant="outline" 
                 size="sm" 
-                className="font-bold gap-2 text-blue-600 border-blue-200 hover:bg-blue-50"
+                className="rounded-sm h-10 font-bold text-[10px] tracking-widest border-[#d0daea] text-[#1a3a6b] hover:bg-[#f0f4fa] px-6"
                 onClick={() => markAllReadMutation.mutate()}
                 disabled={notifications.every(n => n.isRead)}
             >
-              <Check className="h-4 w-4" /> Mark all read
-            </Button>
-          </div>
+              <Check className="h-3.5 w-3.5 mr-2" /> Mark All Read
+           </Button>
         </div>
+      </div>
 
-        {/* Content */}
-        <Card className="border-none shadow-xl shadow-blue-900/5 overflow-hidden bg-white/80 backdrop-blur-sm">
-          <CardHeader className="border-b bg-gray-50/50 p-0">
-             <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
-                <div className="flex items-center justify-between px-6 pt-2">
-                    <TabsList className="bg-transparent gap-4">
-                        <TabsTrigger value="all" className="data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-blue-600 data-[state=active]:shadow-none rounded-none px-2 py-4 font-bold text-gray-500 data-[state=active]:text-blue-600">All</TabsTrigger>
-                        <TabsTrigger value="unread" className="data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-blue-600 data-[state=active]:shadow-none rounded-none px-2 py-4 font-bold text-gray-500 data-[state=active]:text-blue-600">Unread</TabsTrigger>
-                    </TabsList>
-                </div>
-             </Tabs>
-          </CardHeader>
-          <CardContent className="p-0">
-            {isLoading ? (
-              <div className="py-20 text-center space-y-4">
-                <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-                <p className="text-gray-500 font-bold animate-pulse">Syncing your activity...</p>
-              </div>
-            ) : notifications.length === 0 ? (
-              <div className="py-24 text-center">
-                <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <Bell className="h-10 w-10 text-gray-300" />
-                </div>
-                <h3 className="text-lg font-bold text-gray-900">Quiet for now</h3>
-                <p className="text-gray-500 text-sm mt-1">You don't have any {activeTab === "unread" ? "unread " : ""}notifications.</p>
-              </div>
-            ) : (
-              <div className="divide-y divide-gray-100">
-                {notifications.map((notif) => (
-                  <div 
-                    key={notif._id}
-                    className={`group relative flex items-start gap-4 p-6 transition-all hover:bg-blue-50/30 cursor-pointer ${!notif.isRead ? "bg-blue-50/20" : ""}`}
-                    onClick={() => handleNotifClick(notif)}
-                  >
-                    <div className={`p-2.5 rounded-xl shadow-sm border ${!notif.isRead ? "bg-white border-blue-100" : "bg-gray-50 border-gray-100"}`}>
-                      {getNotifIcon(notif.type)}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-4">
-                        <h4 className={`text-base truncate ${!notif.isRead ? "font-bold text-gray-900" : "font-semibold text-gray-600"}`}>
-                          {notif.title}
-                        </h4>
-                        <span className="text-[10px] font-black uppercase text-gray-400 whitespace-nowrap bg-gray-100 px-2 py-1 rounded">
-                          {format(new Date(notif.createdAt), "MMM d, h:mm a")}
-                        </span>
-                      </div>
-                      <p className={`text-sm mt-1 leading-relaxed ${!notif.isRead ? "text-gray-700 font-medium" : "text-gray-500"}`}>
-                        {notif.message}
-                      </p>
-                      
-                      <div className="flex items-center gap-4 mt-3">
-                        <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-blue-600">
-                          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-100 px-2 py-0 h-5">
-                             {notif.type}
-                          </Badge>
-                        </div>
-                        {notif.link && (
-                          <span className="flex items-center gap-1 text-[11px] font-bold text-blue-600 group-hover:underline">
-                            View details <ChevronRight className="h-3 w-3" />
-                          </span>
-                        )}
-                      </div>
-                    </div>
+      {/* ── Tabs ── */}
+      <Tabs defaultValue="all" className="w-full mb-6" onValueChange={setActiveTab}>
+          <TabsList className="bg-[#f0f4fa] p-1 border border-[#d0daea] rounded-sm h-auto flex gap-1 w-fit">
+               <TabsTrigger value="all" className="rounded-sm px-6 py-2 text-[10px] font-bold tracking-widest text-[#6b7a99] data-[state=active]:bg-white data-[state=active]:text-[#1a3a6b] data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-[#d0daea] transition-all">
+                All
+              </TabsTrigger>
+              <TabsTrigger value="unread" className="rounded-sm px-6 py-2 text-[10px] font-bold tracking-widest text-[#6b7a99] data-[state=active]:bg-white data-[state=active]:text-[#1a3a6b] data-[state=active]:shadow-sm data-[state=active]:border data-[state=active]:border-[#d0daea] transition-all">
+                Unread
+              </TabsTrigger>
+          </TabsList>
+      </Tabs>
 
-                    {/* Actions */}
-                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                       {!notif.isRead && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 text-blue-600 hover:bg-white hover:text-blue-700 border shadow-sm"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                markReadMutation.mutate(notif._id);
-                            }}
-                          >
-                            <Check className="h-4 w-4" />
-                          </Button>
-                       )}
-                       <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-8 w-8 text-gray-400 hover:bg-white hover:text-red-600 border shadow-sm"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            deleteMutation.mutate(notif._id);
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+      {/* ── Content ── */}
+      <Card className="border border-[#d0daea] rounded-sm shadow-md overflow-hidden bg-white">
+        <CardContent className="p-0">
+          {isLoading ? (
+            <div className="py-24 text-center space-y-4">
+              <Loader2 className="w-10 h-10 animate-spin text-[#1a3a6b] mx-auto" />
+              <p className="text-[10px] font-bold tracking-wider text-slate-300">Syncing updates...</p>
+            </div>
+          ) : notifications.length === 0 ? (
+            <div className="py-32 text-center">
+              <div className="w-16 h-16 bg-slate-50 border border-[#d0daea] rounded-sm flex items-center justify-center mx-auto mb-4">
+                <Bell className="h-8 w-8 text-slate-200" />
+              </div>
+              <h3 className="text-xl font-black text-[#1a3a6b] tracking-tight">No Notifications</h3>
+              <p className="text-[10px] text-slate-400 font-bold mt-2">{activeTab === "unread" ? "You've read all your recent updates." : "Notification history is empty."}</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[#eff2f8]">
+              {notifications.map((notif) => (
+                <div 
+                  key={notif._id}
+                  className={`group relative flex items-start gap-4 p-5 sm:p-6 transition-colors hover:bg-[#fafbfe] cursor-pointer ${!notif.isRead ? "bg-[#f0f4fa]/30" : ""}`}
+                  onClick={() => handleNotifClick(notif)}
+                >
+                  {/* Marker Strip */}
+                  <div className={`absolute left-0 top-0 bottom-0 w-1 transition-colors ${!notif.isRead ? "bg-[#1a3a6b]" : "bg-transparent group-hover:bg-slate-100"}`} />
+
+                  {/* Icon Marker */}
+                  <div className="mt-1 shrink-0">
+                     {getNotifMarker(notif.type, notif.isRead)}
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
-        {/* Info Card */}
-        <div className="bg-blue-600 rounded-2xl p-6 text-white flex items-center justify-between shadow-lg shadow-blue-500/20">
-          <div className="flex items-center gap-4">
-             <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-md">
-                <Settings className="h-6 w-6 text-white" />
-             </div>
-             <div>
-                <h4 className="font-bold text-lg">Notification Preferences</h4>
-                <p className="text-blue-100 text-sm">Manage how and when you receive updates.</p>
-             </div>
-          </div>
-          <Button 
-            className="bg-white text-blue-600 hover:bg-blue-50 font-bold"
-            onClick={() => navigate("/member/settings")}
-          >
-            Update Settings
-          </Button>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-4 mb-2">
+                       <div className="flex flex-col">
+                          <h4 className={`text-[13px] tracking-tight leading-none ${!notif.isRead ? "font-black text-[#1a3a6b]" : "font-bold text-slate-500"}`}>
+                            {notif.title}
+                          </h4>
+                          <span className="text-[9px] font-bold text-[#8ba3c7] mt-1.5">
+                            {format(new Date(notif.createdAt), "MMM d, yyyy")} • {format(new Date(notif.createdAt), "HH:mm")}
+                          </span>
+                       </div>
+                       <Badge variant="outline" className={`rounded-sm text-[8px] font-bold tracking-wider h-5 px-2 ${
+                          notif.type === 'APPROVAL' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' :
+                          notif.type === 'WARNING' ? 'bg-amber-50 text-amber-600 border-amber-100' :
+                          notif.type === 'ERROR' ? 'bg-rose-50 text-rose-600 border-rose-100' :
+                          'bg-blue-50 text-blue-600 border-blue-100'
+                       }`}>
+                          {notif.type.charAt(0) + notif.type.slice(1).toLowerCase()}
+                       </Badge>
+                    </div>
+                    
+                    <p className={`text-[11px] leading-relaxed mb-4 ${!notif.isRead ? "text-[#1a2b4a] font-black" : "text-slate-400 font-bold"}`}>
+                      {notif.message}
+                    </p>
+                    
+                    {notif.link && (
+                      <span className="inline-flex items-center gap-1.5 text-[9px] font-bold tracking-wider text-[#1a3a6b] hover:underline">
+                        View details <ChevronRight className="h-3 w-3" />
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Actions */}
+                  <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                     {!notif.isRead && (
+                        <button 
+                          className="w-8 h-8 rounded-sm bg-white border border-[#d0daea] flex items-center justify-center text-[#1a3a6b] hover:bg-[#1a3a6b] hover:text-white transition-all shadow-sm"
+                          onClick={(e) => { e.stopPropagation(); markReadMutation.mutate(notif._id); }}
+                          title="Mark as read"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                        </button>
+                     )}
+                     <button 
+                      className="w-8 h-8 rounded-sm bg-white border border-[#d0daea] flex items-center justify-center text-slate-400 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-all shadow-sm"
+                      onClick={(e) => { e.stopPropagation(); deleteMutation.mutate(notif._id); }}
+                      title="Delete notification"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* ── Footer Guidance ── */}
+      <div className="flex items-center justify-between p-6 bg-[#fafbfe] border border-[#d0daea] rounded-sm mt-8 shadow-sm">
+        <div className="flex items-center gap-4">
+           <div className="w-10 h-10 bg-white border border-[#d0daea] rounded-sm flex items-center justify-center shadow-sm">
+              <ShieldCheck className="h-5 w-5 text-[#1a3a6b]" />
+           </div>
+           <div>
+              <h4 className="text-[11px] font-bold text-[#1a3a6b]">Notification Settings</h4>
+              <p className="text-[9px] font-bold text-slate-400 mt-1">Customize how you receive updates and alerts.</p>
+           </div>
         </div>
+        <Button 
+          variant="outline"
+          className="rounded-sm border-[#d0daea] text-[#1a3a6b] font-bold text-[10px] tracking-widest px-6 h-10"
+          onClick={() => navigate("/member/settings")}
+        >
+          Update Settings
+        </Button>
       </div>
     </div>
   );

@@ -8,7 +8,7 @@ export default function CollectionCyclePage() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 pb-12">
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-blue-700 to-indigo-800 text-white py-10 px-8 mb-8 shadow-lg">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="w-full flex flex-col md:flex-row md:items-end justify-between gap-6 px-4 md:px-8">
           <div>
             <h1 className="text-4xl font-extrabold mb-2 tracking-tight">Collection Governance</h1>
             <p className="text-blue-100 text-lg opacity-90 font-medium">Manage cycles, verify institutional disbursements, and audit historical ledgers.</p>
@@ -16,7 +16,7 @@ export default function CollectionCyclePage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 md:px-8">
+      <div className="w-full px-4 md:px-8">
         <Tabs defaultValue="cycle" className="w-full">
           <TabsList className="grid w-full md:w-[400px] grid-cols-2 mb-8 bg-white dark:bg-gray-800 p-1 rounded-xl shadow-sm border">
             <TabsTrigger 

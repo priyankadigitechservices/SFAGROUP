@@ -33,19 +33,19 @@ export default function ZoneMembersPage() {
   });
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div className="p-4 sm:p-8 bg-gray-50 min-h-screen">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-            <Building className="w-8 h-8 text-indigo-600" />
+          <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
+            <Building className="w-6 h-6 sm:w-8 sm:h-8 text-indigo-600" />
             Zonal Personnel Archive
           </h1>
-          <p className="text-slate-500 font-bold mt-1 text-sm">Managing inter-zonal personnel movement and historical database for the command.</p>
+          <p className="text-slate-500 font-bold mt-1 text-[10px] sm:text-sm">Managing inter-zonal personnel movement and historical database for the command.</p>
         </div>
       </div>
 
       <Tabs defaultValue="past" className="space-y-6">
-        <TabsList className="bg-white/50 backdrop-blur-md p-1.5 rounded-2xl h-14 w-full md:w-auto self-start border border-white/50 shadow-sm">
+        <TabsList className="bg-white/50 backdrop-blur-md p-1 rounded-2xl h-11 w-full md:w-auto self-start border border-white/50 shadow-sm">
           <TabsTrigger value="past" className="rounded-xl h-full px-8 font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:text-indigo-600 data-[state=active]:shadow-sm">
             Historical Archive (Inter-Zone)
           </TabsTrigger>
@@ -74,9 +74,9 @@ function PastMembersList({ members, isLoading }) {
   if (members.length === 0) {
     return (
       <Card className="border-none shadow-xl bg-white/50 backdrop-blur-sm overflow-hidden rounded-[2rem]">
-        <CardContent className="p-16 text-center">
-          <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
-            <History className="w-10 h-10 text-slate-300" />
+        <CardContent className="p-8 sm:p-16 text-center">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <History className="w-8 h-8 sm:w-10 sm:h-10 text-slate-300" />
           </div>
           <h3 className="text-xl font-black text-slate-900 mb-2">No Historical Data</h3>
           <p className="text-slate-500 font-medium max-w-xs mx-auto">No members have been transferred out of this zone recently.</p>
@@ -95,7 +95,7 @@ function PastMembersList({ members, isLoading }) {
           </div>
           <div>
             <CardTitle className="text-2xl font-black tracking-tight uppercase">Zonal Transaction Archive</CardTitle>
-            <CardDescription className="text-slate-400 font-black uppercase tracking-[0.2em] text-[8px] mt-1">Audit Protocol: Outbound Inter-Zone Movement Ledger</CardDescription>
+            <CardDescription className="text-slate-400 font-black uppercase tracking-[0.2em] text-[8px] mt-1">Verification Log: Outbound Inter-Zone Movement History</CardDescription>
           </div>
         </div>
       </CardHeader>

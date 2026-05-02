@@ -23,6 +23,7 @@ import axiosInstance, { deleteAnnouncement } from "@/services/api/api";
 export default function DivisionAnnouncementsPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editAnn, setEditAnn] = useState(null);
+  const [activeFilters, setActiveFilters] = useState({});
 
   // React Query client for cache invalidation
   const queryClient = useQueryClient();
@@ -42,17 +43,23 @@ export default function DivisionAnnouncementsPage() {
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ["divisionAnnouncements"],
+    queryKey: ["divisionAnnouncements", activeFilters],
     queryFn: async () => {
       try {
-        const res = await axiosInstance.get("/division-admin/announcements");
+        const res = await axiosInstance.get("/division-admin/announcements", {
+          params: activeFilters
+        });
         return res.data.allAnnouncements || [];
       } catch (err) {
         console.error("Error fetching announcements:", err);
-        // throw new Error("Failed to fetch announcements");
+        return [];
       }
     },
   });
+
+  const handleFilterChange = (filters) => {
+    setActiveFilters(filters);
+  };
   const handleEdit = (announcement) => setEditAnn(announcement);
 
   // ✅ DELETE announcement handler
@@ -82,17 +89,17 @@ export default function DivisionAnnouncementsPage() {
           transition={{ duration: 0.4 }}
           className="flex justify-between items-center"
         >
-          <h1 className="text-2xl font-bold">Division Announcements</h1>
+          <h1 className="text-2xl font-black text-[#1a3a6b] uppercase tracking-tight">Broadcast Hub</h1>
           <Button
             className="bg-blue-600 hover:bg-blue-700 shadow-md cursor-pointer"
             onClick={() => setIsCreateOpen(true)}
           >
-            <Plus className="mr-2 h-4 w-4" /> Create Announcement
+            <Plus className="mr-2 h-4 w-4" /> Create Broadcast
           </Button>
         </motion.div>
 
         {/* Filters */}
-        <AnnouncementFilters />
+        <AnnouncementFilters onFilterChange={handleFilterChange} />
 
         {/* Announcements List */}
         <Card className="shadow-md rounded-2xl">
@@ -144,11 +151,14 @@ export default function DivisionAnnouncementsPage() {
                                   {a.priority}
                                 </Badge>
                               </div>
-                              <p className="text-gray-600 mb-4">{a.content}</p>
+                              <div 
+                                className="text-gray-600 mb-4 whitespace-pre-wrap break-words line-clamp-3 prose prose-sm max-w-none"
+                                dangerouslySetInnerHTML={{ __html: a.content }}
+                              />
                               <div className="flex flex-wrap gap-4 text-sm text-gray-500">
                                 <div className="flex items-center">
                                   <Calendar className="h-4 w-4 mr-1" />
-                                  {new Date(a.createdAt).toLocaleDateString()}
+                                  {new Date(a.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()}
                                 </div>
                                 <div className="flex items-center">
                                   <User className="h-4 w-4 mr-1" />

@@ -12,11 +12,14 @@ const logger = require("../utils/logger");
 const { LegacyHistory } = require("../Models/legacyHistorySchema");
 const { MemberAssignment } = require("../Models/memberSchema");
 const { MemberContribution } = require("../Models/memberContributionSchema");
+const { DeactivationRequest } = require("../Models/deactivationRequestSchema");
 const FinancialHelpRequest = require("../Models/financialRequestSchema");
 const checkIdentityConflict = require("../utils/checkIdentityConflict");
 const FormReferenceNumberGenerator = require("../utils/FormReferenceNumberGenerator");
 const { TransferRequest } = require("../Models/transferRequestSchema");
 const bcrypt = require("bcrypt");
+const { MemberWallet } = require("../Models/walletSchema");
+const GlobalConfig = require("../Models/globalConfigSchema");
 
 const getPastMembers = async (req, res) => {
   try {
@@ -38,7 +41,7 @@ const getPastMembers = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      members: pastMembers
+      data: pastMembers
     });
   } catch (error) {
     console.error("Error fetching division past members:", error);
@@ -62,14 +65,42 @@ const manualMemberCreation = async (req, res) => {
       whatsappNumber,
       email,
       designation,
+      department,
+      subDepartment,
       bloodGroup,
       currentStatus,
       nominees,
       notes,
+      gender,
       hqId, // Selected Lobby ID
     } = req.body;
 
     const { division, zone } = req.user;
+    const reviewerId = req.user.id;
+
+    /* ===============================
+       AGE & STATUS VALIDATION
+    =============================== */
+    const config = await GlobalConfig.findOne({ configType: "membership_rules" });
+    const minAge = config?.minJoinAge || 18;
+    const maxAge = config?.maxJoinAge || 60;
+
+    const birthDate = new Date(dateOfBirth);
+    const today = new Date();
+    let years = today.getFullYear() - birthDate.getFullYear();
+    const m = today.getMonth() - birthDate.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+      years--;
+    }
+
+    if (years < minAge) throw new Error(`AGE_TOO_YOUNG|${minAge}`);
+    if (years >= maxAge) throw new Error(`AGE_TOO_OLD|${maxAge}`);
+
+    const normalizedStatus = currentStatus?.trim().toLowerCase() || "working";
+    const allowedWorkingStatus = ["working", "railway sick", "private sick", "absent"];
+    if (!allowedWorkingStatus.includes(normalizedStatus)) {
+      throw new Error("INVALID_WORKING_STATUS");
+    }
 
     // 1. Check for duplicates
     const hasConflict = await checkIdentityConflict({
@@ -83,9 +114,13 @@ const manualMemberCreation = async (req, res) => {
       throw new Error("IDENTITY_CONFLICT");
     }
 
-    const emailExists = await User.findOne({ email }).session(session);
-    if (emailExists) {
-      throw new Error("EMAIL_EXISTS");
+    const userExists = await User.findOne({ 
+      $or: [{ email: email.toLowerCase() }, { phone }] 
+    }).session(session);
+
+    if (userExists) {
+      if (userExists.email === email.toLowerCase()) throw new Error("EMAIL_EXISTS");
+      if (userExists.phone === phone) throw new Error("PHONE_EXISTS");
     }
 
     // 2. Generate Credentials
@@ -107,8 +142,11 @@ const manualMemberCreation = async (req, res) => {
       railway_zone: zone,
       hq: hqId,
       designation,
+      department,
+      subDepartment,
       role: ["Member"],
       membershipStatus: "pending",
+      gender: gender || "not specified",
       hasAcceptedTnC: true,
     });
 
@@ -137,11 +175,12 @@ const manualMemberCreation = async (req, res) => {
 
     const newForm = new Form({
       userId: newUser._id,
+      createdBy: reviewerId,
       formId: FormReferenceNumberGenerator("SFA"),
       formStatus: "pending",
       isActive: true,
       formName: "SFA Membership Enrollment (Manual Entry)",
-      workingStatus: currentStatus?.toLowerCase() || "working",
+      workingStatus: normalizedStatus,
       joiningDate: new Date(),
       currentStage: "HQ",
       formData: {
@@ -149,9 +188,13 @@ const manualMemberCreation = async (req, res) => {
         pfNumber: pfNumber?.toUpperCase(),
         hrmsId: hrmsId?.toUpperCase(),
         cmsId: cmsId?.toUpperCase(),
+        gender,
         bloodGroup,
         dateOfBirth,
         whatsappNumber,
+        department,
+        subDepartment,
+        designation,
         hrmsScreenshot: hrmsFile.secure_url,
         chalakDalScreenshot: chalakDalFile.secure_url,
         nominees: parsedNominees,
@@ -191,6 +234,36 @@ const manualMemberCreation = async (req, res) => {
       });
     }
 
+    if (error.message === "PHONE_EXISTS") {
+      return res.status(409).json({
+        success: false,
+        message: "A user with this phone number already exists.",
+      });
+    }
+
+    if (error.message.startsWith("AGE_TOO_YOUNG")) {
+      const min = error.message.split("|")[1];
+      return res.status(400).json({
+        success: false,
+        message: `Member must be at least ${min} years old to join SFA.`,
+      });
+    }
+
+    if (error.message.startsWith("AGE_TOO_OLD")) {
+      const max = error.message.split("|")[1];
+      return res.status(400).json({
+        success: false,
+        message: `Member exceeded the maximum joining age of ${max} years.`,
+      });
+    }
+
+    if (error.message === "INVALID_WORKING_STATUS") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Working Status! Only 'Working' and allowed statuses are permitted.",
+      });
+    }
+
     console.error("❌ Error in manualMemberCreation (Division):", error);
     return res.status(500).json({
       success: false,
@@ -222,7 +295,33 @@ const getDivisionDashboardStats = async (req, res) => {
       hqs
     ] = await Promise.all([
       User.countDocuments({ division: divisionId, role: "Member", sfaId: { $ne: null }, isActive: true }),
-      Form.countDocuments({ ...hqApprovedFilter, formStatus: "pending" }),
+      (async () => {
+        try {
+          const result = await Form.aggregate([
+            {
+              $lookup: {
+                from: "users",
+                localField: "userId",
+                foreignField: "_id",
+                as: "user",
+              },
+            },
+            { $unwind: "$user" },
+            {
+              $match: {
+                "user.division": new mongoose.Types.ObjectId(divisionId),
+                "approvalFlow.hqAdmin.status": "approved",
+                formStatus: "pending",
+              },
+            },
+            { $count: "total" },
+          ]);
+          return result[0]?.total || 0;
+        } catch (err) {
+          console.error("Aggregation Error counting join requests:", err);
+          return 0;
+        }
+      })(),
       // Optimized Help Request Count for Division using Aggregation
       (async () => {
         try {
@@ -236,7 +335,10 @@ const getDivisionDashboardStats = async (req, res) => {
               }
             },
             { $unwind: "$member" },
-            { $match: { "member.division": new mongoose.Types.ObjectId(divisionId) } },
+            { $match: { 
+              "member.division": new mongoose.Types.ObjectId(divisionId),
+              currentStatus: { $nin: ["submitted", "hq_rejected"] }
+            } },
             { $count: "total" }
           ]);
           return result[0]?.total || 0;
@@ -277,16 +379,13 @@ const getDivisionDashboardStats = async (req, res) => {
 
 const getDivisionHQs = async (req, res) => {
   try {
-    // Find distinct hq IDs for this division
-    const hqIds = await User.distinct("hq", {
-      division: req.user.division,
-    });
-    // Fetch hq details in parallel
-    const hqDetails = await Promise.all(
-      hqIds.map((id) => HQ.findById(id).lean())
-    );
+    const divisionId = req.user.division;
+    const hqDetails = await HQ.find({ division: divisionId }).sort({ name: 1 }).lean();
 
-    return res.status(200).json({ hqs: hqDetails });
+    return res.status(200).json({ 
+      success: true, 
+      data: hqDetails 
+    });
   } catch (error) {
     console.error("Error fetching hqs:", error);
     return res.status(500).json({
@@ -1155,25 +1254,66 @@ const createAnnouncement = async (req, res) => {
 };
 const getAnnouncements = async (req, res) => {
   try {
-    const announcements = await Announcement.find({
-      createdBy: req.user.id,
-    })
+    const { priority, status, search, hq, division } = req.query;
+    
+    // Base filter: only show announcements created by this admin or for their division
+    const filter = {
+      $or: [
+        { createdBy: req.user.id },
+        { targetDivision: req.user.division },
+        { targetScope: "Global" }
+      ]
+    };
+
+    if (priority && priority !== "all") {
+      filter.priority = new RegExp(`^${priority}$`, 'i');
+    }
+
+    if (status && status !== "all") {
+      if (status === "active") filter.isActive = true;
+      if (status === "archived") filter.isArchived = true;
+    }
+
+    if (hq && hq !== "all") {
+      filter.targetHQ = hq;
+    }
+
+    if (division && division !== "all") {
+      filter.targetDivision = division;
+    }
+
+    if (search) {
+      filter.$and = filter.$and || [];
+      filter.$and.push({
+        $or: [
+          { title: { $regex: search, $options: "i" } },
+          { message: { $regex: search, $options: "i" } }
+        ]
+      });
+    }
+
+    const announcements = await Announcement.find(filter)
       .populate("targetHQ", "name")
       .populate("targetDivision", "name")
       .populate("targetZone", "name")
-      .populate("createdBy", "name");
+      .populate("createdBy", "name")
+      .sort({ createdAt: -1 });
 
     const allAnnouncements = announcements.map((ann) => ({
       id: ann.announcementId,
       title: ann.title,
       content: ann.message,
       date: ann.createdAt.toISOString().split("T")[0],
+      createdAt: ann.createdAt,
       author: ann.createdBy?.name || "Unknown",
       priority: ann.priority,
       status: ann.isActive ? "Active" : "Inactive",
-      division: ann.targetDivision?.name || "N/A",
-      hq: ann.targetHQ?.name || "N/A",
-      zone: ann.targetZone?.name || "N/A",
+      divisionName: ann.targetDivision?.name || "N/A",
+      division: ann.targetDivision?._id,
+      hqName: ann.targetHQ?.name || "N/A",
+      hq: ann.targetHQ?._id,
+      zoneName: ann.targetZone?.name || "N/A",
+      zone: ann.targetZone?._id,
       rolesAllowedToView: ann.rolesAllowedToView || [],
     }));
 
@@ -1337,6 +1477,7 @@ const getDivisionAdminApplications = async (req, res) => {
 
     const matchCondition = {
       "user.division": new mongoose.Types.ObjectId(division),
+      "approvalFlow.hqAdmin.status": "approved",
     };
 
     // Dynamic fields
@@ -1503,6 +1644,17 @@ const updateDivisionApprovalStatus = async (req, res) => {
     }
 
     /* ===============================
+       MAKER-CHECKER VALIDATION
+    =============================== */
+    if (
+      form.createdBy && 
+      form.createdBy.toString() === reviewerId.toString() && 
+      !req.user.isImpersonating
+    ) {
+      throw new Error("MAKER_CHECKER_VIOLATION");
+    }
+
+    /* ===============================
        PRE-CONDITIONS
     =============================== */
 
@@ -1603,6 +1755,16 @@ const updateDivisionApprovalStatus = async (req, res) => {
         isMasterAdminAction: !!req.user.isImpersonating,
       };
 
+      // Zone Admin has no role in membership approval — auto-approve to keep audit trail clean
+      form.approvalFlow.zoneAdmin = {
+        status: "approved",
+        reviewer: reviewerId,
+        reviewedAt: new Date(),
+        note: "Auto-approved: Zone Admin not a stage in membership approval",
+        isDecisionFinal: true,
+        isMasterAdminAction: !!req.user.isImpersonating,
+      };
+
       await form.save({ session });
       await session.commitTransaction();
       session.endSession();
@@ -1638,6 +1800,13 @@ const updateDivisionApprovalStatus = async (req, res) => {
       return res.status(403).json({
         success: false,
         message: "Decision has already been finalized and cannot be changed.",
+      });
+    }
+
+    if (error.message === "MAKER_CHECKER_VIOLATION") {
+      return res.status(403).json({
+        success: false,
+        message: "Security Protocol: You cannot approve an application that you manually created yourself.",
       });
     }
 
@@ -2136,6 +2305,26 @@ const terminateMembership = async (req, res) => {
       });
     }
 
+    // 2.1 Prevent Self-Termination
+    if (memberId === req.user.id) {
+      return res.status(400).json({
+        success: false,
+        message: "Security Protocol Violation: Self-termination is not permitted.",
+      });
+    }
+
+    // 2.2 Prevent terminating administrative roles
+    const ADMIN_ROLES = ["Master Admin", "Zone Admin", "Division Admin", "HQ Admin"];
+    const hasAdminRole = member.role.some(r => ADMIN_ROLES.includes(r));
+    
+    if (hasAdminRole) {
+       return res.status(403).json({
+         success: false,
+         message: "Operational Restriction: Terminating an administrative account is forbidden via this protocol.",
+       });
+    }
+
+
     // 3. Update Membership Record
     if (member.membershipRecordId) {
       await SfaMembershipDetails.findByIdAndUpdate(member.membershipRecordId, {
@@ -2179,114 +2368,84 @@ const markMemberAsDeceased = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
   try {
-    const { memberId, reason } = req.body;
+    const { memberId, reason, deathCertificateNumber } = req.body;
     const adminDivision = req.user.division;
     const { FinancialHelpRequest } = require("../Models/financialRequestSchema");
 
     // 1. Validate Member
     const member = await User.findById(memberId).session(session);
     if (!member) {
+      await session.abortTransaction();
       return res.status(404).json({ success: false, message: "Member not found" });
     }
 
     // 2. Authorization Check (Same Division)
     if (member.division.toString() !== adminDivision.toString()) {
+      await session.abortTransaction();
       return res.status(403).json({ 
         success: false, 
         message: "Unauthorized: Member does not belong to your division." 
       });
     }
 
+    // 2.1 NEW SECURITY: Mandatory Wallet Settlement
+    const wallet = await MemberWallet.findOne({ memberId }).session(session);
+    if (wallet && wallet.balance > 0) {
+      await session.abortTransaction();
+      return res.status(400).json({
+        success: false,
+        message: `DEACTIVATION BLOCKED: Member has an active wallet balance of ₹${wallet.balance}. All funds must be refunded or settled before a member can be marked as deceased.`,
+      });
+    }
+
+    // 2.2 NEW SECURITY: Mandatory Death Certificate
+    if (!req.file && !member.deathCertificateUrl) {
+      await session.abortTransaction();
+      return res.status(400).json({ success: false, message: "Death Certificate upload is mandatory for this initiation." });
+    }
+
     // 3. Handle Death Certificate Upload
-    let deathCertificateUrl = "";
+    let deathCertificateUrl = member.deathCertificateUrl || "";
     if (req.file) {
       const result = await uploadToCloudinary(req.file.buffer);
       deathCertificateUrl = result.secure_url;
     }
 
-    // 4. Update Membership Record
-    if (member.membershipRecordId) {
-      await SfaMembershipDetails.findByIdAndUpdate(member.membershipRecordId, {
-        isActive: false,
-        endDate: new Date(),
-        endReason: "deceased",
-        userEndReason: reason || "Marked as deceased by Division Admin",
-        $set: { "formData.deathCertificate": deathCertificateUrl }
-      }).session(session);
-    }
-
-    // 5. Update User Status
-    member.membershipStatus = "deceased";
-    member.isActive = false;
+    // 4. Update User Status to PENDING (The 7-Day Life Alarm Window)
+    member.membershipStatus = "deceased_pending";
+    // We do NOT set isActive to false yet, allowing the "Life Alarm" to be triggered by some automated system or simply keeping record.
+    // However, we should lock the account for most operations.
     member.statusHistory.push({
-      isActive: false,
-      reason: reason || "Member marked as deceased",
+      isActive: true, // Still marked active but state is 'pending_death'
+      reason: `Death claim initiation triggered by ${req.user.name}. Cooling period started.`,
       updatedBy: req.user.id,
       updatedAt: new Date()
     });
 
     await member.save({ session });
 
-    // 6. GENERATE DEATH CLAIM HELP REQUEST (AUTOMATIC)
-    const today = new Date();
-    const requestMonth = today.toLocaleString('default', { month: 'long' });
-    const requestYear = today.getFullYear();
+    // 5. TRIGGER LIFE ALARM NOTIFICATION
+    await notify({
+      recipientId: member._id,
+      senderId: req.user.id,
+      title: "🚨 URGENT: Life Alarm Triggered",
+      message: `A request to mark your account as DECEASED has been initiated by ${req.user.name}. If you are alive, please contact the Central Committee immediately to cancel this request. Finalization will occur in 7 days.`,
+      type: "ALERT",
+      metadata: { action: "life_alarm", expiryDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) }
+    });
 
-    // Check if request already exists for this month/year to avoid duplicates
-    const existingRequest = await FinancialHelpRequest.findOne({
-      memberId: member._id,
-      caseType: "death",
-      requestMonth,
-      requestYear
-    }).session(session);
-
-    if (!existingRequest) {
-      // Get Committee Members for automatic assignment
-      const committeeMembers = await User.find({
-        division: member.division,
-        role: "General Committee Member",
-        isActive: true
+    // 6. Record initiation in Membership Details
+    if (member.membershipRecordId) {
+      await SfaMembershipDetails.findByIdAndUpdate(member.membershipRecordId, {
+        $set: { 
+          pendingDeathInitiation: {
+            initiatedBy: req.user.id,
+            initiatedAt: new Date(),
+            deathCertificate: deathCertificateUrl,
+            deathCertificateNumber: deathCertificateNumber || "N/A"
+          }
+        }
       }).session(session);
-
-      const committeeReviews = committeeMembers.map(cm => ({
-        committeeMemberId: cm._id,
-        memberName: cm.name,
-        memberDesignation: "General Committee Member",
-        isLocked: false
-      }));
-
-      const deathClaimRequest = new FinancialHelpRequest({
-        memberId: member._id,
-        memberName: member.name,
-        memberCMSID: member.cmsId || member.hrmsId,
-        requestMonth,
-        requestYear,
-        briefDescription: `System Generated Death Claim: ${reason || "No specific remarks provided by administrator."}`,
-        caseType: "death",
-        verifiedStrategy: 'general',
-        currentStatus: "division_committee_review",
-        isManualInitiation: true,
-        initiatedBy: {
-          adminId: req.user.id,
-          adminName: req.user.name,
-          adminRole: "Division Admin"
-        },
-        paySlipFile: deathCertificateUrl || "DEATH_CERT_REQUIRED", 
-        declarationAccepted: true,
-        committeeReviews
-      });
-
-      deathClaimRequest.addHistory(
-        "MANUAL_INITIATION_DECEASED",
-        req.user.id,
-        req.user.name,
-        "Division Admin",
-        `Member marked as deceased. Automatic death claim case initiated. Remarks: ${reason || "None"}`,
-        "none",
-        "division_committee_review"
-      );
-
-      await deathClaimRequest.save({ session });
     }
 
     await session.commitTransaction();
@@ -2294,21 +2453,15 @@ const markMemberAsDeceased = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Member marked as deceased and Death Claim initiated.",
-      data: {
-        membershipStatus: "deceased",
-        deathCertificate: deathCertificateUrl
-      }
+      message: "Initiation successful. Member is now in 'Deceased Pending' state. 7-day Cooling period (Life Alarm) has started.",
+      coolingEndDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
     });
 
   } catch (error) {
     await session.abortTransaction();
     session.endSession();
     console.error("Error in markMemberAsDeceased:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Server error while marking member as deceased.",
-    });
+    return res.status(500).json({ success: false, message: "Server error while initiating death protocol." });
   }
 };
 
@@ -2599,7 +2752,184 @@ const initiateBulkManualRequests = async (req, res) => {
   }
 };
 
+/**
+ * GET /division/deactivation-requests
+ * Fetch pending deactivation requests for the division
+ */
+const getDivisionDeactivationRequests = async (req, res) => {
+  try {
+    const divisionId = req.user.division;
+    const requests = await DeactivationRequest.find({ divisionId, status: "pending" })
+      .populate("userId", "name sfaId email phone")
+      .populate("requestedBy", "name")
+      .populate("hqId", "name code")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({ success: true, requests });
+  } catch (error) {
+    console.error("Error fetching division deactivation requests:", error);
+    res.status(500).json({ success: false, message: "Server error while fetching requests." });
+  }
+};
+
+/**
+ * POST /division/review-deactivation-request
+ * Division Admin approves or rejects a deactivation request
+ */
+const reviewDeactivationRequest = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  try {
+    const { requestId, status, adminRemarks } = req.body;
+    const reviewerId = req.user.id;
+
+    if (!requestId || !["approved", "rejected"].includes(status)) {
+      return res.status(400).json({ success: false, message: "Request ID and a valid status (approved/rejected) are required." });
+    }
+
+    const request = await DeactivationRequest.findById(requestId).populate("userId").session(session);
+    if (!request) {
+      await session.abortTransaction();
+      return res.status(404).json({ success: false, message: "Request not found." });
+    }
+
+    if (request.status !== "pending") {
+      await session.abortTransaction();
+      return res.status(400).json({ success: false, message: "Request has already been processed." });
+    }
+
+    request.status = status;
+    request.reviewer = reviewerId;
+    request.reviewedAt = new Date();
+    request.adminRemarks = adminRemarks || "";
+    await request.save({ session });
+
+    if (status === "approved") {
+      const user = request.userId;
+      const isDeathRequest = request.requestType === "death";
+
+      user.isActive = false;
+      user.membershipStatus = isDeathRequest ? "deceased" : "suspended";
+
+      user.statusHistory.push({
+        isActive: false,
+        reason: isDeathRequest 
+          ? `Death confirmed by Division Admin. Initial report by Lobby Admin: ${request.reason}`
+          : `Deactivation approved by Division Admin. Original reason: ${request.reason}`,
+        updatedBy: reviewerId,
+        updatedAt: new Date()
+      });
+
+      // Update Membership Record
+      if (user.membershipRecordId) {
+        await SfaMembershipDetails.findByIdAndUpdate(user.membershipRecordId, {
+          isActive: false,
+          endDate: new Date(),
+          endReason: isDeathRequest ? "deceased" : "suspended",
+          userEndReason: `Approved ${isDeathRequest ? 'death' : 'deactivation'}: ${request.reason}`,
+          // Preserve death certificate if uploaded with the request
+          ...(isDeathRequest && request.proofDocument ? { "formData.deathCertificate": request.proofDocument } : {})
+        }).session(session);
+      }
+
+      await user.save({ session });
+
+      // Create Condolence Announcement if approved death notification
+      if (isDeathRequest) {
+        try {
+          const condolence = new Announcement({
+            title: `In Memoriam: ${user.name}`,
+            message: `The SFA family expresses deepest grief on the sad demise of ${user.name} (${user.sfaId}). We extend our heartfelt condolences to the family members and pray for the departed soul.`,
+            createdBy: reviewerId,
+            rolesAllowedToView: ["Master Admin", "Zone Admin", "Division Admin", "HQ Admin", "Collection Admin", "Member"],
+            rolesAllowedToCreate: ["Division Admin"],
+            priority: "High",
+            targetScope: "Division",
+            targetDivision: user.division, // Use the division from req.user? Actually member's division is safer
+            announcementType: "Condolence"
+          });
+          await condolence.save({ session });
+        } catch (annError) {
+          console.error("Failed to auto-generate condolence announcement:", annError);
+        }
+      }
+
+      // Log Activity using utility
+      try {
+        const { logActivity } = require("../utils/activityLogger");
+        await logActivity({
+          req,
+          action: isDeathRequest ? "Member Registered as Deceased" : "Member Deactivation Approved",
+          description: isDeathRequest 
+            ? `Verified and registered death of ${user.name} (${user.sfaId}). Condolence announcement issued.`
+            : `Approved deactivation of ${user.name} (${user.sfaId}). Requested by Lobby Admin.`,
+        });
+      } catch (logErr) {
+        console.error("Non-critical logging error during deactivation review:", logErr);
+      }
+    }
+
+    await session.commitTransaction();
+    res.status(200).json({ success: true, message: `Deactivation request ${status} successfully.` });
+
+  } catch (error) {
+    if (session.inTransaction()) await session.abortTransaction();
+    console.error("Error reviewing deactivation request:", error);
+    res.status(500).json({ success: false, message: "Server error while reviewing deactivation request." });
+  } finally {
+    session.endSession();
+  }
+};
+
+/**
+ * GET /member/:memberId/scrutiny-profile
+ * Detailed member profile for Division Admin (Profile + Contributions + Help Requests)
+ */
+const getMemberScrutinyProfile = async (req, res) => {
+  try {
+    const { memberId } = req.params;
+    
+    // 1. Basic User Profile
+    const user = await User.findById(memberId)
+      .populate("hq", "name code")
+      .populate("division", "name")
+      .populate("railway_zone", "name")
+      .select("-password -refreshToken");
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: "Member not found" });
+    }
+
+    // 2. Contribution History
+    const contributions = await MemberContribution.find({ memberId })
+      .populate({
+        path: "collectionId",
+        populate: { path: "beneficiaryId", select: "name sfaId" }
+      })
+      .sort({ createdAt: -1 });
+
+    // 3. Help Request History
+    const helpRequests = await FinancialHelpRequest.find({ memberId })
+      .populate("division", "name")
+      .populate("hq", "name")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        profile: user,
+        contributions,
+        helpRequests
+      }
+    });
+  } catch (error) {
+    console.error("Error fetching scrutiny profile:", error);
+    res.status(500).json({ success: false, message: "Server error while fetching member profile" });
+  }
+};
+
 module.exports = {
+
   getDivisionDashboardStats,
   getDivisionHQs,
   getMembersHQWise,
@@ -2636,5 +2966,8 @@ module.exports = {
   getCoordinatorYearlyReport,
   manualMemberCreation,
   getPastMembers,
-  markMemberAsDeceased
+  markMemberAsDeceased,
+  getDivisionDeactivationRequests,
+  reviewDeactivationRequest,
+  getMemberScrutinyProfile
 };

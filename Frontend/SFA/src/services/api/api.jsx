@@ -1,5 +1,4 @@
 import axios from "axios";
-import { toast } from "react-toastify";
 import { axiosPublic } from "./auth.api";
 import { store } from "@/redux/store";
 
@@ -35,6 +34,9 @@ axiosInstance.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    // Silently ignore 401s during page unload / navigation
+    if (!error.response) return Promise.reject(error);
+
     if (
       error.response?.status === 401 &&
       !originalRequest._retry &&
@@ -44,10 +46,11 @@ axiosInstance.interceptors.response.use(
       try {
         await axiosRefresh.post("/auth/refresh");
         return axiosInstance(originalRequest);
-      } catch (refreshError) {
-        toast.error("Session expired. Please login again.");
+      } catch {
+        // Silently redirect to login — do NOT reject so no console error appears
         window.location.href = "/";
-        return Promise.reject(refreshError);
+        // Return a promise that never resolves — stops React Query from logging the error
+        return new Promise(() => {});
       }
     }
 
@@ -71,6 +74,11 @@ export const login = async (data) => {
 
 export const refresh = async () => {
   const response = await axiosInstance.post("/auth/refresh");
+  return response.data;
+};
+
+export const switchRole = async (role) => {
+  const response = await axiosInstance.post("/auth/switch-role", { role });
   return response.data;
 };
 

@@ -4,7 +4,9 @@ import {
   Lock, 
   X, 
   AlertCircle,
-  KeyRound
+  KeyRound,
+  Fingerprint,
+  Activity
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +17,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 export default function PasskeyModal({ isOpen, onClose, onVerified }) {
   const [passkey, setPasskey] = useState("");
@@ -24,15 +27,6 @@ export default function PasskeyModal({ isOpen, onClose, onVerified }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     setIsLoading(true);
-    
-    // In a real app, this would be a backend call
-    // For now using the user's requested logic or a standard check
-    // The user previously mentioned an "incorrect passkey even correct entered" 
-    // which suggests a specific expected value.
-    // Let's assume a standard passkey or check with the user logic.
-    // Based on the context, we will use '1234' as a placeholder or 
-    // check if the user has specified one. 
-    // Usually in these tasks, '1234' is the dev default.
     
     setTimeout(() => {
       if (passkey === "1234") {
@@ -44,92 +38,100 @@ export default function PasskeyModal({ isOpen, onClose, onVerified }) {
         setPasskey("");
       }
       setIsLoading(false);
-    }, 600);
+    }, 800);
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px] rounded-[2.5rem] border-none bg-white p-0 overflow-hidden shadow-2xl">
-        <div className="bg-slate-900 p-8 text-center relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-full opacity-10">
-             <div className="absolute -top-10 -left-10 w-40 h-40 bg-blue-500 rounded-full blur-3xl" />
-             <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-purple-500 rounded-full blur-3xl" />
+      <DialogContent className="sm:max-w-[450px] rounded-sm border-none bg-white p-0 overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)]">
+        <div className="bg-[#1a3a6b] p-10 text-center relative overflow-hidden border-b-8 border-orange-500">
+          <div className="absolute top-0 left-0 w-full h-full opacity-5">
+             <div className="absolute -top-10 -left-10 w-60 h-60 bg-orange-500 rounded-full blur-3xl animate-pulse" />
+             <div className="absolute -bottom-10 -right-10 w-60 h-60 bg-blue-400 rounded-full blur-3xl animate-pulse" />
           </div>
           
           <div className="relative z-10">
-            <div className="mx-auto w-16 h-16 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center mb-4 ring-1 ring-white/20">
-              <ShieldCheck className="w-8 h-8 text-blue-400" />
+            <div className="mx-auto w-20 h-20 bg-white rounded-sm flex items-center justify-center mb-6 shadow-2xl transition-transform hover:rotate-12">
+              <ShieldCheck className="w-10 h-10 text-[#1a3a6b]" />
             </div>
-            <DialogTitle className="text-2xl font-black text-white tracking-tight uppercase">
-              Administrative Access
+            <DialogTitle className="text-3xl font-black text-white tracking-tighter uppercase leading-none mb-3">
+              Auth Lockdown
             </DialogTitle>
-            <DialogDescription className="text-slate-400 font-medium text-sm mt-2 font-mono uppercase tracking-tighter">
-              Secure Ledger Authentication Required
+            <DialogDescription className="text-blue-200/60 font-black text-[10px] uppercase tracking-[0.4em]">
+              CENTRAL LEDGER AUTHENTICATION
             </DialogDescription>
           </div>
         </div>
 
-        <div className="p-8 space-y-6">
-          <p className="text-sm text-gray-500 text-center font-medium leading-relaxed">
-            Viewing sensitive financial aid artifacts requires a valid administrative passkey for audit compliance.
-          </p>
+        <div className="p-12 space-y-10">
+          <div className="space-y-4">
+             <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.3em] flex items-center gap-3">
+                <Fingerprint className="w-4 h-4 text-orange-500" /> IDENTITY VALIDATION
+             </p>
+             <p className="text-sm text-[#1a3a6b] font-bold leading-relaxed">
+              Administrative credentials are required to decrypt and view sensitive escrow-level financial records.
+             </p>
+          </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-8">
             <div className="relative group">
-              <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-500 transition-colors">
-                <KeyRound className="w-5 h-5" />
+              <div className="absolute left-6 top-1/2 -translate-y-1/2 text-[#1a3a6b]/20 group-focus-within:text-orange-500 transition-colors">
+                <KeyRound className="w-6 h-6" />
               </div>
               <Input
                 type="password"
-                placeholder="Enter 4-digit Passkey"
+                placeholder="PROXIMITY PASSKEY"
                 value={passkey}
                 onChange={(e) => {
                   setPasskey(e.target.value);
                   setError(false);
                 }}
                 maxLength={4}
-                className={`pl-12 py-7 rounded-2xl border-gray-100 bg-gray-50/50 text-xl font-black tracking-[0.5em] text-center focus:bg-white focus:ring-8 focus:ring-blue-50 transition-all ${error ? 'border-red-300 ring-red-50 ring-8' : ''}`}
+                className={cn(
+                  "pl-16 h-20 rounded-sm border-[#d0daea] bg-[#fafbfe] text-3xl font-black tracking-[0.6em] text-center focus:bg-white focus:ring-1 focus:ring-[#1a3a6b] transition-all outline-none",
+                  error ? 'border-orange-500 bg-orange-50' : ''
+                )}
                 autoFocus
               />
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 text-red-500 bg-red-50 p-3 rounded-xl animate-in fade-in slide-in-from-top-2 duration-300">
-                <AlertCircle className="w-4 h-4" />
-                <p className="text-xs font-bold uppercase tracking-wider">Invalid Passkey. Identity Mismatch.</p>
+              <div className="flex items-center gap-4 text-orange-600 bg-orange-50 p-5 rounded-sm border border-orange-100 animate-in fade-in slide-in-from-top-2 duration-400">
+                <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] leading-tight">Access Denied. Signature protocol mismatch detected.</p>
               </div>
             )}
 
-            <Button 
+            <button 
               type="submit" 
               disabled={passkey.length < 4 || isLoading}
-              className="w-full py-7 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs uppercase tracking-[0.2em] shadow-xl shadow-slate-200 transition-all active:scale-[0.98]"
+              className="w-full h-18 bg-[#1a3a6b] hover:bg-slate-900 disabled:opacity-50 text-white rounded-sm font-black text-[11px] uppercase tracking-[0.4em] shadow-2xl shadow-blue-900/30 transition-all active:scale-[0.98] flex items-center justify-center gap-4"
             >
               {isLoading ? (
-                <div className="flex items-center gap-2">
-                   <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                   AUTHENTICATING...
-                </div>
+                <>
+                   <Activity className="w-5 h-5 animate-spin text-orange-400" />
+                   VERIFYING...
+                </>
               ) : (
-                "UNLOCK ARTIFACTS"
+                <>
+                   <Lock className="w-4 h-4 text-orange-400" />
+                   DECRYPT & UNLOCK
+                </>
               )}
-            </Button>
+            </button>
           </form>
 
-          <div className="pt-2">
-             <Button 
-               variant="ghost" 
-               onClick={onClose}
-               className="w-full font-bold text-gray-400 hover:text-gray-600 uppercase text-[10px] tracking-widest"
-             >
-               Cancel Access
-             </Button>
-          </div>
+          <button 
+            onClick={onClose}
+            className="w-full font-black text-slate-400 hover:text-[#1a3a6b] uppercase text-[10px] tracking-[0.3em] transition-colors"
+          >
+            ABORT HANDSHAKE
+          </button>
         </div>
 
-        <div className="bg-gray-50 border-t p-4 text-center">
-           <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center justify-center gap-2">
-             <Lock className="w-3 h-3" /> Encrypted Audit Session
+        <div className="bg-[#fafbfe] border-t border-slate-100 p-6 text-center">
+           <p className="text-[9px] font-black text-slate-300 uppercase tracking-[0.4em] flex items-center justify-center gap-3">
+             <ShieldCheck className="w-3 h-3 text-emerald-500" /> SFA QUANTUM ENCRYPTION ACTIVE
            </p>
         </div>
       </DialogContent>

@@ -1,5 +1,8 @@
 const FinancialHelpRequest = require("../Models/financialRequestSchema");
 const { User } = require("../Models/userSchema");
+const { HQ } = require("../Models/headquarterSchema");
+const { Division } = require("../Models/divisionSchema");
+const { Zone } = require("../Models/zoneSchema");
 const { Collection} = require("../Models/collectionSchema");
 const CollectionCycle = require("../Models/collectionCycleSchema");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
@@ -59,8 +62,7 @@ const submitFinancialRequest = async (req, res) => {
     }
 
     // NEW: Check Application Window & System Suspension
-    const { Division } = require("../Models/divisionSchema");
-    const { Zone } = require("../Models/zoneSchema");
+
 
     const userWithContext = await User.findById(userId).populate({
       path: 'division',
@@ -314,17 +316,33 @@ const getMemberFinancialRequests = async (req, res) => {
 const getFinancialRequestDetails = async (req, res) => {
   try {
     const { requestId } = req.params;
-    const userId = req.user.id;
+    const { id: userId, currentRole, hq: adminHq, division: adminDiv } = req.user;
 
-    const request = await FinancialHelpRequest.findOne({
-      _id: requestId,
-      memberId: userId
-    }).populate("memberId", "name email hrmsId cmsId");
+    // Fetch request with member details to verify scope
+    const request = await FinancialHelpRequest.findById(requestId)
+      .populate("memberId", "name email hrmsId cmsId division hq");
 
     if (!request) {
-      return res.status(404).json({ success: false, message: "Request not found" });
+      return res.status(404).json({ success: false, message: "Financial aid request not found." });
     }
-    console.log(request);
+
+    // 🔐 Role-Based Access Control
+    const isOwner = request.memberId._id.toString() === userId;
+    const isHqAdmin = currentRole === "HQ Admin" && request.memberId.hq?.toString() === adminHq?.toString();
+    const isDivAdmin = currentRole === "Division Admin" && request.memberId.division?.toString() === adminDiv?.toString();
+    const isMasterAdmin = currentRole === "Master Admin";
+
+    if (!isOwner && !isHqAdmin && !isDivAdmin && !isMasterAdmin) {
+       return res.status(403).json({ success: false, message: "Access Denied: You do not have permission to view this specific request." });
+    }
+
+    // 🛑 Sequential Visibility rule: Division Admin must not see requests until HQ Admin approves
+    if (isDivAdmin && (request.currentStatus === "submitted" || request.currentStatus === "hq_rejected")) {
+        return res.status(403).json({ 
+            success: false, 
+            message: "Access Restricted: This help request is currently awaiting primary verification at the HQ (Lobby) level." 
+        });
+    }
 
     return res.status(200).json({
       success: true,
@@ -352,27 +370,62 @@ const getFinancialRequestDetails = async (req, res) => {
 const getHQAdminFinancialRequests = async (req, res) => {
   try {
     const { status } = req.query;
+    const hqId = req.user.hq;
 
-    let query = {};
-    if (status) {
-      query.currentStatus = status;
+    if (!hqId) {
+      return res.status(400).json({ success: false, message: "HQ not found for this admin." });
     }
-    // No default filter - show all requests
 
-    const requests = await FinancialHelpRequest.find(query)
-      .populate("memberId", "name email hrmsId cmsId sfaId")
-      .sort({ submittedAt: -1 });
+    // Build status filter for the aggregation $match stage
+    const statusMatch = status ? { currentStatus: status } : {};
+
+    // Use aggregation to join with users and filter by HQ
+    const requests = await FinancialHelpRequest.aggregate([
+      // Match by status first (if provided) for early filtering
+      { $match: statusMatch },
+      // Join with the users collection via memberId
+      {
+        $lookup: {
+          from: "users",
+          localField: "memberId",
+          foreignField: "_id",
+          as: "memberDetails",
+        },
+      },
+      { $unwind: "$memberDetails" },
+      // ✅ Scope to this HQ Admin's HQ only
+      {
+        $match: {
+          "memberDetails.hq": new mongoose.Types.ObjectId(hqId),
+        },
+      },
+      { $sort: { submittedAt: -1 } },
+      // Project member fields to mimic the old .populate() shape
+      {
+        $addFields: {
+          memberId: {
+            _id: "$memberDetails._id",
+            name: "$memberDetails.name",
+            email: "$memberDetails.email",
+            hrmsId: "$memberDetails.hrmsId",
+            cmsId: "$memberDetails.cmsId",
+            sfaId: "$memberDetails.sfaId",
+          },
+        },
+      },
+      { $unset: "memberDetails" },
+    ]);
 
     return res.status(200).json({
       success: true,
-      data: requests
+      data: requests,
     });
 
   } catch (error) {
     logger.error("Error in getHQAdminFinancialRequests:", error);
     return res.status(500).json({
       success: false,
-      message: "Server error while fetching requests"
+      message: "Server error while fetching requests",
     });
   }
 };
@@ -1026,7 +1079,10 @@ const getDivisionAdminAllFinancialRequests = async (req, res) => {
         }
       },
       { $unwind: "$member" },
-      { $match: { "member.division": new mongoose.Types.ObjectId(division) } }
+      { $match: { 
+        "member.division": new mongoose.Types.ObjectId(division),
+        currentStatus: { $nin: ["submitted", "hq_rejected"] }
+      } }
     ];
 
     if (name) {

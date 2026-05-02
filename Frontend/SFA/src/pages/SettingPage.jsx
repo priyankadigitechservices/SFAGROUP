@@ -26,12 +26,12 @@ function SettingPage() {
   const { themeColor, setThemeColor, darkMode, setDarkMode } = useTheme();
 
   const themeOptions = [
-    { id: "indigo", name: "Royal Indigo", color: "bg-indigo-600" },
-    { id: "blue", name: "Ocean Blue", color: "bg-blue-600" },
-    { id: "rose", name: "Rose Command", color: "bg-rose-600" },
-    { id: "emerald", name: "Emerald Growth", color: "bg-emerald-600" },
-    { id: "amber", name: "Amber Warning", color: "bg-amber-500" },
-    { id: "slate", name: "Slate Pro", color: "bg-slate-700" },
+    { id: "indigo", name: "Indigo", color: "bg-indigo-600" },
+    { id: "blue", name: "Blue", color: "bg-blue-600" },
+    { id: "rose", name: "Rose", color: "bg-rose-600" },
+    { id: "emerald", name: "Emerald", color: "bg-emerald-600" },
+    { id: "amber", name: "Amber", color: "bg-amber-500" },
+    { id: "slate", name: "Slate", color: "bg-slate-700" },
   ];
 
   // Leave membership states
@@ -160,11 +160,10 @@ function SettingPage() {
           <h1 className="text-2xl md:text-3xl font-bold text-gray-800 dark:text-white">Settings</h1>
         </div>
 
-        {/* Institutional Branding Section */}
         <div className="mt-8 pt-8 border-t border-primary/20">
           <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-6 flex items-center gap-3">
             <Palette className="w-7 h-7 text-primary" />
-            Institutional Branding
+            Appearance & Theme
           </h3>
           
           <Card className="border-primary/10 bg-white dark:bg-gray-900 shadow-sm overflow-hidden transition-colors">
@@ -177,8 +176,8 @@ function SettingPage() {
                        {darkMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
                     </div>
                     <div>
-                      <p className="text-sm font-bold text-gray-900 dark:text-gray-100">Dark Mode Architecture</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Switch between light and dark operational interfaces</p>
+                      <p className="text-sm font-bold text-gray-900 dark:text-gray-100">Dark Theme</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">Toggle between light and dark modes</p>
                     </div>
                   </div>
                   <Switch 
@@ -188,7 +187,7 @@ function SettingPage() {
                 </div>
 
                 <div>
-                  <p className="text-sm font-bold text-gray-900 dark:text-gray-100 mb-4">Primary Interface Palette</p>
+                  <p className="text-sm font-bold text-gray-900 dark:text-gray-100 mb-4">Choose Theme Color</p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
                     {themeOptions.map((opt) => (
                       <button
@@ -206,7 +205,7 @@ function SettingPage() {
                         <div className={`w-10 h-10 rounded-full ${opt.color} shadow-lg flex items-center justify-center transition-transform group-hover:scale-110`}>
                           {themeColor === opt.id && <Check className="w-5 h-5 text-white" />}
                         </div>
-                        <span className={`text-[10px] font-black uppercase tracking-widest ${themeColor === opt.id ? "text-primary" : "text-gray-500 dark:text-gray-400"}`}>
+                        <span className={`text-[10px] font-black tracking-wider ${themeColor === opt.id ? "text-primary" : "text-gray-500 dark:text-gray-400"}`}>
                           {opt.name.split(' ')[0]}
                         </span>
                       </button>
@@ -264,7 +263,7 @@ function SettingPage() {
                 </div>
                 {/* Content Types */}
                 <div className="p-6 bg-gray-50/50 dark:bg-gray-800/30 space-y-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Content Preferences</p>
+                  <p className="text-[10px] font-black tracking-wider text-gray-400">Notification Categories</p>
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Official Announcements</p>
                     <Switch 
@@ -309,10 +308,10 @@ function SettingPage() {
                   <div>
                     <h4 className="text-lg font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
                       <Lock className="w-5 h-5 text-primary" />
-                      Authentication
+                      Login Security
                     </h4>
                     <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                      Update your password regularly to keep your institutional account secure.
+                      Update your password regularly to keep your account secure.
                     </p>
                   </div>
                   <Button
@@ -327,17 +326,17 @@ function SettingPage() {
             </Card>
 
             {/* Leave Membership Card */}
-            {user?.membershipStatus === "approved" && (
+            {user?.membershipStatus === "approved" && currentRole === "Member" && (
               <Card className="border-red-100 bg-red-50/20 hover:bg-red-50/40 transition-colors dark:bg-red-900/10 dark:border-red-900/30 shadow-sm">
                 <CardContent className="pt-6">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div>
                       <h4 className="text-lg font-bold text-red-900 dark:text-red-400 flex items-center gap-2">
                         <XCircle className="w-5 h-5 text-red-600" />
-                        Membership Termination
+                        Membership Status
                       </h4>
                       <p className="text-sm text-red-600/70 dark:text-red-500/50 mt-1">
-                        Voluntarily withdraw from the SFA. This action is final and removes all logic access.
+                        Withdraw your membership from the SFA. This action is final.
                       </p>
                     </div>
                     <Button

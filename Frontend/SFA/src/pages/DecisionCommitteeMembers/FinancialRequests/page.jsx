@@ -222,12 +222,12 @@ export default function CommitteeFinancialRequests() {
             <Button
               variant="outline"
               onClick={fetchRequests}
-              className="flex items-center gap-2 bg-white hover:bg-slate-50 border-slate-200 text-slate-700 font-semibold shadow-sm rounded-xl px-5 py-6"
+              className="w-full md:w-auto flex items-center justify-center gap-2 bg-white hover:bg-slate-50 border-slate-200 text-slate-700 font-semibold shadow-sm rounded-xl px-5 py-6"
             >
-            <RefreshCcw className="h-4.5 w-4.5" />
-            Refresh Data
-          </Button>
-        </div>
+              <RefreshCcw className="h-4.5 w-4.5" />
+              Refresh Data
+            </Button>
+          </div>
 
         {/* Statistics Grid - 6 Card Spec */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">

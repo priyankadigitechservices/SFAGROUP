@@ -54,9 +54,7 @@ export default function ZoneDivisionsPage() {
   }
 
   return (
-    <main className="flex-1 p-6 md:p-10 lg:p-14 bg-gray-50/30 min-h-screen">
-      <div className="max-w-[1400px] mx-auto space-y-10 animate-in fade-in duration-500">
-
+    <div className="max-w-[1400px] mx-auto space-y-10 animate-in fade-in duration-500">
         {/* Header */}
         <div>
           <div className="flex items-center gap-3 mb-3">
@@ -67,11 +65,11 @@ export default function ZoneDivisionsPage() {
               Division Hub
             </Badge>
           </div>
-          <h1 className="text-4xl font-black text-gray-900 tracking-tight leading-none uppercase italic">
+          <h1 className="text-2xl sm:text-4xl font-black text-gray-900 tracking-tight leading-none uppercase italic">
             Division Registry
           </h1>
           <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-2">
-            All divisions within your operational zone
+            All divisions within your zone
           </p>
         </div>
 
@@ -87,19 +85,19 @@ export default function ZoneDivisionsPage() {
         </div>
 
         {/* Stats Summary */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
             { label: "Total Divisions", value: data?.length || 0, icon: Globe, color: "text-indigo-600", bg: "bg-indigo-50" },
             { label: "Total Members", value: data?.reduce((s, d) => s + (d.memberCount || 0), 0) || 0, icon: Users, color: "text-emerald-600", bg: "bg-emerald-50" },
             { label: "Active HQ Lobbies", value: data?.reduce((s, d) => s + (d.hqCount || 0), 0) || 0, icon: Building, color: "text-blue-600", bg: "bg-blue-50" },
           ].map((stat) => (
             <Card key={stat.label} className="border-none shadow-sm rounded-[2rem] bg-white">
-              <CardContent className="p-6 flex items-center gap-4">
+              <CardContent className="p-4 sm:p-6 flex items-center gap-4">
                 <div className={`p-3 rounded-2xl ${stat.bg}`}>
                   <stat.icon className={`w-5 h-5 ${stat.color}`} />
                 </div>
                 <div>
-                  <p className="text-2xl font-black text-gray-900">{stat.value.toLocaleString()}</p>
+                  <p className="text-xl sm:text-2xl font-black text-gray-900">{stat.value.toLocaleString()}</p>
                   <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">{stat.label}</p>
                 </div>
               </CardContent>
@@ -191,7 +189,6 @@ export default function ZoneDivisionsPage() {
             ))}
           </div>
         )}
-      </div>
-    </main>
+    </div>
   );
 }

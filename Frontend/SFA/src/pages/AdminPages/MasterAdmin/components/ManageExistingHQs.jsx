@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -72,7 +72,7 @@ export default function ManageExistingHQs() {
     queryKey: ["zonesNew"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-zones-new");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
   });
 
@@ -81,7 +81,7 @@ export default function ManageExistingHQs() {
     queryKey: ["divisionsByZoneEdit", editSelectedZone],
     queryFn: async () => {
       const res = await axiosInstance.get(`/master-admin/get-divisions-new/${editSelectedZone}`);
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
     enabled: !!editSelectedZone,
   });
@@ -91,7 +91,7 @@ export default function ManageExistingHQs() {
     queryKey: ["divisionsNew"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-divisions-new");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
   });
 
@@ -100,7 +100,7 @@ export default function ManageExistingHQs() {
     queryKey: ["allHQsNew"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-all-hqs-new");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
   });
 
@@ -144,7 +144,7 @@ export default function ManageExistingHQs() {
   }, [filteredHQs, currentPage, itemsPerPage]);
 
   // Reset to page 1 when filters change
-  useMemo(() => {
+  useEffect(() => {
     setCurrentPage(1);
   }, [filterZone, filterDivision, filterName, filterStatus]);
 

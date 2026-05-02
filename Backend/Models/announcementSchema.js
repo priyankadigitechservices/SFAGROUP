@@ -84,7 +84,7 @@ const announcementSchema = new mongoose.Schema(
     },
     targetHQ: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "hq",
+      ref: "HQ",
     },
     targetCoordinator: {
       type: mongoose.Schema.Types.ObjectId,
@@ -126,8 +126,8 @@ announcementSchema.pre("save", async function (next) {
   if (this.targetScope === "Division" && !this.targetDivision) {
     return next(new Error("Division announcements must have a targetDivision"));
   }
-  if (this.targetScope === "Lobby" && !this.targetLobby) {
-    return next(new Error("Lobby announcements must have a targetLobby"));
+  if (this.targetScope === "HQ" && !this.targetHQ) {
+    return next(new Error("HQ announcements must have a targetHQ"));
   }
 
   // Generate announcementId if not already set

@@ -21,7 +21,7 @@ const checkIdentityConflict = async ({
 console.log("Approved check")
   const approvedQuery = {
     userId: { $ne: currentUserId },
-    formStatus: "approved",
+    formStatus: { $in: ["approved", "pending"] }, 
     $or: [],
   };
 

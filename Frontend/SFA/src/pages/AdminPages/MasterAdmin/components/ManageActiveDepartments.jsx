@@ -47,7 +47,7 @@ export default function ManageActiveDepartments() {
     queryKey: ["allDepartments"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-all-departments");
-      return res.data;
+      return res.data.data || res.data || [];
     },
   });
 
@@ -56,7 +56,7 @@ export default function ManageActiveDepartments() {
     queryKey: ["allSubDepartmentsManage"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-all-subdepartments");
-      return res.data.subDepartments || [];
+      return res.data.data || res.data.subDepartments || res.data || [];
     },
   });
 
@@ -65,7 +65,7 @@ export default function ManageActiveDepartments() {
     queryKey: ["allDesignations"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-all-designations");
-      return res.data.data || res.data;
+      return res.data.data || res.data || [];
     },
   });
 

@@ -13,7 +13,7 @@ import {
   Scale,
   Mail
 } from 'lucide-react';
-import DeveloperFooter from '../components/DeveloperFooter';
+
 
 const TermsOfService = () => {
   const { language } = useLanguage();
@@ -271,7 +271,7 @@ const TermsOfService = () => {
       </div>
 
       {/* Developer Footer */}
-      <DeveloperFooter />
+
     </div>
   );
 };

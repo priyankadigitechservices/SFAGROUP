@@ -31,6 +31,7 @@ import {
   TrendingUp,
   Loader2,
   CreditCard,
+  BadgeCheck,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -57,8 +58,11 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { toast } from "react-toastify";
 import { Label } from "@/components/ui/label";
+import { InfoRow, HrmsField } from "@/components/profile/InfoSection";
+import ProfileCard from "@/components/profile/ProfileCard";
 import { 
   Table, 
   TableBody, 
@@ -68,6 +72,7 @@ import {
   TableRow,
   TableFooter 
 } from "@/components/ui/table";
+import DocumentViewerModal from "@/components/DocumentViewerModal";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import useUser from "@/hook/getUser";
 import axiosInstance from "@/services/api/api";
@@ -91,7 +96,8 @@ export function ProfileContent() {
   const [loading, setLoading] = React.useState(false);
   const [uploadingPhoto, setUploadingPhoto] = React.useState(false);
   const currentRole = useSelector((state) => state.auth.currentRole);
-  const [previewDoc, setPreviewDoc] = React.useState(null); // { url, title }
+  const [viewerOpen, setViewerOpen] = React.useState(false);
+  const [initialIndex, setInitialIndex] = React.useState(0);
   const fileInputRef = React.useRef(null);
   const [openContributionDialog, setOpenContributionDialog] = React.useState(false);
   const [openWalletDialog, setOpenWalletDialog] = React.useState(false);
@@ -111,6 +117,32 @@ export function ProfileContent() {
     if (!contributionData) return 0;
     return contributionData.reduce((sum, item) => sum + (item.amount || 0), 0);
   }, [contributionData]);
+
+  // Group documents for viewer
+  const sfaDocuments = React.useMemo(() => {
+    const docs = [];
+    if (membership?.formData?.hrmsScreenshot && membership.formData.hrmsScreenshot !== "no-hrms-screenshot") {
+      docs.push({ 
+        label: "HRMS Screenshot", 
+        url: membership.formData.hrmsScreenshot,
+        isPDF: membership.formData.hrmsScreenshot?.toLowerCase().endsWith(".pdf")
+      });
+    }
+    if (membership?.formData?.chalakDalScreenshot && membership.formData.chalakDalScreenshot !== "no-chalakdal-screenshot") {
+      docs.push({ 
+        label: "ChalakDal Screenshot", 
+        url: membership.formData.chalakDalScreenshot,
+        isPDF: membership.formData.chalakDalScreenshot?.toLowerCase().endsWith(".pdf")
+      });
+    }
+    return docs;
+  }, [membership]);
+
+  const handlePreview = (url) => {
+    const idx = sfaDocuments.findIndex(doc => doc.url === url);
+    setInitialIndex(idx !== -1 ? idx : 0);
+    setViewerOpen(true);
+  };
 
   // Fetch wallet data
   const { data: walletData, isLoading: walletLoading } = useQuery({
@@ -336,6 +368,7 @@ export function ProfileContent() {
   const isTacticalAdmin = [
     "Division Admin", 
     "HQ Admin", 
+    "Collection Admin",
     "General Committee Member", 
     "Committee Member",
     "Central Committee Member"
@@ -369,86 +402,28 @@ export function ProfileContent() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Profile Header Card */}
-        <Card className="shadow-xl border-t-4 border-t-blue-600 animate-in fade-in duration-500">
-          <CardContent className="p-6 md:p-8">
-            <div className="flex flex-col lg:flex-row items-start lg:items-center gap-6">
-              {/* Avatar with Edit Button */}
-              <div className="relative group">
-                <Avatar className="h-28 w-28 ring-4 ring-blue-100">
-                  <AvatarImage src={user?.avatar || ""} alt={user?.name} />
-                  <AvatarFallback className="text-3xl font-bold bg-gradient-to-br from-blue-500 to-indigo-600 text-white">
-                    {user?.name?.[0]}
-                  </AvatarFallback>
-                </Avatar>
-                
-                {/* Edit Button Overlay */}
-                <button
-                  onClick={handleProfilePhotoClick}
-                  disabled={uploadingPhoto}
-                  className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 cursor-pointer disabled:cursor-not-allowed"
-                  title="Change profile photo"
-                >
-                  {uploadingPhoto ? (
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
-                  ) : (
-                    <ImageIcon className="h-8 w-8 text-white" />
-                  )}
-                </button>
-                
+        {/* Profile Header Card — HRMS Style */}
+        <ProfileCard 
+          user={user}
+          currentRole={currentRole}
+          uploadingPhoto={uploadingPhoto}
+          onPhotoClick={handleProfilePhotoClick}
+          onEditClick={() => setOpenEdit(true)}
+        />
 
-              </div>
 
-              <div className="flex-1 space-y-3">
-                <div className="flex flex-col gap-3">
-                  <h2 className="text-3xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
-                    {user?.name}
-                  </h2>
-                  <div className="flex flex-wrap gap-2">
-                    {user?.role.map((role, index) => (
-                      <Badge key={index} variant="secondary" className="text-sm px-3 py-1">
-                        {role}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <p className="text-gray-600 flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-blue-600" />
-                    {user?.email}
-                  </p>
-                  <p className="text-gray-600 flex items-center gap-2">
-                    <Phone className="h-4 w-4 text-green-600" />
-                    {user?.phone}
-                  </p>
-                </div>
-              </div>
-
-              <Button
-                variant="outline"
-                className="gap-2 hover:bg-blue-50 hover:border-blue-300 transition-all"
-                onClick={() => setOpenEdit(true)}
-              >
-                <Edit className="h-4 w-4" />
-                Edit Profile
-              </Button>
+        {/* User Info Cards — HRMS Style */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {/* Personal Info */}
+          <Card className="border border-[#d0daea] shadow-sm rounded-none overflow-hidden">
+            <div className="flex items-center gap-2 px-4 py-2.5 bg-[#f0f4fa] border-b border-[#d0daea]">
+              <span className="text-orange-500"><User className="h-4 w-4" /></span>
+              <span className="text-[#1a3a6b] font-black text-xs uppercase tracking-widest">Personal Information</span>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* User Info Cards */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <Card className="hover:shadow-lg transition-all animate-in slide-in-from-left duration-500">
-            <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <User className="h-5 w-5 text-blue-600" />
-                Personal Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-3">
+            <CardContent className="p-0">
               <InfoRow label="Full Name" value={user?.name} />
               <InfoRow 
-                label="DOB" 
+                label="Date of Birth" 
                 value={formatDate(user?.dob)} 
                 subtext={user?.dob ? `Age: ${calculateDetailedDuration(user.dob)}` : null}
               />
@@ -457,37 +432,48 @@ export function ProfileContent() {
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-all animate-in slide-in-from-bottom duration-500 delay-100">
-            <CardHeader className="bg-gradient-to-r from-green-50 to-teal-50">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Briefcase className="h-5 w-5 text-green-600" />
-                Work Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-3">
+          {/* Work Info */}
+          <Card className="border border-[#d0daea] shadow-sm rounded-none overflow-hidden">
+            <div className="flex items-center gap-2 px-4 py-2.5 bg-[#f0f4fa] border-b border-[#d0daea]">
+              <span className="text-orange-500"><Briefcase className="h-4 w-4" /></span>
+              <span className="text-[#1a3a6b] font-black text-xs uppercase tracking-widest">Service Details</span>
+            </div>
+            <CardContent className="p-0">
               <InfoRow label="Designation" value={user?.designation?.name} />
+              <InfoRow label="Department" value={user?.department?.name || user?.department} />
+              <InfoRow label="Sub Department" value={user?.subDepartment?.name || user?.subDepartment} />
               <InfoRow label="Division" value={user?.division?.name} />
-              <InfoRow label="Zone" value={user?.railway_zone?.name} />
-              <InfoRow label="HQ" value={user?.hq?.name} />
+              <InfoRow label="Railway Zone" value={user?.railway_zone?.name} />
+              <InfoRow label="HQ Lobby" value={user?.hq?.name} />
             </CardContent>
           </Card>
 
-          <Card className="hover:shadow-lg transition-all animate-in slide-in-from-right duration-500 delay-200">
-            <CardHeader className="bg-gradient-to-r from-purple-50 to-pink-50">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Shield className="h-5 w-5 text-purple-600" />
-                Account Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-3">
-              <div className="py-2 border-b border-gray-100">
-                <span className="text-sm font-medium text-gray-600 block mb-2">Role:</span>
-                <div className="flex flex-wrap gap-2">
-                  {user?.role?.map((role, index) => (
-                    <Badge key={index} variant="secondary" className="text-sm px-3 py-1">
-                      {role}
-                    </Badge>
-                  ))}
+          {/* Account Info */}
+          <Card className="border border-[#d0daea] shadow-sm rounded-none overflow-hidden">
+            <div className="flex items-center gap-2 px-4 py-2.5 bg-[#f0f4fa] border-b border-[#d0daea]">
+              <span className="text-orange-500"><Shield className="h-4 w-4" /></span>
+              <span className="text-[#1a3a6b] font-black text-xs uppercase tracking-widest">Account Information</span>
+            </div>
+            <CardContent className="p-0">
+              <div className="flex justify-between items-center px-4 py-2.5 border-b border-[#eff2f8]">
+                <span className="text-[11px] font-bold text-[#6b7a99] uppercase tracking-wider">Role(s)</span>
+                <div className="flex flex-wrap gap-1 justify-end">
+                  {user?.role?.map((role, index) => {
+                    const isActive = role === currentRole;
+                    return (
+                      <span 
+                        key={index} 
+                        className={cn(
+                          "text-[9.5px] font-black px-2 py-0.5 rounded-sm tracking-tight border",
+                          isActive
+                            ? "bg-[#1a3a6b] text-white border-[#1a3a6b]"
+                            : "text-[#1a3a6b] bg-blue-50 border-blue-100"
+                        )}
+                      >
+                        {role === "Collection Admin" ? "Coordinator" : role}
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
               <InfoRow 
@@ -528,162 +514,155 @@ export function ProfileContent() {
         )}
 
         {/* SFA Account Details */}
-        <div className="space-y-6">
-          <div className="flex items-center gap-3">
-            <FileText className="h-7 w-7 text-blue-600" />
-            <h3 className="text-2xl font-bold text-gray-800">SFA Account Details</h3>
+        <div className="space-y-4 pt-4 border-t border-[#d0daea]">
+          <div className="flex items-center gap-2 px-2">
+            <span className="text-[#e07b2a]"><FileText className="h-5 w-5" /></span>
+            <h3 className="text-lg font-black text-[#1a3a6b] uppercase tracking-widest">SFA Account Records</h3>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            <Card className="hover:shadow-lg transition-all duration-300">
-              <CardHeader className="bg-gradient-to-r from-orange-50 to-red-50 flex flex-row items-center justify-between space-y-0">
-                <CardTitle className="text-lg">SFA Personal Details</CardTitle>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {/* SFA Personal Details */}
+            <Card className="border border-[#d0daea] shadow-sm rounded-none overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-2.5 bg-[#f0f4fa] border-b border-[#d0daea]">
+                <div className="flex items-center gap-2">
+                  <span className="text-orange-500"><UserCircle className="h-4 w-4" /></span>
+                  <span className="text-[#1a3a6b] font-black text-xs uppercase tracking-widest">SFA Personal Details</span>
+                </div>
                 <Button 
                   variant="ghost" 
-                  size="icon" 
-                  className="h-8 w-8 text-orange-600 hover:text-orange-700 hover:bg-orange-100"
+                  size="sm" 
+                  className="h-6 w-6 p-0 text-[#1a3a6b] hover:bg-[#1a3a6b]/10"
                   onClick={() => navigate("/member/sfa/form", { state: { sfaDetails: membership } })}
                 >
-                  <Edit className="h-4 w-4" />
+                  <Edit className="h-3 w-3" />
                 </Button>
-              </CardHeader>
-              <CardContent className="pt-6 space-y-3">
+              </div>
+              <CardContent className="p-0">
                 <InfoRow label="Father's Name" value={membership.formData?.fatherName} />
                 <InfoRow label="Working Status" value={membership.workingStatus} badge />
               </CardContent>
             </Card>
 
-            <Card className="hover:shadow-lg transition-all duration-300 border-red-100 bg-red-50/10">
-              <CardHeader className="bg-gradient-to-r from-red-50 to-rose-50 flex flex-row items-center justify-between space-y-0">
-                <CardTitle className="text-lg flex items-center gap-2 text-red-700">
-                  <Droplet className="h-5 w-5 text-red-600" />
-                  Blood Details
-                </CardTitle>
+            {/* Blood Details */}
+            <Card className="border border-[#d0daea] shadow-sm rounded-none overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-2.5 bg-[#f0f4fa] border-b border-[#d0daea]">
+                <div className="flex items-center gap-2">
+                  <span className="text-red-600"><Droplet className="h-4 w-4" /></span>
+                  <span className="text-[#1a3a6b] font-black text-xs uppercase tracking-widest">Blood Registry</span>
+                </div>
                 <Button 
                   variant="ghost" 
-                  size="icon" 
-                  className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-100"
+                  size="sm" 
+                  className="h-6 w-6 p-0 text-[#1a3a6b] hover:bg-[#1a3a6b]/10"
                   onClick={() => navigate("/member/sfa/form", { state: { sfaDetails: membership } })}
                 >
-                  <Edit className="h-4 w-4" />
+                  <Edit className="h-3 w-3" />
                 </Button>
-              </CardHeader>
-              <CardContent className="pt-6 space-y-3">
-                <div className="flex justify-between items-center py-2 mb-2">
-                  <span className="text-sm font-medium text-gray-600">Blood Group:</span>
-                  <span className="text-lg font-black text-red-600 bg-white border-2 border-red-100 px-4 py-1 rounded-xl shadow-sm">
+              </div>
+              <CardContent className="p-0">
+                <div className="flex justify-between items-center px-4 py-2.5 border-b border-[#eff2f8] bg-white">
+                  <span className="text-[11px] font-bold text-[#6b7a99] uppercase tracking-wider shrink-0 mr-4">Blood Group</span>
+                  <span className="text-[14px] font-black text-red-600 bg-red-50 border border-red-100 px-3 py-0.5 rounded-sm uppercase tracking-widest">
                     {membership.formData?.bloodGroup || "N/A"}
                   </span>
                 </div>
-                <BloodCompatibility 
-                  bloodGroup={membership.formData?.bloodGroup} 
-                  onShowBenefits={() => setOpenBenefitsDialog(true)}
-                />
+                <div className="p-3 bg-white">
+                  <BloodCompatibility 
+                    bloodGroup={membership.formData?.bloodGroup} 
+                    onShowBenefits={() => setOpenBenefitsDialog(true)}
+                  />
+                </div>
               </CardContent>
             </Card>
 
-            <Card className="hover:shadow-lg transition-all duration-300">
-              <CardHeader className="bg-gradient-to-r from-cyan-50 to-blue-50 flex flex-row items-center justify-between space-y-0">
-                <CardTitle className="text-lg">Official IDs</CardTitle>
+            {/* Official IDs */}
+            <Card className="border border-[#d0daea] shadow-sm rounded-none overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-2.5 bg-[#f0f4fa] border-b border-[#d0daea]">
+                <div className="flex items-center gap-2">
+                  <span className="text-blue-600"><BadgeCheck className="h-4 w-4" /></span>
+                  <span className="text-[#1a3a6b] font-black text-xs uppercase tracking-widest">Official IDs</span>
+                </div>
                 <Button 
                   variant="ghost" 
-                  size="icon" 
-                  className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-100"
+                  size="sm" 
+                  className="h-6 w-6 p-0 text-[#1a3a6b] hover:bg-[#1a3a6b]/10"
                   onClick={() => navigate("/member/sfa/form", { state: { sfaDetails: membership } })}
                 >
-                  <Edit className="h-4 w-4" />
+                  <Edit className="h-3 w-3" />
                 </Button>
-              </CardHeader>
-              <CardContent className="pt-6 space-y-3">
+              </div>
+              <CardContent className="p-0">
                 <InfoRow label="PF Number" value={membership.formData?.pfNumber} />
-                <InfoRow label="SFA ID" value={user?.sfaId ?? "Not Generated"} />
+                <InfoRow label="SFA ID" value={user?.sfaId ?? "—"} />
                 <InfoRow label="HRMS ID" value={membership.formData?.hrmsId} />
                 <InfoRow label="CMS ID" value={membership.formData?.cmsId} />
               </CardContent>
             </Card>
 
-            <Card className="hover:shadow-lg transition-all duration-300">
-              <CardHeader className="bg-gradient-to-r from-pink-50 to-purple-50 flex flex-row items-center justify-between space-y-0">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <ImageIcon className="h-5 w-5 text-pink-600" />
-                  Documents
-                </CardTitle>
+            {/* Banking Details */}
+            <Card className="border border-[#d0daea] shadow-sm rounded-none overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-2.5 bg-[#f0f4fa] border-b border-[#d0daea]">
+                <div className="flex items-center gap-2">
+                  <span className="text-emerald-600"><Landmark className="h-4 w-4" /></span>
+                  <span className="text-[#1a3a6b] font-black text-xs uppercase tracking-widest">Direct Benefit Transfer</span>
+                </div>
                 <Button 
                   variant="ghost" 
-                  size="icon" 
-                  className="h-8 w-8 text-pink-600 hover:text-pink-700 hover:bg-pink-100"
+                  size="sm" 
+                  className="h-6 w-6 p-0 text-[#1a3a6b] hover:bg-[#1a3a6b]/10"
                   onClick={() => navigate("/member/sfa/form", { state: { sfaDetails: membership } })}
                 >
-                  <Edit className="h-4 w-4" />
+                  <Edit className="h-3 w-3" />
                 </Button>
-              </CardHeader>
-              <CardContent className="pt-6 space-y-3">
-                <DocumentLink
-                  label="HRMS Screenshot"
-                  url={membership.formData?.hrmsScreenshot}
-                  isAvailable={membership.formData?.hrmsScreenshot !== "no-hrms-screenshot"}
-                  onPreview={() => setPreviewDoc({ url: membership.formData?.hrmsScreenshot, title: "HRMS Screenshot" })}
-                />
-                <DocumentLink
-                  label="ChalakDal Screenshot"
-                  url={membership.formData?.chalakDalScreenshot}
-                  isAvailable={membership.formData?.chalakDalScreenshot !== "no-chalakdal-screenshot"}
-                  onPreview={() => setPreviewDoc({ url: membership.formData?.chalakDalScreenshot, title: "ChalakDal Screenshot" })}
-                />
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-lg transition-all duration-300">
-              <CardHeader className="bg-gradient-to-r from-emerald-50 to-teal-50 flex flex-row items-center justify-between space-y-0">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Building className="h-5 w-5 text-emerald-600" />
-                  Banking Details (for Help)
-                </CardTitle>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-8 w-8 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-100"
-                  onClick={() => navigate("/member/sfa/form", { state: { sfaDetails: membership } })}
-                >
-                  <Edit className="h-4 w-4" />
-                </Button>
-              </CardHeader>
-              <CardContent className="pt-6 space-y-3">
-                <InfoRow label="Account Holder" value={membership.formData?.accountHolderName} />
-                <InfoRow label="Account Number" value={membership.formData?.accountNo} />
-                <InfoRow label="Bank Name" value={membership.formData?.bankName} />
+              </div>
+              <CardContent className="p-0">
+                <InfoRow label="A/c Holder" value={membership.formData?.accountHolderName} />
+                <InfoRow label="A/c Number" value={membership.formData?.accountNo} />
+                <InfoRow label="Bank" value={membership.formData?.bankName} />
                 <InfoRow label="IFSC Code" value={membership.formData?.ifscCode} />
-                <InfoRow label="Branch Name" value={membership.formData?.branchName} />
               </CardContent>
             </Card>
 
-            <Card className="hover:shadow-lg transition-all duration-300 border-indigo-100 bg-indigo-50/10">
-              <CardHeader className="bg-gradient-to-r from-indigo-50 to-blue-50">
-                <CardTitle className="text-lg flex items-center gap-2 text-indigo-700">
-                  <Wallet className="h-5 w-5 text-indigo-600" />
-                  Contribution Vault
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pt-6 space-y-4">
-                <div className="flex justify-between items-center bg-white p-4 rounded-xl border border-indigo-50 shadow-sm">
+            {/* Contribution Vault */}
+            <Card className="border border-[#d0daea] shadow-sm rounded-none overflow-hidden bg-[#fafbfe]">
+              <div className="flex items-center justify-between px-4 py-2.5 bg-[#f0f4fa] border-b border-[#d0daea]">
+                <div className="flex items-center gap-2">
+                  <span className="text-indigo-600"><Wallet className="h-4 w-4" /></span>
+                  <span className="text-[#1a3a6b] font-black text-xs uppercase tracking-widest">Financial Credits</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-6 leading-none text-[#1a3a6b] border-[#d0daea] font-black text-[9px] uppercase tracking-widest hover:bg-[#1a3a6b]/5 px-2 rounded-sm"
+                    onClick={() => navigate('/member/wallet')}
+                  >
+                    View Wallet
+                  </Button>
+                </div>
+              </div>
+              <CardContent className="p-4 flex flex-col items-center justify-center space-y-4">
+                <div className="w-full flex justify-between items-center bg-white p-3 border border-[#d0daea] shadow-sm rounded-sm">
                    <div className="flex flex-col">
-                      <span className="text-[10px] font-black uppercase text-gray-400 tracking-widest leading-none mb-1">Total Contributed</span>
-                      <span className="text-2xl font-black text-indigo-600 tracking-tighter">₹{totalContribution.toLocaleString()}</span>
+                      <span className="text-[10px] font-bold uppercase text-[#6b7a99] tracking-widest leading-none mb-1">Total Credits</span>
+                      <span className="text-2xl font-black text-[#1a3a6b] tracking-tighter">₹{totalContribution.toLocaleString()}</span>
                    </div>
-                   <div className="w-10 h-10 bg-indigo-50 rounded-full flex items-center justify-center">
-                      <TrendingUp className="w-5 h-5 text-indigo-500" />
+                   <div className="w-10 h-10 border border-[#e8edf5] bg-[#f0f4fa] rounded-sm flex items-center justify-center">
+                      <TrendingUp className="w-5 h-5 text-[#1a3a6b]" />
                    </div>
                 </div>
-                <button
-                  onClick={() => setOpenContributionDialog(true)}
-                  className="w-full flex items-center justify-center gap-2 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-md group"
+                <Button 
+                   variant="outline"
+                   className="w-full gap-2 border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-black text-[10px] uppercase tracking-widest rounded-sm"
+                   onClick={() => setOpenContributionDialog(true)}
+                   disabled={contributionLoading}
                 >
-                  View Detailed Ledger
-                  <History className="w-4 h-4 group-hover:rotate-12 transition-transform" />
-                </button>
-                <p className="text-[9px] text-center font-bold text-gray-400 uppercase tracking-tighter italic">Including all legacy and wallet transactions</p>
+                   {contributionLoading ? <Loader2 className="w-3 h-3 animate-spin"/> : <History className="w-3 h-3" />}
+                   Contribution History
+                </Button>
               </CardContent>
             </Card>
+
 
             <Card 
               className="hover:shadow-lg transition-all duration-300 border-emerald-100 bg-emerald-50/10 cursor-pointer group"
@@ -885,8 +864,8 @@ export function ProfileContent() {
             <div className="flex-1 overflow-auto p-8 bg-white dark:bg-slate-950">
                {contributionLoading ? (
                  <div className="flex flex-col items-center justify-center h-full gap-4 text-gray-400">
-                    <Loader2 className="w-10 h-10 animate-spin text-indigo-600" />
-                    <span className="text-xs font-black uppercase tracking-widest">Synchronizing Ledger...</span>
+                    <Loader2 className="w-10 h-10 animate-spin text-[#1a3a6b]" />
+                    <span className="text-xs font-bold tracking-widest text-slate-400">Syncing data...</span>
                  </div>
                ) : (
                  <Table className="relative">
@@ -1030,35 +1009,7 @@ export function ProfileContent() {
           </DialogContent>
         </Dialog>
 
-        {/* Document Preview Dialog */}
-        <Dialog open={!!previewDoc} onOpenChange={() => setPreviewDoc(null)}>
-          <DialogContent className="max-w-4xl p-0 overflow-hidden bg-black/5 border-none shadow-2xl">
-            <DialogHeader className="p-6 bg-white border-b flex flex-row items-center justify-between">
-              <div>
-                <DialogTitle className="text-xl font-black uppercase tracking-tight text-gray-900">{previewDoc?.title}</DialogTitle>
-                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Official Document Record</p>
-              </div>
-            </DialogHeader>
-            <div className="p-8 flex items-center justify-center bg-gray-50/50 min-h-[400px]">
-              <div className="relative group overflow-hidden rounded-2xl shadow-xl bg-white border-4 border-white ring-1 ring-gray-100 transition-all">
-                <img 
-                  src={previewDoc?.url} 
-                  alt={previewDoc?.title} 
-                  className="max-h-[60vh] w-auto object-contain transition-transform duration-500 group-hover:scale-[1.02]"
-                />
-              </div>
-            </div>
-            <DialogFooter className="p-4 bg-white border-t flex items-center justify-between sm:justify-between">
-               <Button variant="ghost" onClick={() => setPreviewDoc(null)} className="font-black uppercase text-[10px] tracking-widest">Close Record</Button>
-               <Button asChild className="bg-blue-600 hover:bg-blue-700 rounded-xl px-6 font-black uppercase text-[10px] tracking-widest gap-2">
-                 <a href={previewDoc?.url} download target="_blank" rel="noopener noreferrer">
-                   <Upload className="w-3 h-3 rotate-180" />
-                   Download Original
-                 </a>
-               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+
 
         {/* Benefits Dialog */}
         <Dialog open={openBenefitsDialog} onOpenChange={setOpenBenefitsDialog}>
@@ -1119,53 +1070,36 @@ export function ProfileContent() {
           </DialogContent>
         </Dialog>
       </div>
+
+      <DocumentViewerModal
+        open={viewerOpen}
+        onOpenChange={setViewerOpen}
+        documents={sfaDocuments}
+        initialIndex={initialIndex}
+      />
     </div>
   );
 }
 
-// Helper Components
-function InfoRow({ label, value, badge = false, subtext = null }) {
-  return (
-    <div className="flex justify-between items-start py-2.5 border-b border-gray-100 last:border-0">
-      <span className="text-sm font-medium text-gray-600 mt-0.5">{label}:</span>
-      <div className="flex flex-col items-end">
-        {badge ? (
-          <Badge variant="outline" className="capitalize font-semibold">
-            {value || "N/A"}
-          </Badge>
-        ) : (
-          <span className="text-sm font-semibold text-gray-800 text-right">{value || "N/A"}</span>
-        )}
-        {subtext && (
-          <span className="text-[10px] font-black text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded uppercase mt-1 tracking-wider">
-            {subtext}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
+
 
 function DocumentLink({ label, url, isAvailable, onPreview }) {
   if (!isAvailable) {
     return (
-      <div className="flex justify-between items-center py-3 px-4 bg-gray-50/50 rounded-xl border border-gray-100 opacity-50">
-        <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">{label}</span>
-        <span className="text-[10px] font-black text-gray-400 uppercase py-0.5 px-2 bg-gray-100 rounded">Missing</span>
+      <div className="flex justify-between items-center px-4 py-2 bg-white">
+        <span className="text-[11px] font-bold text-[#6b7a99] uppercase tracking-wider">{label}</span>
+        <span className="text-[9px] font-black text-[#6b7a99] bg-[#f0f4fa] px-2 py-0.5 rounded-sm uppercase border border-[#d0daea]">Pending</span>
       </div>
     );
   }
 
   return (
-    <div className="flex justify-between items-center py-3 px-4 bg-white hover:bg-gray-50 rounded-xl border border-gray-100 hover:border-blue-100 transition-all group shadow-sm">
-      <span className="text-xs font-black text-gray-600 uppercase tracking-widest">{label}</span>
-      <button
-        onClick={onPreview}
-        className="flex items-center gap-2 text-[10px] font-black text-blue-600 uppercase tracking-widest py-1 px-3 bg-blue-50 hover:bg-blue-600 hover:text-white rounded-lg transition-all shadow-sm"
-      >
-        View Record
-        <Eye className="h-3 w-3" />
-      </button>
+    <div className="flex justify-between items-center px-4 py-2 bg-white hover:bg-[#fafbfe] transition-colors group cursor-pointer" onClick={onPreview}>
+      <span className="text-[11px] font-bold text-[#1a2b4a] uppercase tracking-wider">{label}</span>
+      <span className="text-[9px] font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-sm uppercase tracking-widest border border-blue-100 flex items-center gap-1 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+        <span className="hidden sm:inline">View File</span>
+        <ExternalLink className="h-3 w-3" />
+      </span>
     </div>
   );
 }
@@ -1187,37 +1121,36 @@ function BloodCompatibility({ bloodGroup, onShowBenefits }) {
   if (!data) return null;
 
   return (
-    <div className="bg-gradient-to-br from-red-50 to-orange-50/30 border border-red-100 rounded-xl p-3 shadow-inner">
-       <div className="flex items-center gap-1.5 mb-2 border-b border-red-100/50 pb-2">
-         <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse block ring-2 ring-red-200"></span>
-         <span className="text-[10px] font-black uppercase text-red-800 tracking-widest">SFA Medical Compatibility</span>
+    <div className="bg-[#fff5f5] border border-red-100 p-3 rounded-sm">
+       <div className="border-b border-red-100 pb-2 mb-2 flex items-center gap-1.5">
+         <Heart className="h-3 w-3 text-red-500 fill-current" />
+         <span className="text-[9px] font-black uppercase text-red-800 tracking-widest">Medical Cross-Match</span>
        </div>
-       <div className="space-y-2.5 mt-2">
+       <div className="space-y-2">
          <div className="flex flex-col">
-            <span className="text-[9px] uppercase font-bold text-gray-400 leading-tight tracking-wider mb-1">Eligible to Donate to:</span>
-            <div className="flex flex-wrap gap-1.5 mt-0.5">
+            <span className="text-[8px] uppercase font-bold text-gray-500 leading-tight tracking-widest mb-1">Can Donate To:</span>
+            <div className="flex flex-wrap gap-1">
                {data.donates.map(g => (
-                 <span key={g} className="px-2 py-0.5 bg-red-100/80 text-red-700 border border-red-200 rounded-[5px] text-[10px] font-black leading-none">{g}</span>
+                 <span key={g} className="px-1.5 py-0.5 bg-red-100 text-red-800 border border-red-200 rounded-sm text-[9px] font-black leading-none">{g}</span>
                ))}
             </div>
          </div>
          <div className="flex flex-col">
-            <span className="text-[9px] uppercase font-bold text-gray-400 leading-tight tracking-wider mb-1">Eligible to Receive from:</span>
-            <div className="flex flex-wrap gap-1.5 mt-0.5">
+            <span className="text-[8px] uppercase font-bold text-gray-500 leading-tight tracking-widest mb-1">Can Receive From:</span>
+            <div className="flex flex-wrap gap-1">
                {data.receives.map(g => (
-                 <span key={g} className="px-2 py-0.5 bg-teal-50/80 text-teal-700 border border-teal-200 rounded-[5px] text-[10px] font-black leading-none">{g}</span>
+                 <span key={g} className="px-1.5 py-0.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-sm text-[9px] font-black leading-none">{g}</span>
                ))}
             </div>
          </div>
        </div>
 
-       <div className="mt-4 pt-3 border-t border-red-100/50">
+       <div className="mt-3 pt-2 border-t border-red-100">
          <button 
            onClick={onShowBenefits}
-           className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-red-50 border border-red-100 rounded-lg shadow-sm transition-all group"
+           className="w-full flex items-center justify-center gap-1.5 py-1.5 bg-white border border-red-200 text-red-700 hover:bg-red-50 text-[9px] font-black uppercase tracking-widest transition-colors rounded-sm"
          >
-           <Heart className="h-3 w-3 text-red-500 group-hover:scale-110 transition-transform" />
-           <span className="text-[10px] font-black uppercase text-red-800 tracking-widest">Show Benefits of Donation</span>
+           Show Donor Benefits
          </button>
        </div>
     </div>

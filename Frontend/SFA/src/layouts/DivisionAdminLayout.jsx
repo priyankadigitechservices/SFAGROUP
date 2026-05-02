@@ -16,7 +16,6 @@ import { setUserProfile } from "@/redux/slice/userProfile";
 import { Header } from "@/layouts/Header";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import GlobalMenuBand from "@/components/GlobalMenuBand";
 import "react-loading-skeleton/dist/skeleton.css";
 import Skeleton from "react-loading-skeleton";
 
@@ -79,13 +78,14 @@ export default function DivisionAdminLayout() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="w-full transition-all duration-300 mt-[var(--impersonation-banner-height,0px)]">
-        <Header userName={user?.name} />
-        
-        <GlobalMenuBand />
-
-        <div className="flex flex-1 flex-col gap-6 p-6 pt-0">
-          <Outlet />
+      <SidebarInset className="w-full h-screen flex flex-col transition-all duration-300 mt-[var(--impersonation-banner-height,0px)] overflow-hidden">
+        <div className="flex-none z-50 bg-white dark:bg-gray-900">
+          <Header userName={user?.name} />
+        </div>
+        <div className="flex-1 overflow-y-auto">
+          <div className="flex flex-col gap-6 p-6">
+            <Outlet />
+          </div>
         </div>
       </SidebarInset>
     </SidebarProvider>

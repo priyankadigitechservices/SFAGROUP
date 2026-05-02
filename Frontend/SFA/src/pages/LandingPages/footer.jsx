@@ -172,27 +172,27 @@ export default function Footer() {
         <div className="border-t border-gray-700 my-6"></div>
 
         {/* Bottom Footer */}
-        <div className="flex flex-col md:flex-row justify-between items-center text-sm">
-          <p>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center text-sm gap-4">
+          <p className="text-gray-400">
             © {currentYear} Railway Special Financial Assistance Group. All
             rights reserved.
           </p>
-          <div className="flex space-x-4 mt-4 md:mt-0">
+          <div className="flex flex-wrap gap-4 mt-2 md:mt-0">
             <Link
               to="/privacy-policy"
-              className="hover:text-blue-400 transition-colors"
+              className="hover:text-blue-400 text-gray-400 transition-colors"
             >
               Privacy Policy
             </Link>
             <Link
               to="/terms-of-service"
-              className="hover:text-blue-400 transition-colors"
+              className="hover:text-blue-400 text-gray-400 transition-colors"
             >
               Terms of Service
             </Link>
             <Link
               to="/accessibility"
-              className="hover:text-blue-400 transition-colors"
+              className="hover:text-blue-400 text-gray-400 transition-colors"
             >
               Accessibility
             </Link>

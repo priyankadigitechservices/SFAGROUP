@@ -18,10 +18,22 @@ import { toast } from "react-toastify";
 import { useMembershipConfig } from "@/hooks/useMembershipConfig";
 
 function MainFormLayout() {
-  const { data: configData } = useMembershipConfig();
+  const user = useSelector((state) => state.user.data);
+  const divisionId = user?.division?._id || user?.division;
+  const zoneId = user?.zone?._id || user?.zone;
+
+  const { data: configData } = useMembershipConfig(divisionId, zoneId);
   const config = configData?.config;
   const minAge = config?.minJoinAge || 18;
   const maxAge = config?.maxJoinAge || 60;
+
+  const { data: statusConfigData } = useMembershipConfig(divisionId, zoneId, "membership_status_rules");
+  const statusRules = statusConfigData?.config || {
+    allowActiveJoin: true,
+    allowSickJoin: true,
+    allowSuspendedJoin: true,
+    allowLeaveJoin: true
+  };
 
   const [currentStep, setCurrentStep] = useState(1);
   const { uploadMutation } = useSfaFormUpload();
@@ -30,8 +42,6 @@ function MainFormLayout() {
   const [lastMembership, setLastMembership] = useState(null);
   const [isCheckingConflict, setIsCheckingConflict] = useState(false);
 
-  // Get user data to check for existing SFA ID
-  const user = useSelector((state) => state.user.data);
   const hasExistingSfaId = Boolean(user?.sfaId);
 
   // Check reapply eligibility on component mount
@@ -58,7 +68,7 @@ function MainFormLayout() {
     return (
       <div className="">
         <div className="font-bold text-center p-2 tracking-wider text-xl text-pink-600">
-          {hasExistingSfaId ? "SFA DATA AMENDMENT REQUEST" : "SFA MEMBERSHIP APPLICATION FORM (Mandatory)"}
+          {hasExistingSfaId ? "UPDATE SFA DETAILS" : "SFA JOIN FORM"}
         </div>
         <div className="flex items-center justify-center mb-6">
           <div className="flex items-center">
@@ -171,13 +181,18 @@ function MainFormLayout() {
   }, [location.state, hasExistingSfaId, lastMembership, eligibility, methods]);
 
   const onSubmit = async (data) => {
+    if (currentStep !== 5) {
+      nextStep();
+      return;
+    }
+
     const formData = new FormData();
     formData.append("hrmsScreenshot", data.hrmsScreenshot);
     formData.append("chalakDalScreenshot", data.chalakDalScreenshot);
     if (data.profilePhoto instanceof File) {
       formData.append("profilePhoto", data.profilePhoto);
     }
-    formData.append("formName", hasExistingSfaId ? "SFA DATA AMENDMENT FORM" : "SFA MEMBERSHIP APPLICATION FORM");
+    formData.append("formName", hasExistingSfaId ? "DETAILS UPDATE FORM" : "SFA JOIN FORM");
     formData.append("fatherName", data.fatherName);
     formData.append("pfNumber", data.pfNumber);
     formData.append("hrmsId", data.hrmsId);
@@ -202,8 +217,19 @@ function MainFormLayout() {
     if (!isStepValid) return;
     if (currentStep === 1) {
       const currentStatusValue = methods.getValues("currentStatus");
-      if (currentStatusValue !== "Working") {
-        methods.setError("currentStatus", { type: "manual", message: "Only Working members can join SFA" });
+      
+      const statusMapping = {
+        "Working": statusRules.allowActiveJoin,
+        "Railway Sick": statusRules.allowSickJoin,
+        "Private Sick": statusRules.allowSuspendedJoin,
+        "Absent": statusRules.allowLeaveJoin
+      };
+
+      if (statusMapping[currentStatusValue] === false) {
+        methods.setError("currentStatus", { 
+          type: "manual", 
+          message: `Users with "${currentStatusValue}" status are currently restricted from joining in your division.` 
+        });
         return;
       }
 
@@ -254,14 +280,34 @@ function MainFormLayout() {
   };
 
   const prevStep = () => { if (currentStep > 1) setCurrentStep((prev) => prev - 1); };
-  const isNextDisabled = (currentStep === 1 && currentStatus !== "Working") || isCheckingConflict;
+  const isStatusAllowed = (status) => {
+    if (!status) return false;
+    const mapping = {
+      "Working": statusRules.allowActiveJoin,
+      "Railway Sick": statusRules.allowSickJoin,
+      "Private Sick": statusRules.allowSuspendedJoin,
+      "Absent": statusRules.allowLeaveJoin
+    };
+    return mapping[status] !== false; // Allow if true or undefined (though config should provide it)
+  };
+
+  const isNextDisabled = (currentStep === 1 && !isStatusAllowed(currentStatus)) || isCheckingConflict;
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") {
+      e.preventDefault();
+      if (currentStep < 5) {
+        nextStep();
+      }
+    }
+  };
 
   if (checkingEligibility) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen w-full bg-gray-100 p-4">
         <Card className="w-full max-w-2xl p-6 shadow-lg bg-white rounded-lg flex flex-col items-center py-12">
           <Loader2 className="h-12 w-12 animate-spin text-blue-600 mb-4" />
-          <p className="text-gray-600">Checking eligibility...</p>
+          <p className="text-gray-600">Checking if you can join...</p>
         </Card>
       </div>
     );
@@ -272,40 +318,69 @@ function MainFormLayout() {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen w-full bg-gray-100 p-4">
       <Card className="w-full max-w-2xl p-6 shadow-lg bg-white rounded-lg relative">
-        <button onClick={() => navigate(-1)} className="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700">
+        <button type="button" onClick={() => navigate(-1)} className="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700">
           <X className="h-5 w-5" />
         </button>
         {renderStepIndicator()}
         <FormProvider {...methods}>
-          <form onSubmit={methods.handleSubmit(onSubmit)}>
-            {currentStep === 1 && <FormStep1 hasExistingSfaId={hasExistingSfaId} />}
+          <form id="sfa-joining-form" onKeyDown={handleKeyDown}>
+            {currentStep === 1 && <FormStep1 hasExistingSfaId={hasExistingSfaId} statusRules={statusRules} />}
             {currentStep === 2 && <FormStep2 hasExistingSfaId={hasExistingSfaId} />}
             {currentStep === 3 && <FormStep3 />}
             {currentStep === 4 && <FormStep4 />}
             {currentStep === 5 && <FinalFormReview />}
-            {currentStep === 5 && (
-              <button type="submit" className="flex mt-4 bg-blue-500 text-white w-full p-2 rounded-md items-center justify-center" disabled={uploadMutation.isPending}>
-                {uploadMutation.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Submitting...</> : "Submit Application"}
-              </button>
+            
+            {currentStep === 1 && currentStatus && (
+              (() => {
+                const statusMapping = {
+                  "Working": statusRules.allowActiveJoin,
+                  "Railway Sick": statusRules.allowSickJoin,
+                  "Private Sick": statusRules.allowSuspendedJoin,
+                  "Absent": statusRules.allowLeaveJoin
+                };
+                if (statusMapping[currentStatus] === false) {
+                  return (
+                    <div className="mt-4 p-4 bg-red-50 border-2 border-red-300 rounded-md animate-in fade-in zoom-in duration-300">
+                      <p className="text-base text-red-700 font-semibold text-center uppercase tracking-tight">
+                        ⚠️ Restricted: {currentStatus} members are not permitted to join in your division.
+                      </p>
+                    </div>
+                  );
+                }
+                return null;
+              })()
             )}
-            {currentStep === 1 && currentStatus && currentStatus !== "Working" && (
-              <div className="mt-4 p-4 bg-red-50 border-2 border-red-300 rounded-md">
-                <p className="text-base text-red-700 font-semibold text-center">⚠️ Only Working members can join SFA</p>
-              </div>
-            )}
+
+            <CardFooter className="flex justify-between px-0 mt-8 pt-6 border-t">
+              <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 1}>
+                Previous
+              </Button>
+              
+              {currentStep < 5 ? (
+                <Button type="button" onClick={nextStep} disabled={isNextDisabled}>
+                  {isCheckingConflict ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Verifying...</> : <>Next <ChevronRight className="ml-1 h-4 w-4" /></>}
+                </Button>
+              ) : (
+                <Button 
+                    type="button" 
+                    onClick={methods.handleSubmit(onSubmit)}
+                    className="bg-blue-600 hover:bg-blue-700 shadow-md transition-all active:scale-[0.98]" 
+                    disabled={uploadMutation.isPending}
+                >
+                    {uploadMutation.isPending ? (
+                        <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Sending Form...</>
+                    ) : (
+                        <>Join SFA <Check className="ml-2 h-4 w-4" /></>
+                    )}
+                </Button>
+              )}
+            </CardFooter>
           </form>
         </FormProvider>
-        <CardFooter className="flex justify-between px-0">
-          <Button type="button" variant="outline" onClick={prevStep} disabled={currentStep === 1}>Previous</Button>
-          {currentStep < 5 && (
-            <Button type="button" onClick={nextStep} disabled={isNextDisabled}>
-              {isCheckingConflict ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Verifying...</> : <>Next <ChevronRight className="ml-1 h-4 w-4" /></>}
-            </Button>
-          )}
-        </CardFooter>
       </Card>
     </div>
   );
 }
+
 
 export default MainFormLayout;

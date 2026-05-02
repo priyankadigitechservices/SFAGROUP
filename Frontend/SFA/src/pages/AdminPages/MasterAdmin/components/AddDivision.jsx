@@ -28,7 +28,7 @@ export default function AddDivision() {
     queryKey: ["zonesNew"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-zones-new");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
   });
 
@@ -37,7 +37,7 @@ export default function AddDivision() {
     queryKey: ["divisionsNew"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-divisions-new");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
   });
 

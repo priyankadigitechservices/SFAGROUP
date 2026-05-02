@@ -120,7 +120,11 @@ const activityLogger = (req, res, next) => {
             action: req.method, // Use formal method as action
             description: description,
             endpoint: route,
-            ipAddress: req.ip || req.connection.remoteAddress
+            ipAddress: req.ip || req.connection.remoteAddress,
+            // Capture location snapshot at time of action
+            zone: req.user.zone?._id || req.user.zone,
+            division: req.user.division?._id || req.user.division,
+            hq: req.user.hq?._id || req.user.hq
           });
           
           await log.save();

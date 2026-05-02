@@ -67,7 +67,7 @@ const ROLE_COLORS = {
   "Division Admin": "bg-blue-50 text-blue-700 border-blue-200",
   "HQ Admin": "bg-amber-50 text-amber-700 border-amber-200",
   "Collection Admin": "bg-emerald-50 text-emerald-700 border-emerald-200",
-  "Committee Member": "bg-purple-50 text-purple-700 border-purple-200",
+  "General Committee Member": "bg-purple-50 text-purple-700 border-purple-200",
   "Central Committee Member": "bg-indigo-50 text-indigo-700 border-indigo-200",
 };
 
@@ -142,7 +142,7 @@ export default function AdminStaffManagement() {
       if (newAdminRole === "Zone Admin" && selectedZone) {
         params.zone = selectedZone;
       } else if (
-        ["Division Admin", "HQ Admin", "Collection Admin", "Committee Member"].includes(newAdminRole) && 
+        ["Division Admin", "HQ Admin", "Collection Admin", "General Committee Member"].includes(newAdminRole) && 
         selectedDivision
       ) {
         params.division = selectedDivision;
@@ -233,7 +233,7 @@ export default function AdminStaffManagement() {
       payload.zoneId = selectedZone;
       payload.divisionId = selectedDivision;
       payload.hqId = selectedHQ;
-    } else if (newAdminRole === "Committee Member") {
+    } else if (newAdminRole === "General Committee Member") {
       if (!selectedZone || !selectedDivision) return toast.error("Zone and Division are required for Committee Members");
       payload.zoneId = selectedZone;
       payload.divisionId = selectedDivision;
@@ -287,7 +287,7 @@ export default function AdminStaffManagement() {
                 <TabsTrigger value="Division Admin" className="rounded-lg px-4 font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">Division Admins</TabsTrigger>
                 <TabsTrigger value="HQ Admin" className="rounded-lg px-4 font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">HQ Admins</TabsTrigger>
                 <TabsTrigger value="Collection Admin" className="rounded-lg px-4 font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">Coordinators</TabsTrigger>
-                <TabsTrigger value="Committee Member" className="rounded-lg px-4 font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">General Committee</TabsTrigger>
+                <TabsTrigger value="General Committee Member" className="rounded-lg px-4 font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">General Committee</TabsTrigger>
                 <TabsTrigger value="Central Committee Member" className="rounded-lg px-4 font-medium data-[state=active]:bg-white data-[state=active]:shadow-sm">Central Committee</TabsTrigger>
               </TabsList>
             </Tabs>
@@ -316,8 +316,110 @@ export default function AdminStaffManagement() {
               <p className="text-sm text-gray-400 mt-1 max-w-xs mx-auto">Try searching for a different name or use the button above to assign a new role.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
+            <>
+              {/* Mobile Card Layout */}
+              <div className="md:hidden divide-y divide-gray-50 border-t border-gray-50">
+                {filteredStaff.map((staff) => (
+                  <div key={staff._id} className="p-5 space-y-4 bg-white hover:bg-blue-50/10 transition-colors">
+                    {/* User Header */}
+                    <div className="flex justify-between items-start gap-4">
+                      <div className="flex items-center gap-4">
+                        <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center text-blue-600 font-black text-sm shadow-inner shrink-0">
+                          {staff.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
+                        </div>
+                        <div>
+                          <div className="font-bold text-gray-900 border-b border-transparent">{staff.name}</div>
+                          <div className="text-[10px] font-mono font-bold text-blue-500 mt-0.5 tracking-widest uppercase">ID: {staff.sfaId}</div>
+                        </div>
+                      </div>
+                      
+                      {/* Action Menu copied directly from desktop version */}
+                      <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-gray-100 text-gray-400 hover:text-gray-900 transition-all shrink-0">
+                              <MoreVertical className="h-5 w-5" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-56 p-2 rounded-xl shadow-xl border-gray-100">
+                            <DropdownMenuLabel className="text-xs font-bold text-gray-400 px-3 py-2 uppercase">Manage Access</DropdownMenuLabel>
+                            <DropdownMenuSeparator className="mx-1" />
+                            <DropdownMenuItem
+                              className="flex items-center gap-2 p-2.5 rounded-lg text-blue-600 focus:bg-blue-50 focus:text-blue-700 cursor-pointer font-medium transition-colors"
+                              onSelect={() => {
+                                setTimeout(() => handleAssignToExisting(staff), 100);
+                              }}
+                            >
+                              <UserPlus className="h-4 w-4" />
+                              Assign / Modify Role
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator className="mx-1" />
+                            {staff.role.filter(r => r.includes("Admin") || r.includes("Committee") || r.includes("Collection")).map(role => (
+                              <DropdownMenuItem 
+                                key={role}
+                                className="flex items-center gap-2 p-2.5 rounded-lg text-rose-600 focus:bg-rose-50 focus:text-rose-700 cursor-pointer font-medium transition-colors"
+                                onSelect={() => {
+                                  setTimeout(() => handleRemoveRole(staff._id, role), 100);
+                                }}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                Remove {role}
+                              </DropdownMenuItem>
+                            ))}
+                            <DropdownMenuSeparator className="mx-1" />
+                            <DropdownMenuItem className="flex items-center gap-2 p-2.5 rounded-lg text-gray-600 focus:bg-gray-50 focus:text-gray-900 cursor-pointer font-medium transition-colors">
+                              <UserCheck className="h-4 w-4" />
+                              View Professional Profile
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+
+                    {/* Roles array */}
+                    <div>
+                      <p className="text-[9px] font-black uppercase tracking-widest text-gray-400 mb-2">Administrative Roles</p>
+                      <div className="flex flex-wrap gap-2">
+                        {staff.role.filter(r => r !== "Member").map(role => (
+                          <Badge key={role} variant="outline" className={`px-2.5 py-1 rounded-lg font-bold text-[9px] uppercase tracking-wide flex items-center gap-1.5 shadow-sm transition-all ${ROLE_COLORS[role] || 'bg-gray-50 text-gray-600'}`}>
+                            <div className={`h-1.5 w-1.5 rounded-full ${role.includes('Zone') ? 'bg-rose-500' : role.includes('Div') ? 'bg-blue-500' : role.includes('Committee') ? 'bg-purple-500' : 'bg-amber-500'}`} />
+                            {role}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Locations */}
+                    <div className="bg-gray-50/50 p-3.5 rounded-2xl border border-gray-100 space-y-2.5">
+                      <p className="text-[9px] font-black uppercase tracking-widest text-gray-400">Jurisdiction</p>
+                      {staff.railway_zone && (
+                         <div className="flex items-center text-sm">
+                            <MapPin className="h-3.5 w-3.5 mr-2 text-rose-500 shrink-0" />
+                            <span className="text-gray-900 font-semibold">{staff.railway_zone.name}</span>
+                         </div>
+                      )}
+                      {(staff.division || staff.hq) && (
+                         <div className="flex flex-col gap-1.5 border-l-2 border-gray-200 ml-1.5 pl-3">
+                           {staff.division && (
+                             <div className="flex items-center text-xs text-gray-600 font-medium">
+                               <Building2 className="h-3.5 w-3.5 mr-2 text-blue-400 shrink-0" />
+                               <span className="truncate">{staff.division.name}</span>
+                             </div>
+                           )}
+                           {staff.hq && (
+                             <div className="flex items-center text-xs text-gray-600 font-medium whitespace-nowrap">
+                               <Building className="h-3.5 w-3.5 mr-2 text-amber-500 shrink-0" />
+                               <span>{staff.hq.name}</span>
+                             </div>
+                           )}
+                         </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table Layout */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
                 <TableHeader className="bg-gray-50/50 uppercase tracking-wider">
                   <TableRow className="hover:bg-transparent border-b border-gray-50">
                     <TableHead className="py-4 pl-6 font-bold text-gray-500 text-xs">Staff Member</TableHead>
@@ -342,9 +444,9 @@ export default function AdminStaffManagement() {
                       </TableCell>
                       <TableCell className="py-5">
                         <div className="flex flex-wrap gap-2">
-                          {staff.role.filter(r => r.includes("Admin")).map(role => (
+                          {staff.role.filter(r => r !== "Member").map(role => (
                             <Badge key={role} variant="outline" className={`px-2.5 py-1 rounded-lg font-bold text-[10px] uppercase tracking-wide flex items-center gap-1.5 shadow-sm transition-all ${ROLE_COLORS[role] || 'bg-gray-50 text-gray-600'}`}>
-                              <div className={`h-1.5 w-1.5 rounded-full ${role.includes('Zone') ? 'bg-rose-500' : role.includes('Div') ? 'bg-blue-500' : 'bg-amber-500'}`} />
+                              <div className={`h-1.5 w-1.5 rounded-full ${role.includes('Zone') ? 'bg-rose-500' : role.includes('Div') ? 'bg-blue-500' : role.includes('Committee') ? 'bg-purple-500' : 'bg-amber-500'}`} />
                               {role}
                             </Badge>
                           ))}
@@ -423,7 +525,8 @@ export default function AdminStaffManagement() {
                   ))}
                 </TableBody>
               </Table>
-            </div>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -555,7 +658,7 @@ export default function AdminStaffManagement() {
                                <span className="font-bold">Collection Coordinator</span>
                              </div>
                           </SelectItem>
-                          <SelectItem value="Committee Member" className="rounded-lg py-2.5">
+                          <SelectItem value="General Committee Member" className="rounded-lg py-2.5">
                              <div className="flex items-center gap-3">
                                <div className="h-7 w-7 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center"><Users className="h-4 w-4" /></div>
                                <span className="font-bold">General Committee Member</span>
@@ -600,7 +703,7 @@ export default function AdminStaffManagement() {
                   )}
 
                   {/* Division Level restriction notice */}
-                  {["Division Admin", "HQ Admin", "Collection Admin", "Committee Member"].includes(newAdminRole) && (
+                  {["Division Admin", "HQ Admin", "Collection Admin", "General Committee Member"].includes(newAdminRole) && (
                     <div className="flex items-start gap-3 p-3.5 bg-blue-50 border border-blue-200 rounded-xl animate-in fade-in duration-300">
                       <ShieldAlert className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
                       <p className="text-xs font-bold text-blue-700">
@@ -610,7 +713,7 @@ export default function AdminStaffManagement() {
                     </div>
                   )}
 
-                  {(newAdminRole === "Division Admin" || newAdminRole === "HQ Admin" || newAdminRole === "Collection Admin" || newAdminRole === "Committee Member") && (
+                  {(newAdminRole === "Division Admin" || newAdminRole === "HQ Admin" || newAdminRole === "Collection Admin" || newAdminRole === "General Committee Member") && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in slide-in-from-top-2 duration-300">
                       <div className="space-y-2">
                         <Label className="text-xs font-bold text-gray-500 ml-1">Railway Division</Label>

@@ -88,32 +88,32 @@ export default function MyApplication() {
     switch (status) {
       case "approved":
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 text-[10px] sm:text-xs font-black uppercase tracking-widest border border-emerald-100 dark:border-emerald-800/50">
-            <CheckCircle2 className="w-3 h-3 md:w-3.5 md:h-3.5" /> Approved
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-emerald-50 text-emerald-600 text-[9px] font-bold tracking-wider border border-emerald-100">
+            <CheckCircle2 className="w-3 h-3" /> Approved
           </span>
         );
       case "rejected":
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 text-[10px] sm:text-xs font-black uppercase tracking-widest border border-rose-100 dark:border-rose-800/50">
-            <XCircle className="w-3 h-3 md:w-3.5 md:h-3.5" /> Rejected
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-rose-50 text-rose-600 text-[9px] font-bold tracking-wider border border-rose-100">
+            <XCircle className="w-3 h-3" /> Rejected
           </span>
         );
       case "pending":
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 text-[10px] sm:text-xs font-black uppercase tracking-widest border border-amber-100 dark:border-amber-800/50">
-            <Clock className="w-3 h-3 md:w-3.5 md:h-3.5" /> Pending
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-amber-50 text-amber-600 text-[9px] font-bold tracking-wider border border-amber-100">
+            <Clock className="w-3 h-3" /> Pending
           </span>
         );
       case "withdrawn":
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[10px] sm:text-xs font-black uppercase tracking-widest border border-slate-200 dark:border-slate-700">
-            <AlertCircle className="w-3 h-3 md:w-3.5 md:h-3.5" /> Withdrawn
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-slate-50 text-slate-400 text-[9px] font-bold tracking-wider border border-slate-100 italic">
+            <AlertCircle className="w-3 h-3" /> Withdrawn
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-[10px] sm:text-xs font-black uppercase tracking-widest border border-gray-200 dark:border-gray-700">
-            Unknown
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-gray-50 text-gray-500 text-[9px] font-bold tracking-wider border border-gray-100">
+            {status || "Unknown"}
           </span>
         );
     }
@@ -128,234 +128,258 @@ export default function MyApplication() {
 
   if (isLoading) {
     return (
-      <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-6">
-        <Skeleton height={120} borderRadius="1.5rem" />
-        <div className="bg-white dark:bg-gray-900 rounded-[2rem] border border-gray-100 dark:border-gray-800 p-6 md:p-8 space-y-4 shadow-xl shadow-slate-200/40 dark:shadow-none">
-          {[...Array(5)].map((_, i) => <Skeleton key={i} height={80} borderRadius="1rem" />)}
+      <div className="container mx-auto p-2 sm:p-4 space-y-4 animate-fadeIn max-w-7xl pb-24">
+        <Skeleton height={60} borderRadius="0.125rem" />
+        <div className="bg-white dark:bg-slate-900 rounded-sm border border-[#d0daea] dark:border-slate-800 p-4 space-y-3">
+          {[...Array(5)].map((_, i) => <Skeleton key={i} height={50} borderRadius="0.125rem" />)}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-8 pb-24 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="container mx-auto p-2 sm:p-4 space-y-4 animate-fadeIn max-w-7xl pb-24">
       
-      {/* Header Section */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="flex items-center gap-5 md:gap-6">
-          <div className="w-16 h-16 md:w-20 md:h-20 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-[1.5rem] md:rounded-[2rem] flex items-center justify-center shadow-lg shadow-blue-500/30 flex-shrink-0">
-            <ClipboardList className="w-8 h-8 md:w-10 md:h-10 text-white" />
-          </div>
-          <div>
-            <h1 className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white tracking-tight">
-              My Applications
-            </h1>
-            <p className="text-sm md:text-base font-semibold text-gray-500 dark:text-gray-400 mt-1 md:mt-2 max-w-lg leading-relaxed">
-              Track the status of your submitted requests, view processing stages, or securely withdraw pending files.
-            </p>
-          </div>
+      {/* ── Header ── */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-[#d0daea] pb-4">
+        <div className="flex items-center gap-3 sm:gap-4">
+           <div className="w-1.5 h-10 bg-[#1a3a6b] rounded-full hidden sm:block"></div>
+           <div>
+              <h1 className="text-xl sm:text-2xl font-black text-[#1a3a6b] dark:text-white tracking-tight leading-none">
+                My Applications
+              </h1>
+              <p className="text-[10px] text-slate-400 font-black tracking-wider mt-1.5 flex items-center gap-2 leading-none">
+                 Track <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Application Progress
+              </p>
+           </div>
         </div>
 
-        {/* Search & Actions */}
-        <div className="flex w-full lg:w-auto items-center gap-3">
-          <div className="relative w-full lg:w-80">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 md:w-5 md:h-5 text-gray-400" />
-            <input 
-              type="text" 
-              placeholder="Search by ID or name..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 md:py-4 bg-white dark:bg-gray-800 border-2 border-transparent focus:border-blue-500 rounded-2xl shadow-sm outline-none transition-all text-sm md:text-base font-bold text-gray-700 dark:text-white"
-            />
-          </div>
+        <div className="flex flex-col sm:flex-row items-center gap-3">
+              {/* ── Search ── */}
+              <div className="relative group w-full lg:w-80">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 group-focus-within:text-[#1a3a6b] transition-colors" />
+                <input 
+                  type="text" 
+                  placeholder="Search by ID or name..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-sm text-[11px] font-bold focus:outline-none focus:ring-1 focus:ring-[#1a3a6b] transition-all shadow-sm"
+                />
+              </div>
         </div>
       </div>
 
-      {/* Main Table Container */}
       {filteredForms.length === 0 ? (
-        <div className="bg-white dark:bg-gray-900 border-2 border-dashed border-gray-200 dark:border-gray-800 p-16 md:p-24 rounded-[2.5rem] md:rounded-[3rem] text-center shadow-sm">
-          <div className="w-24 h-24 bg-gray-50 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-6">
-             <FileText className="w-10 h-10 text-gray-300 dark:text-gray-600" />
+        <div className="bg-white dark:bg-slate-900 border border-[#d0daea] dark:border-slate-800 p-12 md:p-20 rounded-sm text-center shadow-sm">
+          <div className="w-16 h-16 bg-slate-50 dark:bg-slate-800 rounded-sm flex items-center justify-center mx-auto mb-4 border border-[#d0daea]">
+             <FileText className="w-8 h-8 text-slate-300" />
           </div>
-          <h3 className="text-2xl font-black text-gray-900 dark:text-white">No Applications Found</h3>
-          <p className="text-gray-500 font-medium dark:text-gray-400 mt-2 max-w-sm mx-auto">
-            {searchQuery ? "No applications matched your search terms." : "You haven't submitted any applications or requests yet."}
+          <h3 className="text-xl font-black text-[#1a3a6b] dark:text-white tracking-tight">No Applications Found</h3>
+          <p className="text-[10px] text-slate-400 font-bold mt-2">
+            {searchQuery ? "No applications matched your search." : "No applications found yet."}
           </p>
         </div>
       ) : (
-        <div className="bg-white dark:bg-gray-900 rounded-[2rem] md:rounded-[2.5rem] border border-gray-100 dark:border-gray-800 shadow-xl shadow-slate-200/50 dark:shadow-none overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-               <thead className="bg-slate-50 dark:bg-gray-800/80 border-b border-gray-100 dark:border-gray-800">
+        <div className="bg-white dark:bg-slate-900 rounded-sm border border-[#d0daea] dark:border-slate-800 shadow-md overflow-hidden">
+          
+          {/* ── Mobile View ── */}
+          <div className="sm:hidden divide-y divide-slate-100 dark:divide-slate-800">
+            {filteredForms.map((form) => {
+              const formLink = form.type === "SFA_REGISTRATION"
+                ? `/member/form-details/${form.id}`
+                : form.type === "FINANCIAL_AID"
+                ? `/member/financial-aid-request/${form.rawId}`
+                : `/member/transfer-history`;
+              
+              const stage = form.type === "SFA_REGISTRATION"
+                ? (form.status === "approved" || form.stage === "Completed" ? "Approved"
+                  : form.status === "rejected" ? "Rejected"
+                  : form.stage === "HQ" ? "Pending HQ" : "Pending Division")
+                : form.stage;
+
+              return (
+                <div key={form.rawId || form.id} className="p-4 space-y-3">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <Link to={formLink} className="text-xs font-black text-[#1a3a6b] dark:text-blue-400 tracking-tight block">
+                        {form.id}
+                      </Link>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span className="text-[9px] font-bold text-slate-400 tracking-wide">{form.name}</span>
+                      </div>
+                    </div>
+                    <div className="shrink-0 scale-90 origin-right">
+                       {getStatusBadge(form.status)}
+                    </div>
+                  </div>
+                  
+                  <div className="flex justify-between gap-4 pt-2 border-t border-slate-50 dark:border-slate-800">
+                     <div>
+                        <p className="text-[8px] font-bold text-slate-400 mb-0.5">Submitted</p>
+                        <p className="text-[10px] font-bold text-[#1a2b4a] dark:text-gray-300 italic">
+                           {new Date(form.createdAt).toLocaleDateString("en-IN", { day: '2-digit', month: 'short' })}
+                        </p>
+                     </div>
+                     <div className="text-right">
+                        <p className="text-[8px] font-bold text-slate-400 mb-0.5">Processing Stage</p>
+                        <p className="text-[10px] font-bold text-slate-600 dark:text-gray-400">{stage}</p>
+                     </div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Link to={formLink} className="flex-1 px-4 py-2 bg-slate-50 dark:bg-slate-800 text-[#1a3a6b] text-[10px] font-bold rounded-sm border border-slate-200 text-center">
+                       View Details
+                    </Link>
+                    {form.type === "SFA_REGISTRATION" && form.status === "pending" ? (
+                      <AlertDialog
+                        open={openDialogId === form.id}
+                        onOpenChange={(isOpen) => { if (!isOpen) { setWithdrawalNote(""); setOpenDialogId(null); } else { setOpenDialogId(form.id); } }}
+                      >
+                         <AlertDialogTrigger asChild>
+                           <button disabled={withdrawingId === form.id} className="flex-1 px-4 py-2 bg-rose-50 dark:bg-rose-900/20 text-rose-600 text-[10px] font-bold rounded-sm border border-rose-100">
+                              Withdraw
+                           </button>
+                         </AlertDialogTrigger>
+                         <AlertDialogContent className="rounded-sm p-8 border border-[#d0daea]">
+                            <AlertDialogHeader>
+                              <AlertDialogTitle className="text-xl font-black text-[#1a3a6b] tracking-tight flex items-center gap-3">
+                                <div className="w-1.5 h-8 bg-rose-500 rounded-full"></div>
+                                Withdraw Application
+                              </AlertDialogTitle>
+                              <AlertDialogDescription className="text-[11px] text-slate-500 font-bold mt-4">
+                                Are you sure you want to withdraw application <span className="text-rose-600">[{form.id}]</span>? This action is permanent.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <div className="space-y-2 py-6">
+                              <Label className="text-[9px] font-bold text-slate-400">Reason for withdrawal (Optional)</Label>
+                              <Textarea value={withdrawalNote} onChange={(e) => setWithdrawalNote(e.target.value)} className="min-h-[100px] rounded-sm border-[#d0daea] focus:ring-[#1a3a6b] text-[12px] font-medium p-4" maxLength={500} />
+                              <p className="text-[8px] font-bold text-slate-300 text-right">{withdrawalNote.length} / 500 characters</p>
+                            </div>
+                            <AlertDialogFooter className="gap-3">
+                              <AlertDialogCancel className="rounded-sm text-[10px] font-bold bg-slate-50 text-slate-500 border border-[#d0daea] px-6 py-2">Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleWithdraw(form.formId)} className="rounded-sm text-[10px] font-bold bg-rose-600 text-white hover:bg-rose-700 px-6 py-2 shadow-md">Confirm Withdrawal</AlertDialogAction>
+                            </AlertDialogFooter>
+                         </AlertDialogContent>
+                      </AlertDialog>
+                    ) : (
+                      <button onClick={() => handleDisabledWithdrawClick(form.status)} className="flex-1 px-4 py-2 bg-slate-50 text-slate-400 text-[10px] font-bold rounded-sm border border-slate-200 opacity-60 cursor-not-allowed">
+                        Withdraw
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* ── Desktop View ── */}
+          <div className="hidden sm:block overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+               <thead className="bg-[#1a3a6b]">
                   <tr>
-                    <th className="px-6 md:px-8 py-5 text-left text-[11px] md:text-xs font-black uppercase text-gray-500 dark:text-gray-400 tracking-wider">Application Details</th>
-                    <th className="px-6 md:px-8 py-5 text-left text-[11px] md:text-xs font-black uppercase text-gray-500 dark:text-gray-400 tracking-wider">Date Submitted</th>
-                    <th className="px-6 md:px-8 py-5 text-left text-[11px] md:text-xs font-black uppercase text-gray-500 dark:text-gray-400 tracking-wider">Processing Stage</th>
-                    <th className="px-6 md:px-8 py-5 text-left text-[11px] md:text-xs font-black uppercase text-gray-500 dark:text-gray-400 tracking-wider">Status</th>
-                    <th className="px-6 md:px-8 py-5 text-right text-[11px] md:text-xs font-black uppercase text-gray-500 dark:text-gray-400 tracking-wider">Actions</th>
+                    <th className="px-6 py-3 text-[9px] font-bold text-white tracking-widest">Application Details</th>
+                    <th className="px-6 py-3 text-[9px] font-bold text-white tracking-widest">Date Submitted</th>
+                    <th className="px-6 py-3 text-[9px] font-bold text-white tracking-widest">Processing Stage</th>
+                    <th className="px-6 py-3 text-[9px] font-bold text-white tracking-widest text-center">Status</th>
+                    <th className="px-6 py-3 text-right text-[9px] font-bold text-white tracking-widest pr-10">Actions</th>
                   </tr>
                </thead>
-               <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-                  {filteredForms.map((form) => (
-                     <tr key={form.rawId || form.id} className="hover:bg-blue-50/30 dark:hover:bg-gray-800/40 transition-colors group">
-                        
-                        <td className="px-6 md:px-8 py-5 md:py-6">
-                          <div className="flex flex-col gap-1">
-                             <Link 
-                               to={
-                                 form.type === "SFA_REGISTRATION" 
-                                   ? `/member/form-details/${form.id}` 
-                                   : form.type === "FINANCIAL_AID"
-                                   ? `/member/financial-aid-request/${form.rawId}`
-                                   : `/member/transfer-history`
-                               }
-                               className="text-sm md:text-[15px] font-black text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors flex items-center gap-2 w-max"
-                             >
-                               {form.id}
-                             </Link>
-                             <div className="flex items-center gap-2">
-                               {form.type === "SFA_REGISTRATION" && <UserSquare className="w-3.5 h-3.5 text-indigo-500" />}
-                               {form.type === "FINANCIAL_AID" && <HeartPulse className="w-3.5 h-3.5 text-rose-500" />}
-                               {form.type === "TRANSFER" && <RefreshCw className="w-3.5 h-3.5 text-amber-500" />}
-                               <span className="text-[11px] md:text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
-                                 {form.name}
-                               </span>
-                             </div>
-                          </div>
-                        </td>
+               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                  {filteredForms.map((form) => {
+                    const formLink = form.type === "SFA_REGISTRATION"
+                      ? `/member/form-details/${form.id}`
+                      : form.type === "FINANCIAL_AID"
+                      ? `/member/financial-aid-request/${form.rawId}`
+                      : `/member/transfer-history`;
+                    
+                    const stage = form.type === "SFA_REGISTRATION"
+                      ? (form.status === "approved" || form.stage === "Completed" ? "Approved"
+                        : form.status === "rejected" ? "Rejected"
+                        : form.stage === "HQ" ? "Pending HQ Approval" : "Pending Division Approval")
+                      : form.stage;
 
-                        <td className="px-6 md:px-8 py-5 md:py-6">
-                          <div className="flex flex-col gap-1">
-                             <span className="text-sm md:text-base font-bold text-gray-700 dark:text-gray-300">
-                               {new Date(form.createdAt).toLocaleDateString("en-IN", { day: '2-digit', month: 'short', year: 'numeric' })}
-                             </span>
-                             <span className="text-[10px] md:text-xs font-semibold text-gray-400">
-                               {new Date(form.createdAt).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit' })}
-                             </span>
-                          </div>
+                    return (
+                      <tr key={form.rawId || form.id} className="hover:bg-[#fafbfe] transition-colors group">
+                        <td className="px-6 py-4">
+                           <div className="flex flex-col gap-0.5">
+                              <Link to={formLink} className="text-[13px] font-black text-[#1a3a6b] dark:text-blue-400 tracking-tight hover:underline">
+                                {form.id}
+                              </Link>
+                              <div className="flex items-center gap-1.5">
+                                 <span className="text-[9px] font-bold text-slate-400 italic">{form.name}</span>
+                              </div>
+                           </div>
                         </td>
-
-                        <td className="px-6 md:px-8 py-5 md:py-6">
-                          <span className="inline-flex items-center gap-2 text-xs md:text-sm font-bold text-gray-600 dark:text-gray-300">
-                            {form.type === "SFA_REGISTRATION" ? (
-                              form.status === "approved" || form.stage === "Completed" ? "Approved" :
-                              form.status === "rejected" ? "Rejected" :
-                              form.stage === "HQ" ? "Pending HQ Approval" : "Pending Division Approval"
-                            ) : (
-                              form.stage
-                            )}
-                          </span>
+                        <td className="px-6 py-4">
+                           <div className="flex flex-col">
+                              <span className="text-[11px] font-bold text-[#1a2b4a] dark:text-gray-300 italic leading-none">{new Date(form.createdAt).toLocaleDateString("en-IN", { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                              <span className="text-[9px] font-bold text-slate-400 mt-1 tracking-tight leading-none opacity-80">{new Date(form.createdAt).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit' })}</span>
+                           </div>
                         </td>
-
-                        <td className="px-6 md:px-8 py-5 md:py-6">
-                          {getStatusBadge(form.status)}
+                        <td className="px-6 py-4">
+                           <span className="text-[11px] font-bold text-slate-600 dark:text-gray-300 tracking-tight">
+                              {stage}
+                           </span>
                         </td>
-
-                        <td className="px-6 md:px-8 py-5 md:py-6 text-right">
-                          <div className="flex items-center justify-end gap-2 md:gap-3">
-                            
-                            {/* View Button */}
-                            <Link 
-                               to={
-                                 form.type === "SFA_REGISTRATION" 
-                                   ? `/member/form-details/${form.id}` 
-                                   : form.type === "FINANCIAL_AID"
-                                   ? `/member/financial-aid-request/${form.rawId}`
-                                   : `/member/transfer-history`
-                               }
-                              className="p-2 md:px-4 md:py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 font-bold text-xs md:text-sm hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-blue-600 dark:hover:text-blue-400 transition-all flex items-center gap-2"
+                        <td className="px-6 py-4 text-center">
+                           <div className="flex justify-center">
+                              {getStatusBadge(form.status)}
+                           </div>
+                        </td>
+                        <td className="px-6 py-4 text-right pr-6">
+                          <div className="flex items-center justify-end gap-2">
+                            <Link
+                               to={formLink}
+                              className="px-4 py-1.5 rounded-sm bg-slate-50 dark:bg-slate-800 text-[#1a3a6b] text-[9px] font-bold tracking-widest border border-slate-200 hover:bg-[#1a3a6b] hover:text-white transition-all flex items-center gap-1.5"
                             >
-                              <Eye className="w-4 h-4 md:w-5 md:h-5" /> 
-                              <span className="hidden md:inline">View</span>
+                              <Eye className="w-3 h-3" /> View
                             </Link>
 
-                            {/* Withdraw Logic */}
                             {form.type === "SFA_REGISTRATION" && form.status === "pending" ? (
-                              <AlertDialog 
-                                 open={openDialogId === form.id}
-                                 onOpenChange={(isOpen) => {
-                                   if (!isOpen) { setWithdrawalNote(""); setOpenDialogId(null); } 
-                                   else { setOpenDialogId(form.id); }
-                                 }}
-                              >
+                              <AlertDialog open={openDialogId === form.id} onOpenChange={(isOpen) => { if (!isOpen) { setWithdrawalNote(""); setOpenDialogId(null); } else { setOpenDialogId(form.id); } }}>
                                 <AlertDialogTrigger asChild>
-                                  <button
-                                    disabled={withdrawingId === form.id}
-                                    className="p-2 md:px-4 md:py-2 rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-900/50 font-bold text-xs md:text-sm hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-all flex items-center gap-2"
-                                  >
-                                    <Trash2 className="w-4 h-4 md:w-5 md:h-5" />
-                                    <span className="hidden md:inline">{withdrawingId === form.formId ? "..." : "Withdraw"}</span>
+                                  <button disabled={withdrawingId === form.id} className="px-4 py-1.5 rounded-sm bg-rose-50 dark:bg-rose-900/20 text-rose-600 text-[9px] font-bold tracking-widest border border-rose-100 hover:bg-rose-600 hover:text-white transition-all flex items-center gap-1.5">
+                                    <Trash2 className="w-3 h-3" /> Withdraw
                                   </button>
                                 </AlertDialogTrigger>
-                                <AlertDialogContent className="rounded-[2rem] sm:rounded-[2rem] p-6 md:p-8">
+                                <AlertDialogContent className="rounded-sm p-8 border border-[#d0daea]">
                                   <AlertDialogHeader>
-                                    <AlertDialogTitle className="text-2xl font-black text-gray-900 dark:text-white flex items-center gap-3">
-                                      <div className="p-3 bg-red-100 dark:bg-red-900/30 rounded-full">
-                                        <AlertCircle className="w-6 h-6 text-red-600 dark:text-red-400" />
-                                      </div>
+                                    <AlertDialogTitle className="text-xl font-black text-[#1a3a6b] tracking-tight flex items-center gap-3">
+                                      <div className="w-1.5 h-8 bg-rose-500 rounded-full"></div>
                                       Withdraw Application
                                     </AlertDialogTitle>
-                                    <AlertDialogDescription className="text-base text-gray-600 dark:text-gray-400 font-medium mt-4">
-                                      Are you absolutely sure you want to withdraw <strong>{form.formId}</strong>? 
-                                      This action cannot be undone and processing will instantly halt.
+                                    <AlertDialogDescription className="text-[11px] text-slate-500 font-bold mt-4">
+                                      Are you sure you want to withdraw application <span className="text-rose-600">[{form.id}]</span>? This action is permanent.
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
-                                  
-                                  <div className="space-y-3 py-4 md:py-6">
-                                    <Label htmlFor="withdrawal-note" className="text-sm font-bold text-gray-700 dark:text-gray-300">
-                                      Reason for withdrawal (Optional)
-                                    </Label>
-                                    <Textarea
-                                      id="withdrawal-note"
-                                      placeholder="Please provide a brief reason for recording purposes..."
-                                      value={withdrawalNote}
-                                      onChange={(e) => setWithdrawalNote(e.target.value)}
-                                      className="min-h-[120px] resize-none rounded-2xl border-2 border-gray-100 dark:border-gray-800 focus:border-red-500 dark:focus:border-red-500 p-4 font-medium"
-                                      maxLength={500}
-                                    />
-                                    <p className="text-xs font-bold text-gray-400 text-right">
-                                      {withdrawalNote.length} / 500
-                                    </p>
+                                  <div className="space-y-2 py-6">
+                                    <Label className="text-[9px] font-bold text-slate-400">Reason for withdrawal (Optional)</Label>
+                                    <Textarea value={withdrawalNote} onChange={(e) => setWithdrawalNote(e.target.value)} className="min-h-[100px] rounded-sm border-[#d0daea] focus:ring-[#1a3a6b] text-[12px] font-medium p-4" maxLength={500} />
+                                    <p className="text-[8px] font-bold text-slate-300 text-right">{withdrawalNote.length} / 500 characters</p>
                                   </div>
-
-                                  <AlertDialogFooter className="gap-3 sm:gap-4">
-                                    <AlertDialogCancel className="rounded-xl font-bold bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 border-none px-6 shadow-sm">
-                                      Keep Application
-                                    </AlertDialogCancel>
-                                    <AlertDialogAction
-                                      onClick={() => handleWithdraw(form.formId)}
-                                      className="rounded-xl font-bold bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-500/30 px-6 border-none"
-                                    >
-                                      Confirm Withdrawal
-                                    </AlertDialogAction>
+                                  <AlertDialogFooter className="gap-3">
+                                    <AlertDialogCancel className="rounded-sm text-[10px] font-bold bg-slate-50 text-slate-500 border border-[#d0daea] px-6 py-2">Cancel</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => handleWithdraw(form.formId)} className="rounded-sm text-[10px] font-bold bg-rose-600 text-white hover:bg-rose-700 px-6 py-2 shadow-md">Confirm Withdrawal</AlertDialogAction>
                                   </AlertDialogFooter>
                                 </AlertDialogContent>
-                             </AlertDialog>
-                           ) : (
-                             <button
-                               onClick={() => handleDisabledWithdrawClick(form.formStatus)}
-                               className="p-2 md:px-4 md:py-2 rounded-xl bg-gray-50 dark:bg-gray-800/50 text-gray-400 dark:text-gray-600 border border-gray-100 dark:border-gray-800 font-bold text-xs md:text-sm cursor-not-allowed flex items-center gap-2"
-                             >
-                               <Trash2 className="w-4 h-4 md:w-5 md:h-5 opacity-50" />
-                               <span className="hidden md:inline opacity-50">Withdraw</span>
-                             </button>
-                           )}
-                         </div>
-                       </td>
-                    </tr>
-                  ))}
+                              </AlertDialog>
+                            ) : (
+                              <button onClick={() => handleDisabledWithdrawClick(form.status)} className="px-4 py-1.5 rounded-sm bg-slate-50 text-slate-300 text-[9px] font-bold tracking-widest border border-slate-100 cursor-not-allowed opacity-60 flex items-center gap-1.5">
+                                <Trash2 className="w-3 h-3" /> Withdraw
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                </tbody>
             </table>
           </div>
-          
-          {/* Table Footer Stats */}
-          <div className="bg-slate-50 dark:bg-gray-800/80 border-t border-gray-100 dark:border-gray-800 px-6 md:px-8 py-5 flex items-center justify-between">
-             <span className="text-xs md:text-sm font-black uppercase text-gray-500 dark:text-gray-400 tracking-wider">
-               Total Visible
-             </span>
-             <span className="text-sm md:text-base font-black text-gray-900 dark:text-white bg-white dark:bg-gray-700 px-4 py-1.5 border border-gray-200 dark:border-gray-600 rounded-lg shadow-sm">
-               {filteredForms.length}
-             </span>
+
+          <div className="bg-slate-50 dark:bg-slate-900 border-t border-[#d0daea] px-6 py-3 flex items-center justify-between">
+             <span className="text-[9px] font-bold text-slate-400 tracking-widest">Total Applications Found</span>
+             <span className="text-[11px] font-bold text-[#1a3a6b] dark:text-white bg-white dark:bg-slate-800 px-4 py-1 border border-[#d0daea] rounded-sm shadow-sm">{filteredForms.length} Applications</span>
           </div>
         </div>
       )}

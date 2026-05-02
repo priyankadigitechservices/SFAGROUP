@@ -10,8 +10,16 @@ export default function PersonalInfo({ formData }) {
 
   // Group all available documents for navigation
   const documents = [
-    { label: "HRMS Screenshot", url: formData.hrmsScreenshot },
-    { label: "ChalakDal Screenshot", url: formData.chalakDalScreenshot },
+    { 
+        label: "HRMS Screenshot", 
+        url: formData.hrmsScreenshot,
+        isPDF: formData.hrmsScreenshot?.toLowerCase().endsWith('.pdf') 
+    },
+    { 
+        label: "ChalakDal Screenshot", 
+        url: formData.chalakDalScreenshot,
+        isPDF: formData.chalakDalScreenshot?.toLowerCase().endsWith('.pdf')
+    },
   ].filter(doc => doc.url && !["no-hrms-screenshot", "no-chalakdal-screenshot"].includes(doc.url));
 
   const handleOpenViewer = (url) => {

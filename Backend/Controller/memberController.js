@@ -188,6 +188,25 @@ const sfaFormSubmission = async (req, res) => {
        (approved forms + SFA-ID members)
     =============================== */
 
+    /* ===============================
+       2️⃣ SECURITY LOCK: FINANCIAL CONTEXT
+       Block updates if user is a beneficiary in an active process
+    =============================== */
+    const [activeFinancialRequest, activeCollection] = await Promise.all([
+      FinancialHelpRequest.findOne({ 
+        memberId: req.user.id, 
+        currentStatus: { $in: ["pending", "verified_by_coordinator", "division_committee_review", "committee_approved", "ready_for_activation", "collection_initiated"] } 
+      }),
+      Collection.findOne({ 
+        beneficiaryId: req.user.id, 
+        status: "active" 
+      })
+    ]);
+
+    if (activeFinancialRequest || activeCollection) {
+      throw new Error("FINANCIAL_PROFILE_LOCKED");
+    }
+
     const hasConflict = await checkIdentityConflict({
       session,
       currentUserId: req.user.id,
@@ -198,6 +217,23 @@ const sfaFormSubmission = async (req, res) => {
 
     if (hasConflict) {
       throw new Error("DUPLICATE_IDENTITY");
+    }
+
+    /* ===============================
+       2.1 BANK VERIFICATION PROTOCOL
+       Check if bank details are changing from previous record
+    =============================== */
+    const currentMembership = await SfaMembershipDetails.findOne({ userId: req.user.id, isActive: true });
+    let bankUpdateRequiresVerification = false;
+
+    if (currentMembership) {
+      const oldBank = currentMembership.formData || {};
+      if (
+        (accountNo !== "Not defined" && accountNo !== oldBank.accountNo) ||
+        (ifscCode !== "Not defined" && ifscCode !== oldBank.ifscCode)
+      ) {
+        bankUpdateRequiresVerification = true;
+      }
     }
 
     /* ===============================
@@ -302,6 +338,13 @@ const sfaFormSubmission = async (req, res) => {
         success: false,
         message:
           "HRMS / PF / CMS already belongs to another approved or SFA-ID-issued member.",
+      });
+    }
+
+    if (error.message === "FINANCIAL_PROFILE_LOCKED") {
+      return res.status(403).json({
+        success: false,
+        message: "SECURITY LOCK: Your profile is currently locked for updates because you have an active financial aid request or collection. Please wait until the process is completed to update your bank details.",
       });
     }
 
@@ -556,7 +599,7 @@ const formDetails = async (req, res) => {
         populate: [
           { path: "railway_zone", model: "Zone", select: "name code" },
           { path: "division", model: "Division", select: "name code" },
-          { path: "hq", model: "hq", select: "name code" },
+          { path: "hq", model: "HQ", select: "name code" },
         ],
       });
 
@@ -564,6 +607,26 @@ const formDetails = async (req, res) => {
       return res
         .status(404)
         .json({ message: "Form not found", success: false });
+    }
+
+    // ✅ Sequential Verification Rule: Division Admin must not see forms until HQ Admin approves
+    if (req.user.currentRole === "Division Admin") {
+      const hqStatus = form.approvalFlow?.hqAdmin?.status;
+      if (hqStatus !== "approved") {
+        return res.status(403).json({ 
+          success: false, 
+          message: "Access Restricted: This application is awaiting primary verification by the HQ Admin (Lobby Level)." 
+        });
+      }
+
+      // Ensure form belongs to a member in this admin's division
+      // form.userId.division is a POPULATED object — must use ._id for comparison
+      const formDivisionId = form.userId?.division?._id?.toString() 
+                          || form.userId?.division?.toString();
+      const adminDivisionId = req.user.division?.toString();
+      if (formDivisionId !== adminDivisionId) {
+          return res.status(403).json({ success: false, message: "Geographical Scope Violation: Access restricted to members within your division." });
+      }
     }
 
     res.json(form);
@@ -972,7 +1035,15 @@ const getUserHistory = async (req, res) => {
 const leaveMembership = async (req, res) => {
   try {
     const userId = req.user.id;
+    const currentRole = req.user.currentRole;
     const { reason } = req.body;
+
+    if (currentRole !== "Member") {
+      return res.status(403).json({
+        success: false,
+        message: "Membership termination can only be done through the Member role context."
+      });
+    }
 
     // 1. Validate User
     const user = await User.findById(userId);
@@ -1073,16 +1144,17 @@ const checkReapplyEligibility = async (req, res, next) => {
     const diffInMs = today - endDate;
     const diffInYears = diffInMs / (1000 * 60 * 60 * 24 * 365.25);
 
-    if (diffInYears < 2) {
+    // 🟢 MOVED TO 0 YEAR GAP AS PER SFA PREVIOUS STANDARDS
+    if (diffInYears < 0) {
       return res.status(200).json({
         eligible: false,
         message: "User is not eligible to reapply for membership",
         reasons: [
-          "Minimum gap of 2 years is required after last membership ended",
+          "Membership status conflict",
           `Last membership ended on ${endDate.toDateString()}`
         ],
         eligibleAfter: new Date(
-          endDate.setFullYear(endDate.getFullYear() + 2)
+          endDate.setFullYear(endDate.getFullYear())
         )
       });
     }

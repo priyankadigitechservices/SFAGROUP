@@ -23,6 +23,7 @@ export default function FormDetails() {
   const user = useSelector((state) => state.user.data);
   const [form, setForm] = useState(null);
   const [submissionError, setSubmissionError] = useState(null);
+  const [accessError, setAccessError] = useState(null); // 403 / access gate errors
 
   const {
     register,
@@ -64,7 +65,15 @@ export default function FormDetails() {
           setValue("rejectionNote", formData.approvalFlow[key]?.note || "");
         }
       } catch (err) {
-        toast.error("Failed to load form details");
+        const status = err.response?.status;
+        const message = err.response?.data?.message || "Failed to load form details";
+        if (status === 403) {
+          setAccessError({ status: 403, message });
+        } else if (status === 404) {
+          setAccessError({ status: 404, message: "Application not found." });
+        } else {
+          toast.error(message);
+        }
       }
     };
 
@@ -128,6 +137,75 @@ export default function FormDetails() {
       toast.error(errorMessage);
     }
   };
+
+  // Access error (403 / 404) — shown BEFORE loading guard
+  if (accessError) {
+    const is403 = accessError.status === 403;
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 flex items-center justify-center p-6">
+        <div className="max-w-lg w-full bg-white/5 backdrop-blur-xl border border-white/10 rounded-[3rem] p-12 text-center shadow-2xl">
+          {/* Icon */}
+          <div className={`w-24 h-24 rounded-[2rem] flex items-center justify-center mx-auto mb-8 shadow-2xl ${
+            is403 ? 'bg-amber-500/10 border border-amber-500/20' : 'bg-rose-500/10 border border-rose-500/20'
+          }`}>
+            {is403 ? (
+              <svg className="w-12 h-12 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+              </svg>
+            ) : (
+              <svg className="w-12 h-12 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+            )}
+          </div>
+
+          {/* Title */}
+          <p className={`text-xs font-black uppercase tracking-[0.3em] mb-3 ${
+            is403 ? 'text-amber-400' : 'text-rose-400'
+          }`}>
+            {is403 ? 'Clearance Required' : 'Not Found'}
+          </p>
+          <h2 className="text-2xl font-black text-white tracking-tight mb-4">
+            {is403 ? 'Primary Verification Pending' : 'Application Not Found'}
+          </h2>
+          <p className="text-white/40 text-sm leading-relaxed mb-3 font-semibold">
+            {accessError.message}
+          </p>
+          {is403 && (
+            <div className="mt-6 bg-amber-500/5 border border-amber-500/15 rounded-2xl p-5 text-left space-y-3">
+              <p className="text-amber-400 text-[10px] font-black uppercase tracking-widest">Sequential Approval Protocol</p>
+              <div className="flex items-start gap-3">
+                <div className="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="text-amber-400 text-[9px] font-black">1</span>
+                </div>
+                <div>
+                  <p className="text-white font-black text-xs">HQ Admin (Lobby Level)</p>
+                  <p className="text-white/30 text-[10px] font-bold mt-0.5">Primary verification — currently in progress</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 opacity-40">
+                <div className="w-6 h-6 rounded-full bg-white/5 border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="text-white/40 text-[9px] font-black">2</span>
+                </div>
+                <div>
+                  <p className="text-white font-black text-xs">Division Admin</p>
+                  <p className="text-white/30 text-[10px] font-bold mt-0.5">Your stage — unlocks after HQ clears</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Back Button */}
+          <button
+            onClick={() => window.history.back()}
+            className="mt-10 w-full py-4 bg-white/10 hover:bg-white/15 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all border border-white/10"
+          >
+            ← Go Back
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // Loading state
   if (!form) {

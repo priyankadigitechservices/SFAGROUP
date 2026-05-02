@@ -101,8 +101,8 @@ export default function VerificationsPage() {
   );
 
   return (
-    <main className="flex-1 p-4 md:p-6">
-      <div className="space-y-6">
+    <main className="flex-1 p-4 md:p-6 lg:p-8 w-full">
+      <div className="w-full space-y-6">
         {/* Filters and Actions */}
         <Card>
           <CardContent className="p-4">
@@ -237,7 +237,9 @@ function VerificationList({ verifications }) {
                   <td className="p-2 pl-0">{verification.id}</td>
                   <td className="p-2 font-medium">{verification.applicant}</td>
                   <td className="p-2">{verification.type}</td>
-                  <td className="p-2">{verification.date}</td>
+                  <td className="p-2">
+                    {verification.date ? new Date(verification.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase() : "-"}
+                  </td>
                   <td className="p-2">
                     <Badge
                       variant="outline"
@@ -248,9 +250,9 @@ function VerificationList({ verifications }) {
                     </Badge>
                   </td>
                   <td className="p-2">
-                    {verification.verifiedDate ||
-                      verification.rejectedDate ||
-                      "-"}
+                    {(verification.verifiedDate || verification.rejectedDate) 
+                      ? new Date(verification.verifiedDate || verification.rejectedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase() 
+                      : "-"}
                   </td>
                   <td className="p-2">
                     {verification.verifiedBy || verification.rejectedBy || "-"}

@@ -15,7 +15,6 @@ import { selectAuth } from "@/redux/slice/authSlice";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Header } from "@/layouts/Header";
 import { AppSidebar } from "@/components/app-sidebar";
-import GlobalMenuBand from "@/components/GlobalMenuBand";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import RestrictedAccess from "@/pages/RestrictedAccess";
@@ -103,14 +102,16 @@ export default function DashboardLayout() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="w-full transition-all duration-300 mt-[var(--impersonation-banner-height,0px)]">
-        <Header userName={user?.name} />
+      <SidebarInset className="w-full h-screen flex flex-col transition-all duration-300 mt-[var(--impersonation-banner-height,0px)] overflow-hidden">
+        {/* Frozen top bar — sits outside the scrollable area */}
+        <div className="flex-none z-50 bg-white dark:bg-gray-900">
+          <Header userName={user?.name} />
+        </div>
 
-        {/* Global Menu Band - Unified for all roles */}
-        <GlobalMenuBand />
-
-        <div className="flex flex-1 flex-col gap-6 p-6 pt-0">
-          <Outlet />
+        <div className="flex-1 overflow-y-auto">
+          <div className="flex flex-col gap-4 p-2 sm:p-6 sm:pt-4">
+            <Outlet />
+          </div>
         </div>
       </SidebarInset>
     </SidebarProvider>

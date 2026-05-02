@@ -29,7 +29,7 @@ export default function AddHQ() {
     queryKey: ["zonesNew"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-zones-new");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
   });
 
@@ -38,7 +38,7 @@ export default function AddHQ() {
     queryKey: ["divisionsByZone", selectedZone],
     queryFn: async () => {
       const res = await axiosInstance.get(`/master-admin/get-divisions-new/${selectedZone}`);
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
     enabled: !!selectedZone,
   });
@@ -48,7 +48,7 @@ export default function AddHQ() {
     queryKey: ["hqsNew"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-hqs-new");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
   });
 

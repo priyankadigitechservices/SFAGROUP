@@ -36,4 +36,4 @@ const headquarterSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports.HQ = mongoose.model("hq", headquarterSchema);
+module.exports.HQ = mongoose.model("HQ", headquarterSchema);

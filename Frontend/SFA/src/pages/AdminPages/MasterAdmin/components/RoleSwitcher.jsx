@@ -68,6 +68,10 @@ export default function RoleSwitcher() {
     }
 
     // 🛡️ Location Selection Validation
+    if (selectedRole === "Zone Admin" && !selectedZone) {
+      toast.error("Please select a target Railway Zone");
+      return;
+    }
     if (selectedRole === "Division Admin" && !selectedDivision) {
       toast.error("Please select a target Division");
       return;
@@ -94,19 +98,16 @@ export default function RoleSwitcher() {
         toast.success(`Switched to ${selectedRole} workspace!`);
         
         // Update Redux
-        dispatch(loginSuccess({
-          accessToken: res.data.accessToken,
-          allRoles: auth.allRoles,
-          currentRole: selectedRole,
-          isActive: true,
-          isImpersonating: true
-        }));
+        dispatch(loginSuccess(res.data.data));
 
         // Determine landings page based on role
         let targetUrl = "/member/dashboard";
+        if (selectedRole === "Zone Admin") targetUrl = "/zone-admin/dashboard";
         if (selectedRole === "Division Admin") targetUrl = "/division-admin/dashboard";
         if (selectedRole === "HQ Admin") targetUrl = "/lobby-admin/dashboard";
         if (selectedRole === "Collection Admin") targetUrl = "/collection-admin/dashboard";
+        if (selectedRole === "General Committee Member" || selectedRole === "Committee Member") targetUrl = "/committee/dashboard";
+        if (selectedRole === "Central Committee Member") targetUrl = "/central-committee/dashboard";
 
         // Force reload user profile and invalidate caches
         queryClient.clear();
@@ -147,7 +148,11 @@ export default function RoleSwitcher() {
             </label>
             <Select onValueChange={(val) => {
               setSelectedRole(val);
-              // Clear HQ if switching to Division Admin
+              // Clear lower-level selections when switching to broader roles
+              if (val === "Zone Admin") {
+                setSelectedDivision("");
+                setSelectedHQ("");
+              }
               if (val === "Division Admin") {
                 setSelectedHQ("");
               }
@@ -156,6 +161,7 @@ export default function RoleSwitcher() {
                 <SelectValue placeholder="Select Role" />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="Zone Admin">Zone Admin</SelectItem>
                 <SelectItem value="Division Admin">Division Admin</SelectItem>
                 <SelectItem value="HQ Admin">HQ Admin</SelectItem>
                 <SelectItem value="Collection Admin">Collection Admin (Coordinator)</SelectItem>
@@ -181,25 +187,27 @@ export default function RoleSwitcher() {
             </Select>
           </div>
 
-          {/* Division Selection */}
-          <div className="space-y-2">
-             <label className="text-[10px] uppercase font-black text-indigo-400 dark:text-indigo-500 tracking-widest flex items-center gap-2">
-                <Landmark className="w-3 h-3" /> Division
-             </label>
-             <Select onValueChange={setSelectedDivision} value={selectedDivision} disabled={!selectedZone}>
-                <SelectTrigger className="rounded-xl border-indigo-100 dark:border-indigo-900/50 bg-white/50 dark:bg-gray-800/50">
-                   <SelectValue placeholder={selectedZone ? "Select Division" : "Choose Zone First"} />
-                </SelectTrigger>
-                <SelectContent>
-                   {divisions?.map((d) => (
-                      <SelectItem key={d._id} value={d._id}>{d.name}</SelectItem>
-                   ))}
-                </SelectContent>
-             </Select>
-          </div>
+          {/* Division Selection - hidden for Zone Admin */}
+          {selectedRole !== "Zone Admin" && (
+            <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
+               <label className="text-[10px] uppercase font-black text-indigo-400 dark:text-indigo-500 tracking-widest flex items-center gap-2">
+                  <Landmark className="w-3 h-3" /> Division
+               </label>
+               <Select onValueChange={setSelectedDivision} value={selectedDivision} disabled={!selectedZone}>
+                  <SelectTrigger className="rounded-xl border-indigo-100 dark:border-indigo-900/50 bg-white/50 dark:bg-gray-800/50">
+                     <SelectValue placeholder={selectedZone ? "Select Division" : "Choose Zone First"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                     {divisions?.map((d) => (
+                        <SelectItem key={d._id} value={d._id}>{d.name}</SelectItem>
+                     ))}
+                  </SelectContent>
+               </Select>
+            </div>
+          )}
 
-          {/* HQ Selection - ONLY show for non-Division Admin roles */}
-          {selectedRole !== "Division Admin" && (
+          {/* HQ Selection - ONLY show for roles that need HQ context */}
+          {selectedRole !== "Division Admin" && selectedRole !== "Zone Admin" && (
             <div className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
                <label className="text-[10px] uppercase font-black text-indigo-400 dark:text-indigo-500 tracking-widest flex items-center gap-2">
                   <Building2 className="w-3 h-3" /> Lobby / HQ

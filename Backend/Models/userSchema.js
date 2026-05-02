@@ -18,7 +18,7 @@ const userSchema = mongoose.Schema(
     phone: {
       type: String,
       required: false,
-      // unique: true,
+      unique: true,
     },
     gender: {
       type: String,
@@ -49,7 +49,7 @@ const userSchema = mongoose.Schema(
     division: { type: mongoose.Schema.Types.ObjectId, ref: "Division", required: true },
     railway_zone: { type: mongoose.Schema.Types.ObjectId, ref: "Zone", required: true },
 
-    hq: { type: mongoose.Schema.Types.ObjectId, ref: "hq", required: true },
+    hq: { type: mongoose.Schema.Types.ObjectId, ref: "HQ", required: true },
 
     // Department & SubDepartment references
     department: { type: mongoose.Schema.Types.ObjectId, ref: "Department" },
@@ -84,8 +84,13 @@ const userSchema = mongoose.Schema(
     },
     membershipStatus: {
       type: String,
-      enum: ["suspended", "pending", "approved", "rejected", "withdrawn", "deceased", "none"],
+      enum: ["suspended", "pending", "approved", "rejected", "withdrawn", "deceased", "deceased_pending", "none"],
       default: "pending",
+    },
+    serviceStatus: {
+      type: String,
+      enum: ["Working", "Railway Sick", "Private Sick", "Absent", "none"],
+      default: "none",
     },
 
     activeFormId: {

@@ -53,14 +53,14 @@ export default function ReportsPage() {
   })) || [];
 
   return (
-    <main className="flex-1 p-4 md:p-8 lg:p-10 bg-gray-50/30">
-      <div className="max-w-[1600px] mx-auto space-y-8 animate-in fade-in duration-700">
+    <main className="flex-1 p-4 md:p-8 lg:p-10 bg-gray-50/30 w-full">
+      <div className="w-full space-y-8 animate-in fade-in duration-700">
         
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-1">
-            <h1 className="text-4xl font-black text-gray-900 tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-gray-900 to-gray-600">Division intelligence</h1>
-            <p className="text-gray-500 font-bold uppercase tracking-widest text-[10px]">Division Financial & Operational Analytics</p>
+            <h1 className="text-4xl font-black text-gray-900 tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-gray-900 to-gray-600">Division Overview</h1>
+            <p className="text-gray-500 font-bold uppercase tracking-widest text-[10px]">Division Financial & Performance Reports</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
              <Button variant="outline" className="rounded-2xl border-gray-200">
@@ -75,14 +75,14 @@ export default function ReportsPage() {
           <CardContent className="p-6">
             <div className="grid gap-6 md:grid-cols-4">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Domain</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 ml-1">Category</label>
                 <Select value={reportType} onValueChange={setReportType}>
                   <SelectTrigger className="rounded-xl border-gray-100 bg-white">
                     <SelectValue placeholder="Select report type" />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl">
                     <SelectItem value="financial">Financial Performance</SelectItem>
-                    <SelectItem value="applications">Application Throughput</SelectItem>
+                    <SelectItem value="applications">Applications Activity</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -101,7 +101,7 @@ export default function ReportsPage() {
               <div className="md:col-span-2 flex items-end justify-end">
                 <Button className="rounded-xl bg-gray-900 text-white hover:bg-gray-800 px-8 transition-all hover:scale-105 active:scale-95">
                   <Filter className="mr-2 h-4 w-4" />
-                  Sync Latest Data
+                  Refresh Data
                 </Button>
               </div>
             </div>
@@ -116,7 +116,7 @@ export default function ReportsPage() {
                 <div className="p-3 rounded-2xl bg-emerald-50 text-emerald-600">
                   <Wallet className="w-5 h-5" />
                 </div>
-                <Badge className="bg-emerald-50 text-emerald-600 border-none font-bold text-[10px]">Treasury</Badge>
+                <Badge className="bg-emerald-50 text-emerald-600 border-none font-bold text-[10px]">Collections</Badge>
               </div>
               <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none">Monthly Collections</p>
               <h2 className="text-3xl font-black text-gray-900 mt-2">
@@ -136,7 +136,7 @@ export default function ReportsPage() {
                   <Users className="w-5 h-5" />
                 </div>
               </div>
-              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none">Contribution Base</p>
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none">Total Members</p>
               <h2 className="text-3xl font-black text-gray-900 mt-2">
                 {isLoading ? <Skeleton className="h-8 w-16" /> : monthlyData?.uniqueMembersContributing || 0}
               </h2>
@@ -151,7 +151,7 @@ export default function ReportsPage() {
                   <ArrowUpRight className="w-5 h-5" />
                 </div>
               </div>
-              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none">Total Assistance</p>
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none">Total Support</p>
               <h2 className="text-3xl font-black text-gray-900 mt-2">
                 {isLoading ? <Skeleton className="h-8 w-24" /> : `₹${monthlyData?.totalDisbursed?.toLocaleString()}`}
               </h2>
@@ -181,7 +181,7 @@ export default function ReportsPage() {
             <CardHeader className="p-8 border-b border-gray-50">
               <div className="flex justify-between items-center">
                 <div>
-                  <CardTitle className="text-lg font-black text-gray-900">Regional Performance</CardTitle>
+                  <CardTitle className="text-lg font-black text-gray-900">Performance Trends</CardTitle>
                   <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mt-1">Division collection trends ({yearlyData?.year})</CardDescription>
                 </div>
                 <div className="p-2 bg-gray-50 rounded-xl">
@@ -219,8 +219,8 @@ export default function ReportsPage() {
 
           <Card className="rounded-[2.5rem] border-none shadow-sm bg-white overflow-hidden">
             <CardHeader className="p-8 border-b border-gray-50">
-              <CardTitle className="text-lg font-black text-gray-900">Aid Topology</CardTitle>
-              <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mt-1">Disbursement Composition</CardDescription>
+              <CardTitle className="text-lg font-black text-gray-900">Support Breakdown</CardTitle>
+              <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mt-1">How support is distributed</CardDescription>
             </CardHeader>
             <CardContent className="p-8">
               <div className="h-[300px] w-full flex items-center justify-center">
@@ -252,14 +252,14 @@ export default function ReportsPage() {
                              <div className="w-2 h-2 rounded-full bg-slate-950" />
                              <span className="text-[10px] font-black uppercase text-gray-900">General</span>
                           </div>
-                          <p className="text-xs font-bold text-gray-400 pl-4">Standard Cycles</p>
+                          <p className="text-xs font-bold text-gray-400 pl-4">Regular collections</p>
                        </div>
                        <div className="space-y-1">
                           <div className="flex items-center gap-2">
                              <div className="w-2 h-2 rounded-full bg-slate-300" />
                              <span className="text-[10px] font-black uppercase text-gray-900">Special</span>
                           </div>
-                          <p className="text-xs font-bold text-gray-400 pl-4">Priority Aid</p>
+                          <p className="text-xs font-bold text-gray-400 pl-4">Emergency help</p>
                        </div>
                     </div>
                  </div>
@@ -267,7 +267,7 @@ export default function ReportsPage() {
             </CardContent>
             <CardFooter className="p-8 pt-0">
                <Button variant="outline" className="w-full rounded-2xl border-dashed border-gray-200 text-xs font-bold py-6 group">
-                  Audit Transaction Ledger <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  View Transaction History <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
                </Button>
             </CardFooter>
           </Card>

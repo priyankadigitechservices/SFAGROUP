@@ -12,14 +12,17 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Loader2, CheckCircle, XCircle, AlertCircle } from "lucide-react";
+import { Loader2, CheckCircle, XCircle, ShieldCheck } from "lucide-react";
 import { hqAdminReviewRequest } from "@/services/api/financialRequest.api";
+import { cn } from "@/lib/utils";
 
 export default function ReviewRequestModal({ open, onClose, request, onSuccess }) {
   const [decision, setDecision] = useState("approved");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
+
+  if (!request) return null;
 
   const validateForm = () => {
     const newErrors = {};
@@ -69,87 +72,82 @@ export default function ReviewRequestModal({ open, onClose, request, onSuccess }
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl">
-            <AlertCircle className="h-6 w-6 text-blue-600" />
-            Review Financial Aid Request
-          </DialogTitle>
-          <DialogDescription>
-            Review and make a decision on this financial aid request
-          </DialogDescription>
+      <DialogContent className="max-w-2xl p-0 overflow-hidden bg-[#FDFDFF] border-none shadow-2xl rounded-sm">
+        <DialogHeader className="p-6 bg-white border-b border-[#e8edf5]">
+          <div className="flex items-center gap-4">
+            <div className="bg-[#1a3a6b] p-2.5 rounded-sm border border-[#e8edf5] shadow-sm">
+               <ShieldCheck className="h-5 w-5 text-orange-500" />
+            </div>
+            <div>
+              <DialogTitle className="text-lg font-bold text-[#1a3a6b] tracking-tight leading-none">
+                Review Request
+              </DialogTitle>
+              <DialogDescription className="text-[12px] font-medium text-slate-500 mt-1">
+                Approve or reject this financial request
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
+        <div className="p-6 space-y-6">
           {/* Request Summary */}
-          <div className="p-4 bg-gray-50 rounded-lg border">
-            <h3 className="font-semibold text-gray-900 mb-2">Request Summary</h3>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-gray-600">Member:</span>
-                <span className="font-medium">{request.memberName}</span>
+          <div className="p-5 bg-slate-50 border border-[#e8edf5] rounded-sm shadow-sm space-y-4">
+            <div className="flex items-center gap-2 border-b border-[#e8edf5] pb-3">
+               <div className="w-1 h-3 bg-orange-500 rounded-full" />
+               <h3 className="text-[12px] font-bold text-[#1a3a6b]">Request Details</h3>
+            </div>
+            <div className="grid grid-cols-2 gap-6">
+              <div className="space-y-1">
+                <span className="text-[11px] font-semibold text-slate-500 block">Member Name</span>
+                <span className="text-[13px] font-bold text-[#1a3a6b]">{request.memberName}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">CMS ID:</span>
-                <span className="font-medium">{request.memberCMSID}</span>
+              <div className="space-y-1">
+                <span className="text-[11px] font-semibold text-slate-500 block">CMS ID</span>
+                <span className="text-[13px] font-bold text-[#1a3a6b] tabular-nums">{request.memberCMSID}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Period:</span>
-                <span className="font-medium">
+              <div className="col-span-2 space-y-1">
+                <span className="text-[11px] font-semibold text-slate-500 block">Request Period</span>
+                <span className="text-[13px] font-bold text-[#1a3a6b] capitalize">
                   {request.requestMonth} {request.requestYear}
                 </span>
-              </div>
-              <div className="pt-2 border-t">
-                <span className="text-gray-600">Description:</span>
-                <p className="text-gray-900 mt-1">{request.briefDescription}</p>
               </div>
             </div>
           </div>
 
           {/* Decision Selection */}
-          <div className="space-y-3">
-            <Label className="text-base font-semibold">
-              Decision <span className="text-red-500">*</span>
+          <div className="space-y-4">
+            <Label className="text-[11px] font-semibold text-[#1a3a6b]">
+              Decision <span className="text-rose-500">*</span>
             </Label>
-            <RadioGroup value={decision} onValueChange={setDecision}>
-              <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-green-50 cursor-pointer">
-                <RadioGroupItem value="approved" id="approved" />
-                <Label
-                  htmlFor="approved"
-                  className="flex items-center gap-2 cursor-pointer flex-1"
-                >
-                  <CheckCircle className="h-5 w-5 text-green-600" />
-                  <div>
-                    <p className="font-medium">Approve Request</p>
-                    <p className="text-sm text-gray-600">
-                      Forward to committee for review
-                    </p>
-                  </div>
+            <RadioGroup value={decision} onValueChange={setDecision} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className={cn(
+                "flex items-center space-x-3 p-4 border rounded-sm cursor-pointer transition-all",
+                decision === "approved" ? "bg-emerald-50 border-emerald-200 shadow-sm" : "bg-white border-[#e8edf5] hover:bg-slate-50"
+              )}>
+                <RadioGroupItem value="approved" id="approved" className="border-[#1a3a6b] text-[#1a3a6b]" />
+                <Label htmlFor="approved" className="cursor-pointer flex-1 pt-0.5">
+                  <p className="text-[13px] font-bold text-[#1a3a6b] leading-none">Approve</p>
+                  <p className="text-[11px] font-medium text-slate-500 mt-1">Send to committee for review</p>
                 </Label>
               </div>
 
-              <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-red-50 cursor-pointer">
-                <RadioGroupItem value="rejected" id="rejected" />
-                <Label
-                  htmlFor="rejected"
-                  className="flex items-center gap-2 cursor-pointer flex-1"
-                >
-                  <XCircle className="h-5 w-5 text-red-600" />
-                  <div>
-                    <p className="font-medium">Reject Request</p>
-                    <p className="text-sm text-gray-600">
-                      Deny this financial aid request
-                    </p>
-                  </div>
+              <div className={cn(
+                "flex items-center space-x-3 p-4 border rounded-sm cursor-pointer transition-all",
+                decision === "rejected" ? "bg-rose-50 border-rose-200 shadow-sm" : "bg-white border-[#e8edf5] hover:bg-slate-50"
+              )}>
+                <RadioGroupItem value="rejected" id="rejected" className="border-rose-600 text-rose-600" />
+                <Label htmlFor="rejected" className="cursor-pointer flex-1 pt-0.5">
+                  <p className="text-[13px] font-bold text-rose-600 leading-none">Reject</p>
+                  <p className="text-[11px] font-medium text-slate-500 mt-1">Deny this request</p>
                 </Label>
               </div>
             </RadioGroup>
           </div>
 
           {/* Notes */}
-          <div className="space-y-2">
-            <Label htmlFor="notes">
-              Notes {decision === "rejected" && <span className="text-red-500">*</span>}
+          <div className="space-y-3">
+            <Label htmlFor="notes" className="text-[11px] font-semibold text-[#1a3a6b]">
+              Notes {decision === "rejected" && <span className="text-rose-500">*</span>}
             </Label>
             <Textarea
               id="notes"
@@ -157,35 +155,37 @@ export default function ReviewRequestModal({ open, onClose, request, onSuccess }
               onChange={(e) => setNotes(e.target.value)}
               placeholder={
                 decision === "rejected"
-                  ? "Please provide a reason for rejection (Required)"
-                  : "Add any additional notes or comments (Optional)"
+                  ? "Please provide a reason for rejection (required)..."
+                  : "Add any optional notes..."
               }
               rows={4}
-              className={errors.notes ? "border-red-500" : ""}
+              className={cn(
+                "bg-white border-[#e8edf5] rounded-sm text-[12px] font-medium text-[#1a3a6b] focus:ring-0 focus:border-[#1a3a6b] shadow-sm resize-none",
+                errors.notes && "border-rose-500 focus:border-rose-500"
+              )}
             />
             {errors.notes && (
-              <p className="text-sm text-red-500">{errors.notes}</p>
+              <p className="text-[11px] font-semibold text-rose-500">{errors.notes}</p>
             )}
-            <p className="text-xs text-gray-500">
+            <p className="text-[11px] font-medium text-slate-500 italic">
               {decision === "rejected"
-                ? "Rejection notes will be visible to the member"
-                : "Notes are optional but recommended for transparency"}
+                ? "* Rejection reason will be visible to the member"
+                : "* These notes will be recorded in the audit trail"}
             </p>
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={handleClose} disabled={submitting}>
+        <DialogFooter className="p-6 bg-slate-50 border-t border-[#e8edf5] flex items-center justify-end gap-3">
+          <Button variant="outline" onClick={handleClose} disabled={submitting} className="h-10 px-6 bg-white border border-[#e8edf5] text-slate-500 hover:text-[#1a3a6b] rounded-sm font-semibold text-[12px] transition-all shadow-sm">
             Cancel
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={submitting}
-            className={
-              decision === "approved"
-                ? "bg-green-600 hover:bg-green-700"
-                : "bg-red-600 hover:bg-red-700"
-            }
+            className={cn(
+               "h-10 px-8 rounded-sm font-semibold text-[12px] shadow-sm transition-all",
+               decision === "approved" ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "bg-rose-600 hover:bg-rose-700 text-white"
+            )}
           >
             {submitting ? (
               <>

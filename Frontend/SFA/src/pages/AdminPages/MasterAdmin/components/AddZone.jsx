@@ -20,7 +20,7 @@ export default function AddZone() {
     queryKey: ["zonesNew"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-zones-new");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
   });
 

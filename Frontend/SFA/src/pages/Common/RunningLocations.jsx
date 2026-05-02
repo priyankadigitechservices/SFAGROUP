@@ -55,7 +55,7 @@ export default function RunningLocations() {
   }
 
   return (
-    <div className="container mx-auto p-6 max-w-7xl space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-12">
+    <div className="w-full p-6 md:p-8 lg:p-12 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-12 transition-all">
       {/* Top Header Summary */}
       <div className="flex flex-col gap-2 mb-4 text-center md:text-left">
         <h1 className="text-3xl font-black text-gray-900 tracking-tight uppercase">SFA Running Locations</h1>

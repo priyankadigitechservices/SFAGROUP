@@ -13,7 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -29,12 +28,11 @@ import {
   Users,
   Search,
   Trash2,
-  AlertCircle,
   UserCheck,
   Eye,
-  ChevronLeft,
-  ChevronRight,
+  Loader2
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export default function ViewAssignmentsTab() {
   const queryClient = useQueryClient();
@@ -44,11 +42,10 @@ export default function ViewAssignmentsTab() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const itemsPerPage = 10;
 
-  // Fetch coordinator assignments - only when this tab is active
+  // Fetch coordinator assignments
   const {
     data: assignments,
     isLoading: assignmentsLoading,
-    error: assignmentsError,
   } = useQuery({
     queryKey: ["coordinatorAssignments"],
     queryFn: async () => {
@@ -66,10 +63,10 @@ export default function ViewAssignmentsTab() {
       queryClient.invalidateQueries({ queryKey: ["collectionCoordinators"] });
       queryClient.invalidateQueries({ queryKey: ["coordinatorAssignments"] });
       queryClient.invalidateQueries({ queryKey: ["unassignedMembers"] });
-      toast.success("✅ Member unassigned successfully!");
+      toast.success("Member unassigned successfully!");
     },
     onError: (error) => {
-      toast.error(error.response?.data?.message || "❌ Failed to unassign member.");
+      toast.error(error.response?.data?.message || "Failed to unassign member.");
     },
   });
 
@@ -104,97 +101,49 @@ export default function ViewAssignmentsTab() {
 
   return (
     <>
-      <Card className="rounded-2xl shadow-xl border-none">
-        <div className="h-2 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
-        <CardHeader>
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <UserCheck className="w-6 h-6 text-indigo-600" />
-                Current Assignments
-                {filteredAssignments && <Badge className="ml-2">{filteredAssignments.length}</Badge>}
-              </CardTitle>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                View and manage coordinator-member assignments
-              </p>
+      <Card className="rounded-sm bg-white border border-[#e8edf5] shadow-sm overflow-hidden">
+        <CardHeader className="p-6 border-b border-[#e8edf5] bg-slate-50/50">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+                <CardTitle className="flex items-center gap-3 text-[#1a3a6b] font-bold tracking-tight text-lg leading-none">
+                  <UserCheck className="w-5 h-5 text-orange-500" />
+                  Assigned Coordinators
+                  {filteredAssignments && <Badge className="ml-3 bg-[#1a3a6b] text-white rounded-sm font-semibold text-[11px] px-2 h-5 flex items-center justify-center p-0">{filteredAssignments.length}</Badge>}
+                </CardTitle>
             </div>
             {/* Search Input */}
-            <div className="relative w-full md:w-64">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+            <div className="relative w-full md:w-80">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
               <Input
                 type="text"
                 placeholder="Search coordinators..."
                 value={assignmentsSearchQuery}
                 onChange={(e) => setAssignmentsSearchQuery(e.target.value)}
-                className="pl-10"
+                className="pl-9 h-10 bg-white border-[#e8edf5] rounded-sm text-[12px] font-medium focus:ring-0 transition-all text-[#1a3a6b]"
               />
             </div>
           </div>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="p-0">
           {assignmentsLoading ? (
-            <div className="space-y-2">
+            <div className="p-6 space-y-4">
               {[...Array(5)].map((_, i) => (
-                <div key={i} className="flex items-center gap-4 p-4 border rounded-lg">
-                  <Skeleton circle width={48} height={48} />
-                  <div className="flex-1">
-                    <Skeleton width="40%" height={20} className="mb-2" />
-                    <Skeleton width="60%" height={16} />
-                  </div>
-                  <Skeleton width={100} height={36} borderRadius="0.5rem" />
-                </div>
+                <Skeleton key={i} height={80} borderRadius="0.125rem" />
               ))}
             </div>
-          ) : assignmentsError ? (
-            <div className="p-8 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-center">
-              <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-3" />
-              <p className="text-lg font-semibold text-red-700 dark:text-red-400 mb-2">
-                Failed to Load Assignments
-              </p>
-              <p className="text-sm text-red-600 dark:text-red-300">
-                {assignmentsError.message || "Please try again later."}
-              </p>
-            </div>
-          ) : filteredAssignments?.length === 0 ? (
-            <div className="p-12 text-center">
-              {assignmentsSearchQuery ? (
-                <>
-                  <Search className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                  <p className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                    No Results Found
-                  </p>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    No coordinators match "{assignmentsSearchQuery}"
-                  </p>
-                </>
-              ) : (
-                <>
-                  <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                  <p className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                    No Assignments Found
-                  </p>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    No members have been assigned to coordinators yet.
-                  </p>
-                </>
-              )}
-            </div>
           ) : (
-            <>
-              {/* Table */}
-              <div className="rounded-lg border">
-                <Table>
+            <div className="p-0">
+              <div className="overflow-x-auto no-scrollbar">
+                <Table className="min-w-[1000px]">
                   <TableHeader>
-                    <TableRow className="bg-gray-50 dark:bg-gray-800">
-                      <TableHead className="font-semibold">Coordinator</TableHead>
-                      <TableHead className="font-semibold">CMS ID</TableHead>
-                      <TableHead className="font-semibold">SFA ID</TableHead>
-                      <TableHead className="font-semibold text-center">Assigned Members</TableHead>
-                      <TableHead className="font-semibold text-right">Actions</TableHead>
+                    <TableRow className="bg-slate-900 border-b border-slate-800 hover:bg-slate-900">
+                      <TableHead className="font-semibold text-[11px] pl-6 py-4 text-slate-400 border-r border-white/5">Coordinator</TableHead>
+                      <TableHead className="font-semibold text-[11px] text-slate-400 border-r border-white/5">Assigned Members</TableHead>
+                      <TableHead className="font-semibold text-[11px] pr-6 text-right text-slate-400">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody>
+                  <TableBody className="divide-y divide-slate-50">
                     {paginatedAssignments?.map((item) => {
                       const coordinator = item.coordinator;
                       const memberCount = item.assignedMembers?.length || 0;
@@ -202,47 +151,41 @@ export default function ViewAssignmentsTab() {
                       return (
                         <TableRow
                           key={coordinator._id}
-                          className="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                          className="hover:bg-slate-50 transition-all group"
                         >
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <Avatar className="w-10 h-10">
+                          <TableCell className="pl-6 py-4 border-r border-slate-50">
+                            <div className="flex items-center gap-4">
+                              <Avatar className="w-10 h-10 rounded-sm shadow-sm border border-slate-100">
                                 <AvatarImage src={coordinator.profilePhoto} />
-                                <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-semibold text-sm">
-                                  {coordinator.name
-                                    ?.split(" ")
-                                    .map((n) => n[0])
-                                    .join("")
-                                    .toUpperCase()
-                                    .slice(0, 2)}
+                                <AvatarFallback className="bg-[#1a3a6b] text-white font-bold text-[12px] rounded-sm">
+                                  {coordinator.name?.[0].toUpperCase()}
                                 </AvatarFallback>
                               </Avatar>
                               <div>
-                                <p className="font-semibold text-gray-900 dark:text-white">
+                                <p className="font-bold text-[#1a3a6b] text-[13px] leading-none mb-1.5 pt-1">
                                   {coordinator.name}
                                 </p>
+                                <div className="flex items-center gap-2">
+                                   <p className="text-[11px] font-medium text-slate-500 tabular-nums">SFA-{coordinator.sfaId || "N/A"}</p>
+                                </div>
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell className="text-gray-600 dark:text-gray-400 font-mono text-sm">
-                            {coordinator.cmsId || "N/A"}
+                          <TableCell className="border-r border-slate-50">
+                            <div className="flex items-center gap-2">
+                               <div className={cn("h-1.5 w-1.5 rounded-sm", memberCount > 0 ? "bg-emerald-500 animate-pulse" : "bg-slate-300")} />
+                               <span className="text-[12px] font-semibold text-[#1a3a6b]">
+                                  {memberCount} Members
+                               </span>
+                            </div>
                           </TableCell>
-                          <TableCell className="text-gray-600 dark:text-gray-400 font-mono text-sm">
-                            {coordinator.sfaId || "N/A"}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <Badge variant={memberCount > 0 ? "default" : "secondary"}>
-                              {memberCount} {memberCount === 1 ? "member" : "members"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="pr-6 text-right">
                             <Button
                               variant="outline"
-                              size="sm"
                               onClick={() => handleViewMembers(item)}
-                              className="hover:bg-indigo-50 dark:hover:bg-indigo-900/20"
+                              className="rounded-sm border-[#e8edf5] hover:bg-[#1a3a6b] hover:text-white font-semibold text-[12px] px-4 h-9 shadow-sm transition-all"
                             >
-                              <Eye className="w-4 h-4 mr-1" />
+                              <Eye className="w-4 h-4 mr-2" />
                               View Members
                             </Button>
                           </TableCell>
@@ -255,154 +198,110 @@ export default function ViewAssignmentsTab() {
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex items-center justify-between mt-4">
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                <div className="flex items-center justify-between p-6 border-t border-[#e8edf5]">
+                  <p className="text-[12px] font-medium text-slate-500">
                     Showing {(currentPage - 1) * itemsPerPage + 1} to{" "}
                     {Math.min(currentPage * itemsPerPage, filteredAssignments.length)} of{" "}
-                    {filteredAssignments.length} coordinators
+                    {filteredAssignments.length}
                   </p>
                   <div className="flex items-center gap-2">
                     <Button
                       variant="outline"
-                      size="sm"
                       onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
                       disabled={currentPage === 1}
+                      className="rounded-sm px-4 h-8 font-medium text-[12px] border-[#e8edf5] text-slate-500"
                     >
-                      <ChevronLeft className="w-4 h-4" />
                       Previous
                     </Button>
                     <div className="flex items-center gap-1">
-                      {[...Array(totalPages)].map((_, i) => {
-                        const page = i + 1;
-                        if (
-                          page === 1 ||
-                          page === totalPages ||
-                          (page >= currentPage - 1 && page <= currentPage + 1)
-                        ) {
-                          return (
-                            <Button
-                              key={page}
-                              variant={currentPage === page ? "default" : "outline"}
-                              size="sm"
-                              onClick={() => setCurrentPage(page)}
-                              className="w-8 h-8 p-0"
-                            >
-                              {page}
-                            </Button>
-                          );
-                        } else if (page === currentPage - 2 || page === currentPage + 2) {
-                          return (
-                            <span key={page} className="px-1">
-                              ...
-                            </span>
-                          );
-                        }
-                        return null;
-                      })}
+                       <span className="text-[12px] font-medium text-[#1a3a6b] px-2">Page {currentPage} of {totalPages}</span>
                     </div>
                     <Button
                       variant="outline"
-                      size="sm"
                       onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
                       disabled={currentPage === totalPages}
+                      className="rounded-sm px-4 h-8 font-medium text-[12px] border-[#e8edf5] text-[#1a3a6b]"
                     >
                       Next
-                      <ChevronRight className="w-4 h-4" />
                     </Button>
                   </div>
                 </div>
               )}
-            </>
+            </div>
           )}
         </CardContent>
       </Card>
 
       {/* Members Popup */}
       <Dialog open={drawerOpen} onOpenChange={setDrawerOpen}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-4">
-              <Avatar className="w-12 h-12">
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden p-0 rounded-sm border-none shadow-2xl flex flex-col">
+          <DialogHeader className="p-6 bg-[#1a3a6b] text-white">
+            <div className="flex items-center gap-4">
+              <Avatar className="w-12 h-12 rounded-sm border-2 border-white/20 shadow-sm shrink-0">
                 <AvatarImage src={selectedCoordinatorForView?.coordinator?.profilePhoto} />
-                <AvatarFallback className="bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold">
-                  {selectedCoordinatorForView?.coordinator?.name
-                    ?.split(" ")
-                    .map((n) => n[0])
-                    .join("")
-                    .toUpperCase()
-                    .slice(0, 2)}
+                <AvatarFallback className="bg-orange-500 text-white font-bold text-lg">
+                  {selectedCoordinatorForView?.coordinator?.name?.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
                 </AvatarFallback>
               </Avatar>
               <div>
-                <p className="text-lg font-bold">{selectedCoordinatorForView?.coordinator?.name}</p>
-                {selectedCoordinatorForView?.coordinator?.cmsId && (
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-normal font-mono">
-                    CMS: {selectedCoordinatorForView?.coordinator?.cmsId}
-                  </p>
-                )}
+                <DialogTitle className="text-xl font-bold tracking-tight leading-none">
+                  {selectedCoordinatorForView?.coordinator?.name}
+                </DialogTitle>
+                <div className="flex items-center gap-3 mt-2">
+                   <Badge className="bg-orange-500 text-white border-none font-semibold text-[11px] px-2.5 py-0.5 rounded-sm">
+                      {selectedCoordinatorForView?.assignedMembers?.length || 0} Members Assigned
+                   </Badge>
+                </div>
               </div>
-            </DialogTitle>
-            <DialogDescription>
-              Assigned Members ({selectedCoordinatorForView?.assignedMembers?.length || 0})
-            </DialogDescription>
+            </div>
           </DialogHeader>
 
-          <div className="mt-6 space-y-3">
+          <div className="flex-1 overflow-y-auto no-scrollbar p-6 bg-slate-50/50">
             {selectedCoordinatorForView?.assignedMembers?.length > 0 ? (
-              selectedCoordinatorForView.assignedMembers.map((member) => (
-                <div
-                  key={member._id}
-                  className="flex items-center justify-between p-4 border-2 border-gray-200 dark:border-gray-700 rounded-xl hover:border-indigo-400 dark:hover:border-indigo-600 transition-all duration-200"
-                >
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <Avatar className="w-12 h-12">
-                      <AvatarImage src={member.profilePhoto} />
-                      <AvatarFallback className="bg-gradient-to-br from-blue-500 to-cyan-600 text-white font-semibold">
-                        {member.name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-900 dark:text-white truncate">
-                        {member.name}
-                      </p>
-                      {member.cmsId && (
-                        <p className="text-sm text-gray-600 dark:text-gray-400 truncate font-mono">
-                          CMS: {member.cmsId}
-                        </p>
-                      )}
-                      {member.sfaId && (
-                        <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">
-                          SFA: {member.sfaId}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => handleUnassign(member._id)}
-                    disabled={unassignMutation.isPending}
-                    className="hover:bg-red-700"
+              <div className="space-y-2">
+                {selectedCoordinatorForView.assignedMembers.map((member) => (
+                  <div
+                    key={member._id}
+                    className="flex items-center justify-between p-3 bg-white border border-[#e8edf5] rounded-sm hover:border-orange-200 transition-all duration-300"
                   >
-                    {unassignMutation.isPending ? (
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    ) : (
-                      <>
-                        <Trash2 className="w-4 h-4 mr-1" />
-                        Remove
-                      </>
-                    )}
-                  </Button>
-                </div>
-              ))
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <Avatar className="w-10 h-10 rounded-sm border border-slate-100 shrink-0">
+                        <AvatarImage src={member.profilePhoto} />
+                        <AvatarFallback className="bg-slate-100 text-slate-500 font-bold text-[12px]">
+                          {member.name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-[#1a3a6b] text-[13px] leading-none pt-1">
+                          {member.name}
+                        </p>
+                        <div className="flex items-center gap-2 mt-1">
+                           <Badge variant="outline" className="text-[10px] font-medium px-2 h-4 bg-slate-50 border-slate-200">SFA-{member.sfaId || "Pending"}</Badge>
+                        </div>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleUnassign(member._id)}
+                      disabled={unassignMutation.isPending}
+                      className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 h-8 w-8"
+                      title="Unassign Member"
+                    >
+                      {unassignMutation.isPending ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-4 h-4" />
+                      )}
+                    </Button>
+                  </div>
+                ))}
+              </div>
             ) : (
-              <div className="p-12 text-center">
-                <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                <p className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">
+              <div className="py-24 text-center">
+                <Users className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                <p className="text-[12px] font-medium text-slate-500">
                   No Members Assigned
-                </p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  This coordinator has no assigned members yet.
                 </p>
               </div>
             )}

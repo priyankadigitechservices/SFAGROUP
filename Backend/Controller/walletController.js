@@ -1,3 +1,9 @@
+const {
+  CoordinatorBankTransfer,
+  BeneficiaryDisbursal,
+  TransactionReversalRequest,
+  FinancialAdjustmentRequest,
+} = require("../Models/financialSettlementSchema");
 const mongoose = require("mongoose");
 const {
   WalletTransaction,
@@ -8,6 +14,9 @@ const {
 } = require("../Models/walletSchema");
 const { MemberAssignment } = require("../Models/memberSchema");
 const { User } = require("../Models/userSchema");
+const { HQ } = require("../Models/headquarterSchema");
+const { Division } = require("../Models/divisionSchema");
+const { Zone } = require("../Models/zoneSchema");
 const { MemberContribution } = require("../Models/memberContributionSchema");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 
@@ -400,18 +409,58 @@ exports.getCoordinatorWallet = async (req, res, next) => {
   try {
     const coordinatorId = req.user.id;
 
-    const wallet = await CoordinatorWallet.findOne({ coordinatorId })
+    let wallet = await CoordinatorWallet.findOne({ coordinatorId })
       .populate("hqId", "name")
+      .populate({
+        path: "coordinatorId",
+        select: "name sfaId email phone division hq",
+        populate: [
+          { path: "division", select: "name" },
+          { path: "hq", select: "name" }
+        ]
+      })
       .lean();
+
+    // Fallback if no wallet document exists yet (new coordinator)
+    if (!wallet) {
+      const coordUser = await User.findById(coordinatorId)
+        .select("name sfaId email phone division hq createdAt")
+        .populate("division", "name")
+        .populate("hq", "name")
+        .lean();
+      
+      wallet = {
+        coordinatorId: coordUser,
+        hqId: coordUser.hq,
+        balance: 0,
+        totalCollected: 0,
+        totalTransferred: 0,
+        createdAt: coordUser.createdAt || new Date(),
+      };
+    }
 
     // get all members that already have a wallet history with this coordinator
     const wallets = await MemberWallet.find({ coordinatorId })
-      .populate("memberId", "name email phone sfaId")
+      .populate({
+        path: "memberId",
+        select: "name email phone sfaId hq division",
+        populate: [
+          { path: "hq", select: "name" },
+          { path: "division", select: "name" }
+        ]
+      })
       .lean();
 
     // get all currently assigned members even if they have no wallet yet
     const assignments = await MemberAssignment.find({ coordinator: coordinatorId })
-      .populate("member", "name email phone sfaId")
+      .populate({
+        path: "member",
+        select: "name email phone sfaId hq division",
+        populate: [
+          { path: "hq", select: "name" },
+          { path: "division", select: "name" }
+        ]
+      })
       .lean();
 
     const memberWalletsMap = new Map();
@@ -768,68 +817,116 @@ exports.adminGetAllCoordinatorWallets = async (req, res, next) => {
 // ⑧ ADMIN — Manual adjustment (credit / debit)
 //    POST /api/wallet/admin/adjustment
 // ════════════════════════════════════════════════════════════
-exports.adminAdjustment = async (req, res, next) => {
+// ════════════════════════════════════════════════════════════
+// ⑧ ADMIN — Request manual adjustment (credit / debit) (Maker)
+//    POST /api/wallet/admin/request-adjustment
+// ════════════════════════════════════════════════════════════
+exports.requestFinancialAdjustment = async (req, res, next) => {
+  try {
+    const { memberId, direction, amount, reason } = req.body;
+    const requestedBy = req.user.id;
+
+    if (!memberId || !direction || !amount || amount <= 0 || !reason || !req.file) {
+      return res.status(400).json({ success: false, message: "Required: memberId, direction (credit/debit), amount, reason, and memo document." });
+    }
+
+    // 🔒 ANTI-FRAUD RULE: Block adjustments if member has an active financial help request
+    const pendingAid = await FinancialHelpRequest.findOne({ memberId, currentStatus: { $in: ["submitted", "committee_review", "approved"] } });
+    if (pendingAid) {
+      return res.status(403).json({ 
+        success: false, 
+        message: "Action Blocked: Manual adjustments are disabled while a member has an active financial help request to prevent ledger manipulation." 
+      });
+    }
+
+    const uploadResult = await uploadToCloudinary(req.file.buffer);
+
+    const adjustmentRequest = await FinancialAdjustmentRequest.create({
+      memberId,
+      direction,
+      amount,
+      reason,
+      proofDocument: uploadResult.secure_url,
+      requestedBy,
+      status: "pending",
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Financial adjustment request submitted for Master Admin approval.",
+      data: adjustmentRequest,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// ════════════════════════════════════════════════════════════
+// ⑧.b CENTRAL — Verify manual adjustment (Checker)
+//    POST /api/wallet/central/verify-adjustment/:requestId
+// ════════════════════════════════════════════════════════════
+exports.verifyFinancialAdjustment = async (req, res, next) => {
   const session = await mongoose.startSession();
   session.startTransaction();
   try {
-    const { memberId, direction, amount, description } = req.body;
-    const performedBy = req.user.id;
+    const { requestId } = req.params;
+    const { status, adminRemarks } = req.body;
+    const approvedBy = req.user.id;
 
-    if (!memberId || !direction || !amount || amount <= 0) {
-      await session.abortTransaction();
-      return res.status(400).json({ success: false, message: "memberId, direction (credit/debit), and positive amount required." });
-    }
-    if (!["credit", "debit"].includes(direction)) {
-      await session.abortTransaction();
-      return res.status(400).json({ success: false, message: "direction must be 'credit' or 'debit'." });
+    const request = await FinancialAdjustmentRequest.findById(requestId).session(session);
+    if (!request || request.status !== "pending") {
+      throw new Error("Adjustment request not found or already processed.");
     }
 
-    const mWallet = await MemberWallet.findOne({ memberId });
-    if (!mWallet) {
-      await session.abortTransaction();
-      return res.status(404).json({ success: false, message: "Member wallet not found." });
-    }
-    if (direction === "debit" && mWallet.balance < amount) {
-      await session.abortTransaction();
-      return res.status(400).json({ success: false, message: "Insufficient wallet balance." });
-    }
+    request.status = status;
+    request.approvedBy = approvedBy;
+    request.actionTakenAt = new Date();
+    request.adminRemarks = adminRemarks || "";
 
-    let updatedWallet;
-    const txType = direction === "credit" ? "adjustment_credit" : "adjustment_debit";
-    if (direction === "credit") {
-      updatedWallet = await MemberWallet.findOneAndUpdate(
+    if (status === "approved") {
+      const { memberId, direction, amount } = request;
+      const mWallet = await MemberWallet.findOne({ memberId }).session(session);
+      if (!mWallet) throw new Error("Member wallet no longer exists.");
+
+      if (direction === "debit" && mWallet.balance < amount) {
+        throw new Error("Insufficient balance to execute this debit adjustment.");
+      }
+
+      // Execute adjustment
+      const txType = direction === "credit" ? "adjustment_credit" : "adjustment_debit";
+      const incAmount = direction === "credit" ? amount : -amount;
+
+      const updatedWallet = await MemberWallet.findOneAndUpdate(
         { memberId },
-        { $inc: { balance: amount, totalAdjustments: amount }, $set: { lastTransactionAt: new Date() } },
-        { new: true }
+        { 
+          $inc: { balance: incAmount, totalAdjustments: incAmount }, 
+          $set: { lastTransactionAt: new Date() } 
+        },
+        { new: true, session }
       );
-    } else {
-      updatedWallet = await MemberWallet.findOneAndUpdate(
-        { memberId },
-        { $inc: { balance: -amount, totalAdjustments: -amount }, $set: { lastTransactionAt: new Date() } },
-        { new: true }
-      );
+
+      await WalletTransaction.create([{
+        memberId,
+        coordinatorId: mWallet.coordinatorId,
+        type: txType,
+        direction,
+        amount,
+        memberWalletBalanceAfter: updatedWallet.balance,
+        description: `Verified External Adjustment: ${request.reason}`,
+        modeOfPayment: "System",
+        performedBy: approvedBy,
+        performedByRole: req.user.currentRole || "Central Committee",
+      }], { session });
     }
 
-    await WalletTransaction.create({
-      memberId,
-      coordinatorId: mWallet.coordinatorId,
-      type: txType,
-      direction,
-      amount,
-      memberWalletBalanceAfter: updatedWallet.balance,
-      description: description || `Admin ${direction} adjustment`,
-      modeOfPayment: "System",
-      performedBy,
-      performedByRole: req.user.currentRole || "Admin",
-    });
-
+    await request.save({ session });
     await session.commitTransaction();
     session.endSession();
 
     return res.status(200).json({
       success: true,
-      message: `Wallet ${direction} adjustment of ₹${amount} applied.`,
-      data: { newBalance: updatedWallet.balance },
+      message: `Financial adjustment ${status} successfully.`,
+      data: request,
     });
   } catch (err) {
     await session.abortTransaction();
@@ -1146,6 +1243,14 @@ exports.getAllHQTransferSettlements = async (req, res, next) => {
     const filter = {};
     if (status) filter.status = status;
 
+    const currentRole = req.user.currentRole;
+    if (currentRole === "HQ Admin" && req.user.hq) {
+      filter.$or = [
+        { oldHqId: req.user.hq },
+        { newHqId: req.user.hq }
+      ];
+    }
+
     const settlements = await HQTransferSettlement.find(filter)
       .populate("memberId", "name email sfaId")
       .populate("oldCoordinatorId", "name email sfaId")
@@ -1172,68 +1277,138 @@ exports.getAllHQTransferSettlements = async (req, res, next) => {
 };
 
 // ════════════════════════════════════════════════════════════
-// ⑭ REVERSAL — Admin reversal of a transaction
-//    POST /api/wallet/admin/reverse/:transactionId
+// ⑭ REVERSAL — Admin request reversal of a transaction (Maker)
+//    POST /api/wallet/admin/request-reversal/:transactionId
 // ════════════════════════════════════════════════════════════
-exports.reverseTransaction = async (req, res, next) => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
+exports.requestTransactionReversal = async (req, res, next) => {
   try {
     const { transactionId } = req.params;
     const { reason } = req.body;
-    const performedBy = req.user.id;
+    const requestedBy = req.user.id;
+
+    if (!reason || !req.file) {
+      return res.status(400).json({ success: false, message: "Reason and proof document are required for reversal requests." });
+    }
 
     const original = await WalletTransaction.findById(transactionId);
     if (!original) {
-      await session.abortTransaction();
       return res.status(404).json({ success: false, message: "Transaction not found." });
     }
     if (original.isReversed) {
-      await session.abortTransaction();
-      return res.status(400).json({ success: false, message: "Transaction already reversed." });
+      return res.status(400).json({ success: false, message: "Transaction already reversed or reversal is pending." });
     }
 
-    const { memberId, coordinatorId, amount, direction } = original;
-    const reverseDirection = direction === "credit" ? "debit" : "credit";
-
-    // Reverse on member wallet
-    let updatedMWallet = null;
-    const mWallet = await MemberWallet.findOne({ memberId });
-    if (mWallet) {
-      if (reverseDirection === "debit") {
-        await MemberWallet.findOneAndUpdate({ memberId }, { $inc: { balance: -amount }, $set: { lastTransactionAt: new Date() } });
-      } else {
-        await MemberWallet.findOneAndUpdate({ memberId }, { $inc: { balance: amount }, $set: { lastTransactionAt: new Date() } });
-      }
-      updatedMWallet = await MemberWallet.findOne({ memberId });
+    // Check if a pending request already exists
+    const existingRequest = await TransactionReversalRequest.findOne({ originalTransactionId: transactionId, status: "pending" });
+    if (existingRequest) {
+      return res.status(400).json({ success: false, message: "A reversal request is already pending for this transaction." });
     }
 
-    const reversalTx = await WalletTransaction.create({
-      memberId,
-      coordinatorId,
-      type: "reversal",
-      direction: reverseDirection,
-      amount,
-      memberWalletBalanceAfter: updatedMWallet?.balance ?? null,
-      description: `Reversal of transaction ${transactionId}: ${reason || "Admin reversal"}`,
-      modeOfPayment: "System",
-      relatedTransactionId: original._id,
-      isReversal: true,
-      performedBy,
-      performedByRole: req.user.currentRole || "Admin",
+    const uploadResult = await uploadToCloudinary(req.file.buffer);
+
+    const reversalRequest = await TransactionReversalRequest.create({
+      originalTransactionId: transactionId,
+      requestedBy,
+      reason,
+      proofDocument: uploadResult.secure_url,
+      status: "pending",
     });
 
-    // Mark original as reversed
-    original.isReversed = true;
-    await original.save();
+    return res.status(201).json({
+      success: true,
+      message: "Reversal request submitted for Central Committee approval.",
+      data: reversalRequest,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
 
+// ════════════════════════════════════════════════════════════
+// ⑭.b REVERSAL — Central Committee verify reversal (Checker)
+//    POST /api/wallet/central/verify-reversal/:requestId
+// ════════════════════════════════════════════════════════════
+exports.verifyTransactionReversal = async (req, res, next) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  try {
+    const { requestId } = req.params;
+    const { status, adminRemarks } = req.body; // "approved" or "rejected"
+    const approvedBy = req.user.id;
+
+    const request = await TransactionReversalRequest.findById(requestId).session(session);
+    if (!request || request.status !== "pending") {
+      throw new Error("Reversal request not found or already processed.");
+    }
+
+    request.status = status;
+    request.approvedBy = approvedBy;
+    request.actionTakenAt = new Date();
+    request.adminRemarks = adminRemarks || "";
+
+    if (status === "approved") {
+      const original = await WalletTransaction.findById(request.originalTransactionId).session(session);
+      if (!original || original.isReversed) throw new Error("Original transaction invalid or already reversed.");
+
+      const { memberId, coordinatorId, amount, direction, type } = original;
+      const reverseDirection = direction === "credit" ? "debit" : "credit";
+
+      // 🔄 TWIN-REVERSAL LOGIC: Correct BOTH wallets
+      let updatedMWallet = null;
+      let updatedCWallet = null;
+
+      // 1. Reverse Member Wallet
+      const mWallet = await MemberWallet.findOne({ memberId }).session(session);
+      if (mWallet) {
+        if (reverseDirection === "debit") {
+          updatedMWallet = await MemberWallet.findOneAndUpdate({ memberId }, { $inc: { balance: -amount }, $set: { lastTransactionAt: new Date() } }, { new: true, session });
+        } else {
+          updatedMWallet = await MemberWallet.findOneAndUpdate({ memberId }, { $inc: { balance: amount }, $set: { lastTransactionAt: new Date() } }, { new: true, session });
+        }
+      }
+
+      // 2. Reverse Coordinator Wallet (CRITICAL ACCOUNTING FIX)
+      const cWallet = await CoordinatorWallet.findOne({ coordinatorId }).session(session);
+      if (cWallet) {
+        // If the original was a deposit (Member Credit, Coordinator Credit), the reversal is (Member Debit, Coordinator Debit)
+        // If the original was a deduction (Member Debit, Coordinator Debit), the reversal is (Member Credit, Coordinator Credit)
+        // Basically, Member and Coordinator usually move in the same direction for deposits/deductions.
+        if (reverseDirection === "debit") {
+          updatedCWallet = await CoordinatorWallet.findOneAndUpdate({ coordinatorId }, { $inc: { balance: -amount }, $set: { lastTransactionAt: new Date() } }, { new: true, session });
+        } else {
+          updatedCWallet = await CoordinatorWallet.findOneAndUpdate({ coordinatorId }, { $inc: { balance: amount }, $set: { lastTransactionAt: new Date() } }, { new: true, session });
+        }
+      }
+
+      const reversalTx = await WalletTransaction.create([{
+        memberId,
+        coordinatorId,
+        type: "reversal",
+        direction: reverseDirection,
+        amount,
+        memberWalletBalanceAfter: updatedMWallet?.balance ?? null,
+        coordinatorWalletBalanceAfter: updatedCWallet?.balance ?? null,
+        description: `Verified Reversal of ${original._id}: ${request.reason}`,
+        modeOfPayment: "System",
+        relatedTransactionId: original._id,
+        isReversal: true,
+        performedBy: approvedBy,
+        performedByRole: req.user.currentRole || "Central Committee",
+      }], { session });
+
+      // Mark original as reversed
+      original.isReversed = true;
+      await original.save({ session });
+    }
+
+    await request.save({ session });
     await session.commitTransaction();
     session.endSession();
 
     return res.status(200).json({
       success: true,
-      message: "Transaction reversed successfully.",
-      data: { reversalTransaction: reversalTx, newBalance: updatedMWallet?.balance ?? null },
+      message: `Transaction reversal ${status} successfully.`,
+      data: request,
     });
   } catch (err) {
     await session.abortTransaction();
@@ -1243,50 +1418,58 @@ exports.reverseTransaction = async (req, res, next) => {
 };
 
 // ════════════════════════════════════════════════════════════
-// ⑮ Coordinator — record transfer to SFA bank
+// ⑮ Coordinator — initiate transfer to SFA bank (Awaiting Verification)
 //    POST /api/wallet/coordinator/transfer-to-bank
 // ════════════════════════════════════════════════════════════
 exports.coordinatorTransferToBank = async (req, res, next) => {
   try {
-    const { amount, description, proofDocument, modeOfPayment } = req.body;
+    const { amount, description, proofDocument, modeOfPayment, collectionId, collectionType } = req.body;
     const coordinatorId = req.user.id;
 
     if (!amount || amount <= 0) {
       return res.status(400).json({ success: false, message: "Positive amount required." });
     }
-
-    const cWallet = await CoordinatorWallet.findOne({ coordinatorId });
-    if (!cWallet || cWallet.balance < amount) {
-      return res.status(400).json({ success: false, message: "Insufficient coordinator wallet balance." });
+    if (!proofDocument) {
+      return res.status(400).json({ success: false, message: "Proof of bank deposit is required." });
     }
 
-    const updated = await CoordinatorWallet.findOneAndUpdate(
-      { coordinatorId },
-      {
-        $inc: { balance: -amount, totalTransferred: amount },
-        $set: { lastTransactionAt: new Date() },
-      },
-      { new: true }
-    );
+    const cWallet = await CoordinatorWallet.findOne({ coordinatorId });
+    if (!cWallet) {
+      return res.status(404).json({ success: false, message: "Coordinator wallet not found." });
+    }
 
-    await WalletTransaction.create({
-      memberId: coordinatorId,    // coordinator acting as "member" for this tx
+    // Check if enough liquid balance is available (not including other pending transfers)
+    const pendingTransfers = await CoordinatorBankTransfer.aggregate([
+      { $match: { coordinatorId: new mongoose.Types.ObjectId(coordinatorId), status: "pending_verification" } },
+      { $group: { _id: null, total: { $sum: "$amount" } } }
+    ]);
+    const pendingAmount = pendingTransfers[0]?.total || 0;
+
+    if (cWallet.balance - pendingAmount < amount) {
+      return res.status(400).json({ 
+        success: false, 
+        message: `Insufficient liquid balance. Current: ₹${cWallet.balance}, Pending: ₹${pendingAmount}, Requested: ₹${amount}` 
+      });
+    }
+
+    // Create Transfer Request
+    const transferRequest = await CoordinatorBankTransfer.create({
       coordinatorId,
-      type: "coordinator_transfer_to_bank",
-      direction: "debit",
+      divisionId: req.user.division,
+      hqId: req.user.hq,
       amount,
-      coordinatorWalletBalanceAfter: updated.balance,
-      description: description || "Transfer to SFA central bank",
+      collectionId: collectionId || null,
+      collectionType: collectionType || "general",
+      proofDocument,
       modeOfPayment: modeOfPayment || "Bank Transfer",
-      proofDocument: proofDocument || null,
-      performedBy: coordinatorId,
-      performedByRole: req.user.currentRole || "Collection Admin",
+      notes: description || "",
+      status: "pending_verification",
     });
 
-    return res.status(200).json({
+    return res.status(201).json({
       success: true,
-      message: "Transfer to SFA bank recorded.",
-      data: { coordinatorWalletBalance: updated.balance },
+      message: "Transfer request submitted for Central Committee verification.",
+      data: transferRequest,
     });
   } catch (err) {
     next(err);
@@ -1299,34 +1482,54 @@ exports.coordinatorTransferToBank = async (req, res, next) => {
 // ════════════════════════════════════════════════════════════
 exports.adminWalletStats = async (req, res, next) => {
   try {
-    const [memberStats] = await MemberWallet.aggregate([
-      {
-        $group: {
+    const currentRole = req.user.currentRole;
+    const userMatch = {};
+
+    if (currentRole === "HQ Admin" && req.user.hq) {
+      userMatch.hq = new mongoose.Types.ObjectId(req.user.hq);
+    } else if (currentRole === "Division Admin" && req.user.division) {
+      userMatch.division = new mongoose.Types.ObjectId(req.user.division);
+    } else if (currentRole === "Zone Admin" && req.user.zone) {
+      userMatch.railway_zone = new mongoose.Types.ObjectId(req.user.zone);
+    }
+
+    const memberStatsPipeline = [
+      { $match: { ...userMatch, role: "Member", membershipStatus: "approved" } },
+      { $lookup: { from: "memberwallets", localField: "_id", foreignField: "memberId", as: "wallet" } },
+      { $unwind: "$wallet" },
+      { $group: {
           _id: null,
-          totalMemberWalletBalance: { $sum: "$balance" },
-          totalDeposited: { $sum: "$totalDeposited" },
-          totalDeducted: { $sum: "$totalDeducted" },
+          totalMemberWalletBalance: { $sum: "$wallet.balance" },
+          totalDeposited: { $sum: "$wallet.totalDeposited" },
+          totalDeducted: { $sum: "$wallet.totalDeducted" },
           activeWallets: { $sum: 1 },
-        },
-      },
-    ]);
+      }}
+    ];
 
-    const [coordinatorStats] = await CoordinatorWallet.aggregate([
-      {
-        $group: {
+    const [memberStats] = await User.aggregate(memberStatsPipeline);
+
+    const coordStatsPipeline = [
+      { $match: { ...userMatch, role: "Collection Admin", isActive: true } },
+      { $lookup: { from: "coordinatorwallets", localField: "_id", foreignField: "coordinatorId", as: "wallet" } },
+      { $unwind: "$wallet" },
+      { $group: {
           _id: null,
-          totalCoordinatorWalletBalance: { $sum: "$balance" },
-          totalCollected: { $sum: "$totalCollected" },
-          totalTransferred: { $sum: "$totalTransferred" },
-          totalRefunded: { $sum: "$totalRefunded" },
+          totalCoordinatorWalletBalance: { $sum: "$wallet.balance" },
+          totalCollected: { $sum: "$wallet.totalCollected" },
+          totalTransferred: { $sum: "$wallet.totalTransferred" },
+          totalRefunded: { $sum: "$wallet.totalRefunded" },
           activeCoordinators: { $sum: 1 },
-        },
-      },
-    ]);
+      }}
+    ];
 
-    const pendingSettlements = await HQTransferSettlement.countDocuments({
-      status: { $in: ["pending", "proof_uploaded"] },
-    });
+    const [coordinatorStats] = await User.aggregate(coordStatsPipeline);
+
+    const settlementFilter = { status: { $in: ["pending", "proof_uploaded"] } };
+    if (currentRole === "HQ Admin" && req.user.hq) {
+      settlementFilter.$or = [{ oldHqId: req.user.hq }, { newHqId: req.user.hq }];
+    }
+
+    const pendingSettlements = await HQTransferSettlement.countDocuments(settlementFilter);
 
     return res.status(200).json({
       success: true,
@@ -2494,4 +2697,169 @@ const checkMemberLowBalance = async (memberId, coordinatorId) => {
 };
 
 exports.checkMemberLowBalance = checkMemberLowBalance;
+
+// ════════════════════════════════════════════════════════════
+// ⑰ CENTRAL COMMITTEE — Verify Coordinator Transfer
+//    POST /api/wallet/central/verify-transfer/:transferId
+// ════════════════════════════════════════════════════════════
+exports.verifyCoordinatorBankTransfer = async (req, res, next) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  try {
+    const { transferId } = req.params;
+    const { decision, remarks } = req.body; // "approve" or "reject"
+    const verifierId = req.user.id;
+
+    const request = await CoordinatorBankTransfer.findById(transferId);
+    if (!request) {
+      await session.abortTransaction();
+      return res.status(404).json({ success: false, message: "Transfer request not found." });
+    }
+    if (request.status !== "pending_verification") {
+      await session.abortTransaction();
+      return res.status(400).json({ success: false, message: "Request already processed." });
+    }
+
+    if (decision === "reject") {
+      request.status = "rejected";
+      request.rejectionReason = remarks || "Rejected by Central Committee";
+      request.verifiedBy = verifierId;
+      request.verifiedAt = new Date();
+      await request.save({ session });
+      
+      await session.commitTransaction();
+      session.endSession();
+      return res.status(200).json({ success: true, message: "Transfer request rejected." });
+    }
+
+    // APPROVE Logic
+    request.status = "approved";
+    request.verifiedBy = verifierId;
+    request.verifiedAt = new Date();
+    await request.save({ session });
+
+    // Update Coordinator Wallet Liability
+    const cWallet = await CoordinatorWallet.findOneAndUpdate(
+      { coordinatorId: request.coordinatorId },
+      {
+        $inc: { balance: -request.amount, totalTransferred: request.amount },
+        $set: { lastTransactionAt: new Date() },
+      },
+      { new: true, session }
+    );
+
+    // Record formal transaction in ledger
+    await WalletTransaction.create([{
+      memberId: request.coordinatorId, // acting as "member" role for this hq transfer
+      coordinatorId: request.coordinatorId,
+      type: "coordinator_transfer_to_bank",
+      direction: "debit",
+      amount: request.amount,
+      coordinatorWalletBalanceAfter: cWallet.balance,
+      description: request.notes || "Funds verified and received by Central Committee",
+      modeOfPayment: request.modeOfPayment,
+      proofDocument: request.proofDocument,
+      performedBy: verifierId,
+      performedByRole: "Central Committee",
+      collectionId: request.collectionId,
+    }], { session });
+
+    await session.commitTransaction();
+    session.endSession();
+
+    return res.status(200).json({ 
+      success: true, 
+      message: "Transfer verified and liability updated.",
+      newBalance: cWallet.balance 
+    });
+  } catch (err) {
+    await session.abortTransaction();
+    session.endSession();
+    next(err);
+  }
+};
+
+// ════════════════════════════════════════════════════════════
+// ⑱ CENTRAL COMMITTEE — Disburse to Beneficiary
+//    POST /api/wallet/central/disburse
+// ════════════════════════════════════════════════════════════
+exports.disburseToBeneficiary = async (req, res, next) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  try {
+    const { collectionId, beneficiaryId, amount, proofDocument, notes } = req.body;
+    const adminId = req.user.id;
+
+    if (!collectionId || !beneficiaryId || !amount || !proofDocument) {
+      return res.status(400).json({ success: false, message: "Missing required fields." });
+    }
+
+    const disbursal = await BeneficiaryDisbursal.create([{
+      collectionId,
+      beneficiaryId,
+      amount,
+      proofDocument,
+      disbursedBy: adminId,
+      notes: notes || "Final disbursal to beneficiary",
+    }], { session });
+
+    // Mark the collection as "Completed" if it wasn't already
+    const { Collection } = require("../Models/collectionSchema");
+    await Collection.findByIdAndUpdate(collectionId, { status: "completed" }, { session });
+
+    await session.commitTransaction();
+    session.endSession();
+
+    return res.status(201).json({
+      success: true,
+      message: "Disbursal recorded successfully. Collection cycle finalized.",
+      data: disbursal[0],
+    });
+  } catch (err) {
+    await session.abortTransaction();
+    session.endSession();
+    next(err);
+  }
+};
+
+// ════════════════════════════════════════════════════════════
+// ⑲ REPORTS — Financial Settlement Stats
+//    GET /api/wallet/central/settlement-stats
+// ════════════════════════════════════════════════════════════
+exports.getFinancialSettlementStats = async (req, res, next) => {
+  try {
+    const { divisionId, collectionType } = req.query;
+    const match = {};
+    if (divisionId) match.divisionId = new mongoose.Types.ObjectId(divisionId);
+    if (collectionType) match.collectionType = collectionType;
+
+    const stats = await CoordinatorBankTransfer.aggregate([
+      { $match: match },
+      { $group: {
+          _id: "$status",
+          totalAmount: { $sum: "$amount" },
+          count: { $sum: 1 }
+      }}
+    ]);
+
+    const disbursalStats = await BeneficiaryDisbursal.aggregate([
+      { $group: {
+          _id: null,
+          totalDisbursed: { $sum: "$amount" },
+          count: { $sum: 1 }
+      }}
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        transferStats: stats,
+        disbursalTotal: disbursalStats[0]?.totalDisbursed || 0,
+        disbursalCount: disbursalStats[0]?.count || 0,
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+};
 

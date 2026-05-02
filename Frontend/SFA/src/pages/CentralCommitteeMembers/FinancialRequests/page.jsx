@@ -72,7 +72,7 @@ export default function CentralCommitteeFinancialRequests() {
   const fetchRequests = async () => {
     try {
       setLoading(true);
-      const response = await axiosInstance.get("/central-committee-member/financial-requests");
+      const response = await axiosInstance.get("/committee-member/financial-requests");
       setRequests(response.data.data || []);
     } catch (error) {
       console.error("Error fetching requests:", error);
@@ -167,70 +167,71 @@ export default function CentralCommitteeFinancialRequests() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/50 py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="w-full space-y-6 animate-in fade-in duration-700">
+
         {/* Header Section */}
-        <div className="mb-10">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-8">
-            <div className="flex items-start gap-5">
-              <div className="bg-indigo-600 p-3 rounded-2xl shadow-lg shadow-indigo-200">
-                <FileText className="h-8 w-8 text-white" />
+        <div className="space-y-6">
+          {/* Title Row */}
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-4">
+              <div className="bg-indigo-600 p-2.5 rounded-2xl shadow-lg shadow-indigo-200 flex-shrink-0">
+                <FileText className="h-6 w-6 text-white" />
               </div>
-              <div>
-                <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
+              <div className="min-w-0">
+                <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight truncate">
                   Financial Aid Requests
                 </h1>
-                <p className="text-slate-500 mt-1.5 text-lg font-medium">
-                  Review assigned requests and provide your professional feedback as Central Committee Member
+                <p className="text-slate-500 text-sm sm:text-base font-medium mt-0.5 line-clamp-2">
+                  Review and provide professional feedback as Central Committee Member
                 </p>
               </div>
             </div>
             <Button
               variant="outline"
               onClick={fetchRequests}
-              className="flex items-center gap-2 bg-white hover:bg-slate-50 border-slate-200 text-slate-700 font-semibold shadow-sm rounded-xl px-5 py-6"
+              className="self-start px-5 py-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 font-black text-xs uppercase tracking-widest"
             >
-              <RefreshCcw className="h-4.5 w-4.5" />
-              Refresh Data
+              <RefreshCcw className="h-4 w-4 mr-2" />
+              Sync Archives
             </Button>
           </div>
 
           {/* Statistics Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-             <StatCard 
-                title="Pending Cases" 
-                value={requests.filter(r => getMyReviewStatus(r) !== "completed").length} 
-                icon={Clock} 
-                color="amber" 
-                trend="Required Review"
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+             <StatCard
+                title="Pending"
+                value={requests.filter(r => getMyReviewStatus(r) !== "completed").length}
+                icon={Clock}
+                color="amber"
+                trend="GLOBAL REQ"
              />
-             <StatCard 
-                title="Death Cases" 
-                value={requests.filter(r => r.caseType === 'death').length} 
-                icon={User} 
-                color="purple" 
-                trend="High Priority"
+             <StatCard
+                title="Death"
+                value={requests.filter(r => r.caseType === 'death').length}
+                icon={User}
+                color="purple"
+                trend="H. PRIORITY"
              />
-             <StatCard 
-                title="Sick Cases" 
-                value={requests.filter(r => r.caseType === 'sick').length} 
-                icon={FileText} 
-                color="blue" 
-                trend="Medical Review"
+             <StatCard
+                title="Sick"
+                value={requests.filter(r => r.caseType === 'sick').length}
+                icon={FileText}
+                color="blue"
+                trend="MEDICAL"
              />
-             <StatCard 
-                title="Emergency Cases" 
-                value={requests.filter(r => r.caseType === 'spad' || r.caseType === 'emergency').length} 
-                icon={AlertCircle} 
-                color="red" 
-                trend="Action Needed"
+             <StatCard
+                title="Emergency"
+                value={requests.filter(r => r.caseType === 'spad' || r.caseType === 'emergency').length}
+                icon={AlertCircle}
+                color="red"
+                trend="CRITICAL"
              />
-             <StatCard 
-                title="Approved Cases" 
-                value={requests.filter(r => getMyReviewStatus(r) === "completed").length} 
-                icon={CheckCircle} 
-                color="emerald" 
-                trend="Authorized"
+             <StatCard
+                title="Approved"
+                value={requests.filter(r => getMyReviewStatus(r) === "completed").length}
+                icon={CheckCircle}
+                color="emerald"
+                trend="FINALIZED"
              />
           </div>
         </div>
@@ -393,6 +394,5 @@ export default function CentralCommitteeFinancialRequests() {
           </div>
         )}
       </div>
-    </div>
   );
 }

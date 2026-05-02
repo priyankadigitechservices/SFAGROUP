@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -69,7 +69,7 @@ export default function ManageExistingZones() {
     queryKey: ["allZonesNew"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-all-zones-new");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
   });
 
@@ -96,7 +96,7 @@ export default function ManageExistingZones() {
   }, [filteredZones, currentPage, itemsPerPage]);
 
   // Reset to page 1 when filters change
-  useMemo(() => {
+  useEffect(() => {
     setCurrentPage(1);
   }, [filterName, filterCode, filterStatus]);
 

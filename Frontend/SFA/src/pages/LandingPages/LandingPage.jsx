@@ -1,7 +1,6 @@
 import React from "react";
 import { useLanguage } from "../../contexts/LanguageContext";
 import { useNavigate } from "react-router-dom";
-import DeveloperFooter from "../../components/DeveloperFooter";
 import { Users, Shield, Heart, CheckCircle2, ArrowRight } from "lucide-react";
 
 const LandingPage = () => {
@@ -138,7 +137,7 @@ const LandingPage = () => {
       {/* Built for Railway Staff Section */}
       <section className="py-20 px-4 sm:px-6 lg:px-8 bg-blue-600 text-white">
         <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
+          <div className="max-w-3xl mx-auto">
             <div>
               <h2 className="text-4xl font-bold mb-6">{t("builtForTitle")}</h2>
               <p className="text-xl text-blue-100 mb-8 leading-relaxed">
@@ -182,39 +181,12 @@ const LandingPage = () => {
               </div>
             </div>
 
-            {/* Registration Form */}
-            <div className="bg-white rounded-2xl p-8 text-gray-900">
-              <h3 className="text-2xl font-bold mb-6">{t("joinTitle")}</h3>
-              <form className="space-y-4">
-                <input
-                  type="text"
-                  placeholder={t("fullName")}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                />
-                <input
-                  type="email"
-                  placeholder={t("emailAddress")}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                />
-                <input
-                  type="text"
-                  placeholder={t("employeeId")}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                />
-                <button
-                  type="submit"
-                  className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-                >
-                  {t("registerNow")}
-                </button>
-              </form>
-            </div>
+
           </div>
         </div>
       </section>
 
-      {/* Developer Footer */}
-      <DeveloperFooter />
+
     </div>
   );
 };

@@ -22,6 +22,7 @@ import {
   Activity,
   Zap
 } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 import { useAidConfig } from "@/hooks/useAidConfig";
 import { NavMain } from "@/components/nav-main";
@@ -72,14 +73,22 @@ export function AppSidebar() {
   const currentIsCentralCommittee = pathname.toLowerCase().includes("/central-committee");
   const currentIsAdmin = pathname.toLowerCase().includes("/admin") && !currentIsDivision && !currentIsLobby && !currentIsCollection && !currentIsMaster && !currentIsZone;
 
-  const showDivisionSidebar = currentIsDivision || (currentRole === "Division Admin" && pathname.includes("/member"));
-  const showLobbySidebar = currentIsLobby || (currentRole === "HQ Admin" && pathname.includes("/member"));
-  const showCollectionSidebar = currentIsCollection || (currentRole === "Collection Admin" && pathname.includes("/member"));
-  const showMasterSidebar = currentIsMaster || (currentRole === "Master Admin" && pathname.includes("/member"));
-  const showZoneSidebar = currentIsZone || (currentRole === "Zone Admin" && pathname.includes("/member"));
-  const showCommitteeSidebar = currentIsCommittee || (currentRole === "General Committee Member" || currentRole === "Committee Member") && pathname.includes("/member");
-  const showCentralCommitteeSidebar = currentIsCentralCommittee || (currentRole === "Central Committee Member" && pathname.includes("/member"));
-  const showAdminSidebar = currentIsAdmin || (currentRole === 'Admin' && pathname.includes("/member"));
+  const normalizeRole = (r) => {
+    if (!r) return "";
+    if (r === "Committee Member") return "General Committee Member";
+    return r;
+  };
+
+  const currentRoleNormalized = normalizeRole(currentRole);
+
+  const showDivisionSidebar = currentIsDivision || (currentRoleNormalized === "Division Admin" && pathname.includes("/member"));
+  const showLobbySidebar = currentIsLobby || (currentRoleNormalized === "HQ Admin" && pathname.includes("/member"));
+  const showCollectionSidebar = currentIsCollection || (currentRoleNormalized === "Collection Admin" && pathname.includes("/member"));
+  const showMasterSidebar = currentIsMaster || (currentRoleNormalized === "Master Admin" && pathname.includes("/member"));
+  const showZoneSidebar = currentIsZone || (currentRoleNormalized === "Zone Admin" && pathname.includes("/member"));
+  const showCommitteeSidebar = currentIsCommittee || (currentRoleNormalized === "General Committee Member") && pathname.includes("/member");
+  const showCentralCommitteeSidebar = currentIsCentralCommittee || (currentRoleNormalized === "Central Committee Member" && pathname.includes("/member"));
+  const showAdminSidebar = currentIsAdmin || (currentRoleNormalized === 'Admin' && pathname.includes("/member"));
 
   let navItems = [];
   if (showAdminSidebar) {
@@ -106,11 +115,11 @@ export function AppSidebar() {
         ],
       },
       {
-        title: "Applications",
+        title: "Join Requests",
         href: "/admin/applications",
         icon: FileText,
         submenu: [
-          { title: "All Applications", href: "/admin/applications" },
+          { title: "All", href: "/admin/applications" },
           { title: "Pending", href: "/admin/applications/pending" },
           { title: "Approved", href: "/admin/applications/approved" },
           { title: "Rejected", href: "/admin/applications/rejected" },
@@ -144,7 +153,7 @@ export function AppSidebar() {
     ];
   } else if (showDivisionSidebar) {
     navItems = [
-      { type: "label", title: "Administrative Hubs" },
+      { type: "label", title: "Management Hubs" },
       {
           title: "Dashboard",
           href: "/division-admin/dashboard",
@@ -156,12 +165,12 @@ export function AppSidebar() {
           icon: Activity,
       },
       {
-          title: "Joining Hub",
+          title: "Join Requests",
           href: "/division-admin/applications",
           icon: Users,
           submenu: [
-              { title: "Current Applications", href: "/division-admin/applications" },
-              { title: "Application History", href: "/division-admin/applications/approved" },
+              { title: "Current", href: "/division-admin/applications" },
+              { title: "History", href: "/division-admin/applications/approved" },
           ],
       },
       {
@@ -174,14 +183,14 @@ export function AppSidebar() {
           ],
       },
 
-      { type: "label", title: "HQ Operations" },
+      { type: "label", title: "HQ Management" },
       {
-          title: "HQ Hubs",
+          title: "HQs",
           href: "/division-admin/lobbies",
           icon: Building,
       },
       {
-          title: "Member Registry",
+          title: "Members",
           href: "/division-admin/registry",
           icon: Users,
       },
@@ -190,8 +199,13 @@ export function AppSidebar() {
           href: "/division-admin/manage/lobby-admin-staff",
           icon: Users,
       },
+      {
+          title: "Deactivations",
+          href: "/division-admin/deactivation-requests",
+          icon: ShieldAlert,
+      },
 
-      { type: "label", title: "Financial Lifecycle" },
+      { type: "label", title: "Finances" },
       {
           title: "Collections",
           icon: Wallet,
@@ -207,7 +221,7 @@ export function AppSidebar() {
           ],
       },
       {
-          title: "Beneficiary Central",
+          title: "Beneficiaries",
           icon: BadgeIndianRupee,
           submenu: [
               {
@@ -215,11 +229,11 @@ export function AppSidebar() {
                   href: "/member/current-collection",
               },
               {
-                  title: "Month-wise History",
+                  title: "Month-Wise History",
                   href: "/member/collection-history/monthly",
               },
               {
-                  title: "Year-wise History",
+                  title: "Year-Wise History",
                   href: "/member/collection-history/yearly",
               },
           ],
@@ -230,14 +244,14 @@ export function AppSidebar() {
           icon: GitBranch,
       },
       {
-          title: "Aid Cycle Control",
+          title: "Collection Cycle",
           href: "/division-admin/collection-cycle",
           icon: Calendar,
       },
 
-      { type: "label", title: "Management & Strategy" },
+      { type: "label", title: "Management" },
       {
-          title: "Analytical Reports",
+          title: "Reports",
           href: "/division-admin/reports",
           icon: BarChart3,
       },
@@ -245,6 +259,10 @@ export function AppSidebar() {
           title: "Announcements",
           href: "/division-admin/announcements",
           icon: Bell,
+          submenu: [
+              { title: "Send Notification", href: "/division-admin/broadcast-hub" },
+              { title: "Inbox Archive", href: "/division-admin/all-announcements" },
+          ],
       },
       {
           title: "Manage Committee",
@@ -271,16 +289,16 @@ export function AppSidebar() {
         icon: Activity,
       },
 
-      { type: "label", title: "Administrative Hubs" },
+      { type: "label", title: "Management" },
       {
-        title: "Joining Hub",
+        title: "Join Requests",
         href: "/lobby-admin/applications",
         icon: FileText,
         submenu: [
-          { title: "All Submissions", href: "/lobby-admin/applications" },
-          { title: "Pending Review", href: "/lobby-admin/applications/pending" },
-          { title: "Approved Archive", href: "/lobby-admin/applications/approved" },
-          { title: "Rejected List", href: "/lobby-admin/applications/rejected" },
+          { title: "All", href: "/lobby-admin/applications" },
+          { title: "Pending", href: "/lobby-admin/applications/pending" },
+          { title: "Approved", href: "/lobby-admin/applications/approved" },
+          { title: "Rejected", href: "/lobby-admin/applications/rejected" },
           { title: "Direct Enrollment", href: "/lobby-admin/members/add" },
         ],
       },
@@ -294,19 +312,24 @@ export function AppSidebar() {
         ],
       },
       {
-        title: "Member Registry",
+        title: "Members",
         href: "/lobby-admin/members",
         icon: Users,
         submenu: [
-          { title: "Active Member List", href: "/lobby-admin/members" },
-          { title: "Detail Update Request", href: "/lobby-admin/verifications" },
+          { title: "Active Members", href: "/lobby-admin/members" },
+          { title: "Update Requests", href: "/lobby-admin/verifications" },
           { title: "Reset Passwords", href: "/lobby-admin/reset-member-password" },
         ],
       },
-
-      { type: "label", title: "Financial Lifecycle" },
       {
-        title: "Coordinator Desk",
+        title: "Deactivations",
+        href: "/lobby-admin/deactivation-requests",
+        icon: ShieldAlert,
+      },
+
+      { type: "label", title: "Finances" },
+      {
+        title: "Coordinators",
         href: "/lobby-admin/assign-collection-coordinator",
         icon: Users,
         submenu: [
@@ -315,33 +338,33 @@ export function AppSidebar() {
         ],
       },
       {
-        title: "Aid Verification Hub",
+        title: "Financial Aid Requests",
         href: "/lobby-admin/financial-requests-forms",
         icon: BadgeIndianRupee,
       },
       {
-        title: "Treasury Management",
+        title: "Wallet Management",
         href: "/lobby-admin/wallet-management",
         icon: Wallet,
       },
       {
-        title: "Collection Oversight",
+        title: "Collection Status",
         href: "/lobby-admin/collection-monitoring",
         icon: Activity,
       },
 
-      { type: "label", title: "Global Hub" },
+      { type: "label", title: "Communications" },
       {
         title: "Announcements",
         href: "/lobby-admin/announcements",
         icon: Bell,
         submenu: [
-          { title: "Broadcast New", href: "/lobby-admin/announcements" },
-          { title: "Inbox Archive", href: "/lobby-admin/all-announcements" },
+          { title: "Send Notification", href: "/lobby-admin/broadcast-hub" },
+          { title: "Inbox Archive", href: "/lobby-admin/announcements" },
         ],
       },
       {
-        title: "Analytical Reports",
+        title: "Reports",
         href: "/lobby-admin/reports",
         icon: BarChart3,
       },
@@ -365,7 +388,7 @@ export function AppSidebar() {
         icon: Activity,
       },
 
-      { type: "label", title: "Financial Desk" },
+      { type: "label", title: "Finances" },
       {
         title: "Coordinator Wallet",
         href: "/collection-admin/coordinator-wallet",
@@ -381,9 +404,9 @@ export function AppSidebar() {
         icon: BadgeIndianRupee,
       },
 
-      { type: "label", title: "Field Assets" },
+      { type: "label", title: "Members" },
       {
-        title: "Member Registry",
+        title: "Member List",
         href: "/collection-admin/assigned-members?mode=registry",
         icon: Users,
       },
@@ -398,7 +421,7 @@ export function AppSidebar() {
         icon: FileText,
       },
       {
-        title: "Beneficiary Central",
+        title: "Beneficiaries",
         icon: BadgeIndianRupee,
         submenu: [
           {
@@ -410,17 +433,17 @@ export function AppSidebar() {
             href: "/member/collection-history",
           },
           {
-            title: "Month-wise History",
+            title: "Month-Wise History",
             href: "/member/collection-history/monthly",
           },
           {
-            title: "Year-wise History",
+            title: "Year-Wise History",
             href: "/member/collection-history/yearly",
           },
         ],
       },
 
-      { type: "label", title: "Security & Control" },
+      { type: "label", title: "Security" },
       {
         title: "Audit & Verification",
         icon: Shield,
@@ -439,6 +462,10 @@ export function AppSidebar() {
         title: "Announcements",
         href: "/collection-admin/dashboard?action=broadcast",
         icon: Bell,
+        submenu: [
+          { title: "Send Notification", href: "/collection-admin/dashboard?action=broadcast" },
+          { title: "Inbox Archive", href: "/collection-admin/all-announcements" },
+        ],
       },
       {
         title: "Account Settings",
@@ -448,9 +475,9 @@ export function AppSidebar() {
     ];
   } else if (showMasterSidebar) {
     navItems = [
-      { type: "label", title: "Strategic Oversight" },
+      { type: "label", title: "Overview" },
       {
-        title: "Command Center",
+        title: "Dashboard",
         href: "/master-admin/dashboard",
         icon: LayoutDashboard,
       },
@@ -462,24 +489,24 @@ export function AppSidebar() {
 
       { type: "label", title: "Financial Treasury" },
       {
-        title: "Platform Wallets",
+        title: "Wallets",
         href: "/master-admin/wallet-management",
         icon: Wallet,
       },
       {
-        title: "Platform Contributions",
+        title: "Contributions",
         href: "/master-admin/payments",
         icon: BadgeIndianRupee,
       },
 
-      { type: "label", title: "Organizational Core" },
+      { type: "label", title: "Organization" },
       {
-        title: "Member Registry",
+        title: "Members",
         href: "/master-admin/member-registry",
         icon: Users,
       },
       {
-        title: "Organizational Structure",
+        title: "HQs & Zones",
         href: "/master-admin/manage-zones-divisions-hqs",
         icon: Building,
       },
@@ -489,19 +516,19 @@ export function AppSidebar() {
         icon: GitBranch,
       },
 
-      { type: "label", title: "Security & Governance" },
+      { type: "label", title: "Security" },
       {
         title: "System Administrators",
         href: "/master-admin/admin-management",
         icon: ShieldAlert,
       },
       {
-        title: "Impersonation Matrix",
+        title: "Impersonation",
         href: "/master-admin/impersonation-matrix",
         icon: Shield,
       },
       {
-        title: "Emergency Control",
+        title: "Emergency",
         href: "/master-admin/emergency-control",
         icon: ShieldAlert,
       },
@@ -511,6 +538,16 @@ export function AppSidebar() {
         icon: Users,
       },
 
+      { type: "label", title: "Global Hub" },
+      {
+        title: "Announcements",
+        href: "/master-admin/announcements",
+        icon: Bell,
+        submenu: [
+          { title: "Send Notification", href: "/master-admin/announcements" },
+          { title: "Inbox Archive", href: "/master-admin/all-announcements" },
+        ],
+      },
       { type: "label", title: "Preferences" },
       {
         title: "Account Settings",
@@ -520,14 +557,14 @@ export function AppSidebar() {
     ];
   } else if (showCommitteeSidebar) {
     navItems = [
-      { type: "label", title: "Review Hub" },
+      { type: "label", title: "Reviews" },
       {
         title: "Dashboard",
         href: "/committee/dashboard",
         icon: LayoutDashboard,
       },
       {
-        title: "Audit & Review",
+        title: "Verification",
         href: "/committee/verify",
         icon: Shield,
       },
@@ -556,11 +593,16 @@ export function AppSidebar() {
     ];
   } else if (showCentralCommitteeSidebar) {
     navItems = [
-      { type: "label", title: "Global Control" },
+      { type: "label", title: "Overview" },
       {
         title: "Central Dashboard",
         href: "/central-committee/dashboard",
         icon: LayoutDashboard,
+      },
+      {
+        title: "Verification",
+        href: "/central-committee/verify",
+        icon: Shield,
       },
       {
         title: "System Activity",
@@ -582,7 +624,7 @@ export function AppSidebar() {
     ];
   } else if (showZoneSidebar) {
     navItems = [
-      { type: "label", title: "Strategic Oversight" },
+      { type: "label", title: "Overview" },
       {
         title: "Dashboard",
         href: "/zone-admin/dashboard",
@@ -594,7 +636,7 @@ export function AppSidebar() {
         icon: Building,
       },
       
-      { type: "label", title: "Monitoring Hub" },
+      { type: "label", title: "Monitoring" },
       {
         title: "Zone Members",
         href: "/zone-admin/members",
@@ -613,14 +655,14 @@ export function AppSidebar() {
 
       { type: "label", title: "Communications" },
       {
-        title: "Broadcast Center",
+        title: "Send Notification",
         href: "/zone-admin/notifications",
         icon: Bell,
       },
 
       { type: "label", title: "Analytics" },
       {
-        title: "Audit Reports",
+        title: "Reports",
         href: "/zone-admin/reports",
         icon: BarChart3,
       },
@@ -680,11 +722,11 @@ export function AppSidebar() {
             href: "/member/collection-history",
           },
           {
-            title: "Month-wise History",
+            title: "Month-Wise History",
             href: "/member/collection-history/monthly",
           },
           {
-            title: "Year-wise History",
+            title: "Year-Wise History",
             href: "/member/collection-history/yearly",
           },
           {
@@ -741,37 +783,32 @@ export function AppSidebar() {
     ];
   }
 
-  // Debug/Failsafe: If no role identified
-  if (navItems.length === 0) {
-    // Empty failsafe to prevent crash
-  }
-
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader>
-        <div className="h-16 flex items-center justify-center px-4 border-b border-gray-200 dark:border-gray-800 group-data-[collapsible=icon]:px-2">
+    <Sidebar collapsible="icon" className="border-r border-slate-100">
+      <SidebarHeader className="bg-white dark:bg-slate-900">
+        <div className="h-16 flex items-center justify-center px-4 border-b border-slate-100 group-data-[collapsible=icon]:px-2">
           <div className="flex items-center gap-3 group-data-[collapsible=icon]:gap-0">
             <div className="relative flex-shrink-0">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl blur-sm opacity-50 group-data-[collapsible=icon]:blur-md"></div>
-              <div className="relative bg-gradient-to-br from-blue-600 to-indigo-600 p-2.5 rounded-xl shadow-lg">
-                <LayoutDashboard className="h-5 w-5 text-white" />
+              <div className="absolute inset-0 bg-gradient-to-br from-[#1a3a6b] to-[#0f2545] rounded-2xl blur-sm opacity-50"></div>
+              <div className="relative bg-gradient-to-br from-[#1a3a6b] to-[#0f2545] p-3 rounded-2xl shadow-lg">
+                <LayoutDashboard className="h-6 w-6 text-orange-400" />
               </div>
             </div>
             <div className="group-data-[collapsible=icon]:hidden overflow-hidden">
-              <span className="font-bold text-xl bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent whitespace-nowrap">
-                SFA Group
+              <span className="font-black text-[16px] text-[#1a3a6b] dark:text-white whitespace-nowrap tracking-tighter uppercase italic">
+                SFA GROUP
               </span>
-              <p className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                Management System
+              <p className="text-[9px] font-black text-orange-500 uppercase tracking-[0.2em] whitespace-nowrap leading-none mt-1.5 italic">
+                MGMT SYSTEM
               </p>
             </div>
           </div>
         </div>
       </SidebarHeader>
-      <SidebarContent className="px-2 py-4">
+      <SidebarContent className="py-0 bg-white dark:bg-[#0b1221]">
         <NavMain navItems={navItems} />
       </SidebarContent>
-      <SidebarFooter className="border-t border-gray-200 dark:border-gray-800 p-2">
+      <SidebarFooter className="bg-white dark:bg-slate-900 border-t border-slate-100 p-2">
         <NavUser user={user} />
       </SidebarFooter>
       <SidebarRail />

@@ -21,12 +21,19 @@ import {
   MessageSquare,
   Clock,
   Users,
-  FileCheck
+  FileCheck,
+  ShieldCheck,
+  ExternalLink,
+  Target,
+  FileSearch,
+  Activity,
+  History
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "react-toastify";
 import { coordinatorVerifyFinancialRequest } from "@/services/api/financialRequest.api";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 export default function RequestDetailsDrawer({ open, onClose, request, isCoordinatorView = false }) {
   const [loading, setLoading] = useState(false);
@@ -37,485 +44,400 @@ export default function RequestDetailsDrawer({ open, onClose, request, isCoordin
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString("en-US", {
       year: "numeric",
-      month: "long",
+      month: "short",
       day: "numeric",
-    });
+    }).toUpperCase();
   };
 
   const getStatusBadge = (status) => {
     const statusConfig = {
-      submitted: {
-        label: "Submitted",
-        className: "bg-blue-500 text-white",
-      },
-      hq_approved: {
-        label: "HQ Approved",
-        className: "bg-green-500 text-white",
-      },
-      hq_rejected: {
-        label: "HQ Rejected",
-        className: "bg-red-500 text-white",
-      },
-      in_committee_review: {
-        label: "Committee Review",
-        className: "bg-purple-500 text-white",
-      },
+      submitted: { label: "PENDING VERIFICATION", className: "bg-orange-500 text-white border-orange-600 shadow-lg shadow-orange-500/20" },
+      hq_approved: { label: "APPROVED BY HQ", className: "bg-[#1a3a6b] text-white border-blue-900 shadow-lg shadow-blue-900/20" },
+      hq_rejected: { label: "REJECTED BY HQ", className: "bg-rose-600 text-white border-rose-700 shadow-lg shadow-rose-500/20" },
+      in_committee_review: { label: "UNDER COMMITTEE REVIEW", className: "bg-purple-600 text-white border-purple-700 shadow-lg shadow-purple-500/20" },
     };
 
-    const config = statusConfig[status] || statusConfig.submitted;
-    return <Badge className={`${config.className} px-3 py-1`}>{config.label}</Badge>;
+    const config = statusConfig[status] || { label: status?.replace(/_/g, ' ')?.toUpperCase(), className: "bg-slate-100 text-slate-700 border-slate-200" };
+    return (
+      <Badge className={cn("rounded-sm border px-3 py-1 text-[9px] font-black tracking-[0.2em]", config.className)}>
+        {config.label}
+      </Badge>
+    );
   };
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
-      <SheetContent className="w-full sm:max-w-xl md:max-w-2xl overflow-y-auto p-0">
-        {/* Header */}
-        <div className="sticky top-0 z-10 bg-white border-b px-6 py-4">
-          <SheetHeader>
-            <SheetTitle className="flex items-center gap-2 text-xl font-bold">
-              <FileText className="h-5 w-5 text-blue-600" />
-              Request Details
-            </SheetTitle>
-            <SheetDescription className="text-sm text-gray-600">
-              Complete information about this financial aid request
-            </SheetDescription>
+      <SheetContent className="w-full sm:max-w-xl md:max-w-2xl overflow-y-auto p-0 border-l-[#1a3a6b] border-l-8 custom-scrollbar">
+        {/* Institutional Header */}
+        <div className="sticky top-0 z-20 bg-[#1a3a6b] px-10 py-12 border-b-8 border-orange-500 text-white relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-orange-500/10 rotate-45 translate-x-16 -translate-y-16"></div>
+          <SheetHeader className="relative z-10">
+            <div className="flex items-center gap-6 mb-6">
+              <div className="w-14 h-14 bg-white rounded-sm flex items-center justify-center shadow-2xl">
+                 <FileSearch className="h-8 w-8 text-[#1a3a6b]" />
+              </div>
+              <div>
+                <SheetTitle className="text-3xl font-black tracking-tighter text-white uppercase leading-none mb-2">
+                  Request Details
+                </SheetTitle>
+                <div className="flex items-center gap-4 text-blue-200/60 font-black text-[10px] uppercase tracking-[0.3em]">
+                   <ShieldCheck className="w-3.5 h-3.5 text-orange-400" /> Verification Details
+                </div>
+              </div>
+            </div>
           </SheetHeader>
         </div>
 
-        {/* Content */}
-        <div className="px-6 py-6 space-y-6">
-          {/* Status Badge */}
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
-              Status
-            </span>
+        {/* Audit Content Matrix */}
+        <div className="p-10 space-y-12 pb-32">
+          
+          {/* Header Metrics */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-6 border-b border-slate-100 pb-10">
+            <div className="flex items-center gap-5">
+               <div className="w-1.5 h-10 bg-orange-500 rounded-full"></div>
+               <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.4em]">Current Status</p>
+            </div>
             {getStatusBadge(request.currentStatus)}
           </div>
 
-          <Separator className="my-4" />
+          {/* Core Case Specs */}
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+               <div className="p-6 bg-[#fafbfe] rounded-sm border border-[#d0daea] shadow-inner">
+                  <div className="flex items-center gap-3 mb-4">
+                     <Calendar className="w-4 h-4 text-orange-500" />
+                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em]">Month & Year</p>
+                  </div>
+                  <div className="flex items-end justify-between">
+                     <p className="text-xl font-black text-[#1a3a6b] uppercase tracking-tighter">
+                        {request.requestMonth} {request.requestYear}
+                     </p>
+                     {request.caseType && (
+                        <span className="px-3 py-1 bg-[#1a3a6b] text-white rounded-sm text-[8px] font-black uppercase tracking-widest border border-blue-900">
+                           {request.caseType.replace(/_/g, ' ')} REQUEST
+                        </span>
+                     )}
+                  </div>
+               </div>
 
-          {/* Request Period */}
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <Calendar className="h-4 w-4 text-blue-600" />
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
-                Request Period
-              </h3>
-            </div>
-            <div className="ml-6 flex items-center gap-3">
-              <p className="text-lg font-bold text-gray-900">
-                {request.requestMonth} {request.requestYear}
-              </p>
-              {request.caseType && (
-                <Badge className="bg-purple-100 text-purple-700 border-purple-200 border capitalize">
-                  {request.caseType.replace(/_/g, ' ')}
-                </Badge>
-              )}
-            </div>
-          </div>
-
-          <Separator className="my-4" />
-
-          {/* Member Information */}
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <User className="h-4 w-4 text-blue-600" />
-              <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
-                Member Information
-              </h3>
-            </div>
-            <div className="ml-6 space-y-2">
-              <div className="flex flex-col">
-                <span className="text-xs font-medium text-gray-500">Name</span>
-                <span className="text-sm font-semibold text-gray-900">{request.memberName}</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs font-medium text-gray-500">CMS ID</span>
-                <span className="text-sm font-semibold text-gray-900">{request.memberCMSID}</span>
-              </div>
+               <div className="p-6 bg-[#fafbfe] rounded-sm border border-[#d0daea] shadow-inner">
+                  <div className="flex items-center gap-3 mb-4">
+                     <User className="w-4 h-4 text-orange-500" />
+                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.3em]">Member Information</p>
+                  </div>
+                  <div>
+                     <p className="text-xl font-black text-[#1a3a6b] uppercase tracking-tighter leading-none mb-1">{request.memberName}</p>
+                     <p className="text-[10px] font-mono font-bold text-orange-600 tracking-widest uppercase">{request.memberCMSID}</p>
+                  </div>
+               </div>
             </div>
           </div>
 
-          <Separator className="my-4" />
-
-          {/* Description */}
-          <div>
-            <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-              Description
-            </h3>
-            <p className="text-sm text-gray-700 leading-relaxed bg-gray-50 p-4 rounded-lg border">
-              {request.briefDescription}
-            </p>
+          {/* Narrative Overview */}
+          <div className="space-y-4">
+             <div className="flex items-center gap-4 px-2">
+                <Target className="w-4 h-4 text-orange-500" />
+                <h3 className="text-[11px] font-black text-[#1a3a6b] uppercase tracking-[0.4em]">Description</h3>
+             </div>
+             <div className="bg-[#fafbfe] p-8 rounded-sm border border-[#d0daea] relative overflow-hidden group">
+                <div className="absolute top-0 right-0 w-8 h-8 bg-orange-500/5 rotate-45 translate-x-4 -translate-y-4 transition-colors group-hover:bg-orange-500/10"></div>
+                <p className="text-[14px] text-[#1a3a6b] font-bold leading-relaxed italic border-l-2 border-orange-500 pl-8">
+                  "{request.briefDescription}"
+                </p>
+             </div>
           </div>
 
-          {/* Case-Specific Documents */}
-          {request.caseSpecificDocuments && request.caseSpecificDocuments.length > 0 && (
-            <>
-              <Separator className="my-4" />
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-                  Case-Specific Documents ({request.caseSpecificDocuments.length})
-                </h3>
-                <div className="space-y-2">
-                  {request.caseSpecificDocuments.map((doc, index) => (
-                    <a
-                      key={index}
-                      href={doc.documentPath}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 p-3 border rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-colors group"
-                    >
-                      <FileText className="h-5 w-5 text-purple-600 flex-shrink-0 group-hover:text-purple-700" />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm text-gray-900 truncate capitalize group-hover:text-purple-700">
-                          {doc.category?.replace(/_/g, ' ') || `Document ${index + 1}`}
-                        </p>
-                        <p className="text-xs text-gray-500">Click to view</p>
-                      </div>
-                      <Download className="h-4 w-4 text-gray-400 flex-shrink-0 group-hover:text-purple-600" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
+          {/* Operational Evidence Matrix */}
+          <div className="space-y-6">
+             <div className="flex items-center gap-4 px-2">
+                <History className="w-4 h-4 text-orange-500" />
+                <h3 className="text-[11px] font-black text-[#1a3a6b] uppercase tracking-[0.4em]">Documents</h3>
+             </div>
+             
+             <div className="grid grid-cols-1 gap-4">
+                {/* Pay Slip Block */}
+                {request.paySlipFile && (
+                  <a
+                    href={request.paySlipFile}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between p-6 bg-white border border-[#d0daea] rounded-sm hover:border-[#1a3a6b] hover:bg-slate-50 transition-all group"
+                  >
+                    <div className="flex items-center gap-5">
+                       <div className="w-10 h-10 rounded-sm bg-slate-50 border border-slate-100 flex items-center justify-center text-[#1a3a6b] group-hover:bg-[#1a3a6b] group-hover:text-white transition-all shadow-sm">
+                          <FileCheck className="w-5 h-5" />
+                       </div>
+                       <div>
+                          <p className="text-[10px] font-black text-[#1a3a6b] uppercase tracking-widest leading-none mb-1">Pay Slip</p>
+                          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">SFA-VERIFIED</p>
+                       </div>
+                    </div>
+                    <ExternalLink className="w-4 h-4 text-slate-300 group-hover:text-orange-500" />
+                  </a>
+                )}
 
-          {/* Self-Declarations */}
+                {/* Case Documents */}
+                {request.caseSpecificDocuments?.map((doc, index) => (
+                  <a
+                    key={index}
+                    href={doc.documentPath}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between p-6 bg-white border border-[#d0daea] rounded-sm hover:border-[#1a3a6b] hover:bg-slate-50 transition-all group"
+                  >
+                    <div className="flex items-center gap-5">
+                       <div className="w-10 h-10 rounded-sm bg-slate-50 border border-slate-100 flex items-center justify-center text-[#1a3a6b] group-hover:bg-[#1a3a6b] group-hover:text-white transition-all shadow-sm">
+                          <FileText className="w-5 h-5" />
+                       </div>
+                       <div>
+                          <p className="text-[10px] font-black text-[#1a3a6b] uppercase tracking-widest leading-none mb-1">
+                             {doc.category?.replace(/_/g, ' ') || `DOCUMENT ${index + 1}`}
+                          </p>
+                          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">UPLOADED DOCUMENT</p>
+                       </div>
+                    </div>
+                    <ExternalLink className="w-4 h-4 text-slate-300 group-hover:text-orange-500" />
+                  </a>
+                ))}
+
+                {/* Additional Documents */}
+                {request.additionalDocuments?.map((doc, index) => (
+                  <a
+                    key={index}
+                    href={doc.documentPath}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between p-6 bg-white border border-[#d0daea] rounded-sm hover:border-[#1a3a6b] hover:bg-slate-50 transition-all group"
+                  >
+                    <div className="flex items-center gap-5">
+                       <div className="w-10 h-10 rounded-sm bg-slate-50 border border-slate-100 flex items-center justify-center text-[#1a3a6b] group-hover:bg-[#1a3a6b] group-hover:text-white transition-all shadow-sm">
+                          <Download className="w-5 h-5" />
+                       </div>
+                       <div>
+                          <p className="text-[10px] font-black text-[#1a3a6b] uppercase tracking-widest leading-none mb-1">{doc.documentName}</p>
+                          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">ADDITIONAL FILE</p>
+                       </div>
+                    </div>
+                    <ExternalLink className="w-4 h-4 text-slate-300 group-hover:text-orange-500" />
+                  </a>
+                ))}
+             </div>
+          </div>
+
+          {/* Self-Declarations Protocol */}
           {request.selfDeclarations && request.selfDeclarations.length > 0 && (
-            <>
-              <Separator className="my-4" />
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-                  Self-Declarations
-                </h3>
-                <div className="space-y-2">
+            <div className="space-y-6">
+               <div className="flex items-center gap-4 px-2">
+                  <CheckCircle className="w-4 h-4 text-orange-500" />
+                  <h3 className="text-[11px] font-black text-[#1a3a6b] uppercase tracking-[0.4em]">Declarations</h3>
+               </div>
+               <div className="grid grid-cols-1 gap-3">
                   {request.selfDeclarations.map((declaration, index) => (
                     <div
                       key={index}
-                      className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg"
+                      className="flex items-center gap-5 p-6 bg-emerald-50/30 border border-emerald-100 rounded-sm"
                     >
-                      <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+                      <ShieldCheck className="h-6 w-6 text-emerald-600 flex-shrink-0" />
                       <div className="flex-1">
-                        <p className="text-sm text-gray-800 capitalize">
+                        <p className="text-[11px] font-black text-[#1a3a6b] uppercase tracking-widest leading-none mb-1">
                           {declaration.declarationType?.replace(/_/g, ' ')}
                         </p>
                         {declaration.acceptedAt && (
-                          <p className="text-xs text-gray-500">
-                            Accepted on {formatDate(declaration.acceptedAt)}
+                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                            SIGNED ON {formatDate(declaration.acceptedAt)}
                           </p>
                         )}
                       </div>
                     </div>
                   ))}
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* Additional Case Fields */}
-          {request.additionalCaseFields && Object.keys(request.additionalCaseFields).length > 0 && (
-            <>
-              <Separator className="my-4" />
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-                  Additional Information
-                </h3>
-                <div className="grid grid-cols-2 gap-3">
-                  {Object.entries(request.additionalCaseFields).map(([key, value]) => (
-                    <div key={key} className="p-3 bg-gray-50 rounded-lg border">
-                      <p className="text-xs text-gray-500 capitalize">{key.replace(/_/g, ' ')}</p>
-                      <p className="text-sm font-medium text-gray-900">{value}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* Status Details */}
-          <div>
-            <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-              Status Details ({request.statusDetails?.length || 0})
-            </h3>
-            <div className="space-y-3">
-              {request.statusDetails?.map((status, index) => (
-                <div key={index} className="border rounded-lg p-4 bg-white hover:shadow-sm transition-shadow">
-                  <div className="flex items-center gap-2 text-xs font-medium text-gray-600 mb-2">
-                    <Calendar className="h-3.5 w-3.5" />
-                    <span>
-                      {formatDate(status.startDate)} - {formatDate(status.endDate)}
-                    </span>
-                  </div>
-                  <p className="text-sm text-gray-800 mb-3">
-                    {status.statusDescription}
-                  </p>
-                  {status.relatedDocument && (
-                    <a
-                      href={status.relatedDocument}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-xs text-blue-600 hover:text-blue-800 font-medium"
-                    >
-                      <FileImage className="h-4 w-4" />
-                      View Document
-                    </a>
-                  )}
-                </div>
-              ))}
+               </div>
             </div>
+          )}
+
+          {/* Institutional Reviews History */}
+          <div className="space-y-8 pt-8 border-t border-slate-100">
+             <div className="flex items-center gap-4 px-2">
+                <Users className="w-4 h-4 text-orange-500" />
+                <h3 className="text-[11px] font-black text-[#1a3a6b] uppercase tracking-[0.4em]">Approval History</h3>
+             </div>
+
+             <div className="space-y-6 ml-6 border-l-2 border-slate-50 pl-10">
+                {/* HQ Review if exists */}
+                {request.hqAdminReview && request.hqAdminReview.decision !== "pending" && (
+                  <div className="relative group">
+                     <div className="absolute -left-[51px] top-0 w-5 h-5 rounded-sm bg-[#1a3a6b] border-2 border-white shadow-sm flex items-center justify-center">
+                        <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                     </div>
+                     <div className="bg-[#fafbfe] border border-[#d0daea] rounded-sm p-8 shadow-sm">
+                        <div className="flex items-center justify-between mb-6">
+                           <div className="flex items-center gap-4">
+                              <div className="w-10 h-10 rounded-sm bg-white border border-[#d0daea] flex items-center justify-center text-[#1a3a6b] shadow-sm">
+                                <ShieldCheck className="w-6 h-6" />
+                              </div>
+                              <div>
+                                 <p className="text-[11px] font-black text-[#1a3a6b] uppercase tracking-widest leading-none mb-1">HQ DECISION</p>
+                                 <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{request.hqAdminReview.reviewerName}</p>
+                              </div>
+                           </div>
+                           <span className={cn(
+                              "px-3 py-1 rounded-sm text-[9px] font-black uppercase tracking-widest border shadow-lg",
+                              request.hqAdminReview.decision === "approved" ? "bg-emerald-600 text-white border-emerald-700 shadow-emerald-500/20" : "bg-rose-600 text-white border-rose-700 shadow-rose-500/20"
+                           )}>
+                              {request.hqAdminReview.decision}
+                           </span>
+                        </div>
+                        {request.hqAdminReview.notes && (
+                           <div className="bg-white p-6 rounded-sm border border-[#d0daea] shadow-inner mb-4">
+                              <p className="text-[13px] text-[#1a3a6b] font-bold italic leading-relaxed">"{request.hqAdminReview.notes}"</p>
+                           </div>
+                        )}
+                        <p className="text-[9px] font-black text-slate-300 uppercase tracking-[0.2em] flex items-center gap-2">
+                           <Clock className="h-3 w-3" /> VERIFIED ON {formatDate(request.hqAdminReview.reviewedAt)}
+                        </p>
+                     </div>
+                  </div>
+                )}
+
+                {/* Committee Reviews */}
+                {request.committeeReviews?.map((review, index) => (
+                  <div key={index} className="relative group">
+                     <div className="absolute -left-[51px] top-0 w-5 h-5 rounded-sm bg-slate-100 border-2 border-white shadow-sm flex items-center justify-center">
+                        <div className="w-1.5 h-1.5 bg-slate-300 rounded-full"></div>
+                     </div>
+                     <div className="bg-white border border-[#d0daea] rounded-sm p-6 shadow-sm">
+                        <div className="flex items-center justify-between mb-4">
+                           <div>
+                              <p className="text-[11px] font-black text-[#1a3a6b] uppercase tracking-widest leading-none mb-1">{review.memberName}</p>
+                              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{review.memberDesignation}</p>
+                           </div>
+                           <span className={cn(
+                              "px-3 py-1 rounded-sm text-[8px] font-black uppercase tracking-widest border",
+                              review.decision === "approved" ? "bg-emerald-50 text-emerald-600 border-emerald-200" : review.decision === "rejected" ? "bg-rose-50 text-rose-600 border-rose-200" : "bg-amber-50 text-amber-600 border-amber-200"
+                           )}>
+                              {review.decision}
+                           </span>
+                        </div>
+                        {review.finalComment && review.isLocked && (
+                           <p className="text-[11px] text-[#1a3a6b]/70 font-bold italic border-l-2 border-slate-100 pl-4 py-1">
+                             "{review.finalComment}"
+                           </p>
+                        )}
+                     </div>
+                  </div>
+                ))}
+             </div>
           </div>
 
-          <Separator className="my-4" />
+          <Separator className="bg-slate-100" />
 
-          {/* Pay Slip */}
-          {request.paySlipFile && (
-            <>
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <FileCheck className="h-4 w-4 text-blue-600" />
-                  <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
-                    Pay Slip
-                  </h3>
-                </div>
-                <a
-                  href={request.paySlipFile}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block ml-6"
-                >
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full flex items-center justify-center gap-2 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700"
-                  >
-                    <Download className="h-4 w-4" />
-                    View Pay Slip Document
-                  </Button>
-                </a>
-              </div>
-              <Separator className="my-4" />
-            </>
-          )}
-
-          {/* Additional Documents */}
-          {request.additionalDocuments && request.additionalDocuments.length > 0 && (
-            <>
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-                  Additional Documents ({request.additionalDocuments.length})
-                </h3>
-                <div className="space-y-2">
-                  {request.additionalDocuments.map((doc, index) => (
-                    <a
-                      key={index}
-                      href={doc.documentPath}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 p-3 border rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-colors group"
-                    >
-                      <FileText className="h-5 w-5 text-blue-600 flex-shrink-0 group-hover:text-blue-700" />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm text-gray-900 truncate group-hover:text-blue-700">
-                          {doc.documentName}
-                        </p>
-                        <p className="text-xs text-gray-500">Click to view</p>
-                      </div>
-                      <Download className="h-4 w-4 text-gray-400 flex-shrink-0 group-hover:text-blue-600" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-              <Separator className="my-4" />
-            </>
-          )}
-
-          {/* HQ Admin Review */}
-          {request.hqAdminReview && request.hqAdminReview.decision !== "pending" && (
-            <>
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide mb-3">
-                  HQ Admin Review
-                </h3>
-                <div className="border rounded-lg p-4 bg-gray-50 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <User className="h-4 w-4 text-gray-600" />
-                      <span className="font-semibold text-sm text-gray-900">
-                        {request.hqAdminReview.reviewerName}
-                      </span>
-                    </div>
-                    <Badge
-                      className={
-                        request.hqAdminReview.decision === "approved"
-                          ? "bg-green-500 text-white"
-                          : "bg-red-500 text-white"
-                      }
-                    >
-                      {request.hqAdminReview.decision}
-                    </Badge>
-                  </div>
-                  {request.hqAdminReview.notes && (
-                    <p className="text-sm text-gray-700 bg-white p-3 rounded border">
-                      {request.hqAdminReview.notes}
-                    </p>
-                  )}
-                  <p className="text-xs text-gray-500 flex items-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    Reviewed on {formatDate(request.hqAdminReview.reviewedAt)}
-                  </p>
-                </div>
-              </div>
-              <Separator className="my-4" />
-            </>
-          )}
-
-          {/* Committee Reviews */}
-          {request.committeeReviews && request.committeeReviews.length > 0 && (
-            <>
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <Users className="h-4 w-4 text-blue-600" />
-                  <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
-                    Committee Members ({request.committeeReviews.length})
-                  </h3>
-                </div>
-                <div className="space-y-2 ml-6">
-                  {request.committeeReviews.map((review, index) => (
-                    <div key={index} className="border rounded-lg p-3 bg-white hover:shadow-sm transition-shadow">
-                      <div className="flex items-center justify-between mb-2">
-                        <div>
-                          <p className="font-semibold text-sm text-gray-900">
-                            {review.memberName}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            {review.memberDesignation}
-                          </p>
-                        </div>
-                        <Badge
-                          className={
-                            review.decision === "approved"
-                              ? "bg-green-500 text-white"
-                              : review.decision === "rejected"
-                              ? "bg-red-500 text-white"
-                              : "bg-yellow-500 text-white"
-                          }
-                        >
-                          {review.decision}
-                        </Badge>
-                      </div>
-                      {review.finalComment && review.isLocked && (
-                        <p className="text-sm text-gray-700 mt-2 pl-3 border-l-2 border-gray-300">
-                          {review.finalComment}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <Separator className="my-4" />
-            </>
-          )}
-
-          {/* Coordinator Actions */}
+          {/* Operational Action Terminal */}
           {isCoordinatorView && request.currentStatus === "submitted" && (
-            <div className="bg-amber-50 rounded-3xl p-8 border border-amber-100 space-y-6">
-              <div className="flex items-center gap-4">
-                <div className="p-3 bg-amber-100 rounded-2xl text-amber-600">
-                  <AlertTriangle className="h-6 w-6" />
+            <div className="bg-slate-900 rounded-sm p-10 border-t-8 border-orange-500 shadow-2xl relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-40 h-40 bg-orange-500/10 rotate-45 translate-x-20 -translate-y-20 transition-all group-hover:bg-orange-500/20"></div>
+              
+              <div className="flex items-center gap-6 mb-10 relative z-10">
+                <div className="w-16 h-16 bg-white rounded-sm flex items-center justify-center text-orange-500 shadow-2xl transition-transform group-hover:rotate-6">
+                  <Activity className="h-8 w-8" />
                 </div>
                 <div>
-                  <h4 className="text-lg font-black text-amber-900 tracking-tight">Stage 1: Coordinator Verification</h4>
-                  <p className="text-sm text-amber-700">Please verify the above documents and details before forwarding to HQ.</p>
+                  <h4 className="text-2xl font-black text-white tracking-tighter uppercase leading-none mb-2 text-glow-orange">Verification Actions</h4>
+                  <p className="text-[10px] font-black text-blue-200/60 uppercase tracking-[0.3em]">TAKE ACTION ON THIS REQUEST</p>
                 </div>
               </div>
 
               {!showRejectForm ? (
-                <div className="flex gap-4">
-                  <Button
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 relative z-10">
+                  <button
                     onClick={async () => {
                       try {
                         setLoading(true);
                         await coordinatorVerifyFinancialRequest(request._id, { decision: "approved", notes: "Verified by Coordinator" });
-                        toast.success("Request verified successfully!");
+                        toast.success("VERIFIED SUCCESSFULLY!");
                         onClose();
                       } catch (err) {
-                        toast.error(err.response?.data?.message || "Verification failed");
+                        toast.error(err.response?.data?.message || "ACTION FAILED");
                       } finally {
                         setLoading(false);
                       }
                     }}
                     disabled={loading}
-                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest h-14 shadow-lg shadow-emerald-100"
+                    className="h-16 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-sm font-black text-[11px] uppercase tracking-[0.4em] shadow-xl shadow-emerald-900/40 transition-all flex items-center justify-center gap-4"
                   >
-                    {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CheckCircle className="h-4 w-4 mr-2" />}
-                    Verify & Forward
-                  </Button>
-                  <Button
-                    variant="outline"
+                    {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle className="h-5 w-5 text-orange-400" />}
+                    AUTHORIZE & FORWARD
+                  </button>
+                  <button
                     onClick={() => setShowRejectForm(true)}
-                    className="flex-1 border-red-200 bg-white text-red-600 hover:bg-red-50 rounded-2xl font-black text-[10px] uppercase tracking-widest h-14"
+                    className="h-16 bg-white border border-slate-700 hover:bg-rose-50 hover:border-rose-200 text-[#1a3a6b] hover:text-rose-600 rounded-sm font-black text-[11px] uppercase tracking-[0.4em] transition-all flex items-center justify-center gap-4 shadow-xl"
                   >
-                    <XCircle className="h-4 w-4 mr-2" />
-                    Reject (Stage 1)
-                  </Button>
+                    <XCircle className="h-5 w-5 opacity-40 group-hover:opacity-100" />
+                    REJECT REQUEST
+                  </button>
                 </div>
               ) : (
-                <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-500">
-                   <div className="space-y-2">
-                     <label className="text-[10px] font-black uppercase tracking-widest text-amber-900 flex items-center gap-2">
-                       <MessageSquare className="h-3 w-3" /> Rejection Remarks
-                     </label>
-                     <Textarea 
-                       placeholder="Please specify why this request is being rejected..."
-                       value={notes}
-                       onChange={(e) => setNotes(e.target.value)}
-                       className="rounded-2xl border-amber-200 min-h-[100px] focus-visible:ring-amber-500 bg-white"
-                     />
+                <div className="space-y-6 animate-in fade-in slide-in-from-top-4 duration-500 relative z-10">
+                   <div className="space-y-4">
+                      <label className="text-[10px] font-black uppercase tracking-[0.4em] text-orange-500 flex items-center gap-3">
+                        <MessageSquare className="h-4 w-4" /> REJECTION REMARKS
+                      </label>
+                      <Textarea 
+                        placeholder="Please enter your reason for rejection..."
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        className="rounded-sm border-slate-700 bg-white/5 text-white text-[13px] font-black tracking-widest uppercase py-6 px-6 min-h-[160px] focus:ring-1 focus:ring-orange-500 placeholder:text-white/20 transition-all"
+                      />
                    </div>
-                   <div className="flex gap-3">
-                     <Button
-                       onClick={async () => {
-                         if (!notes.trim()) return toast.warning("Please provide rejection remarks");
-                         try {
-                           setLoading(true);
-                           await coordinatorVerifyFinancialRequest(request._id, { decision: "rejected", notes });
-                           toast.success("Request rejected at Stage 1");
-                           onClose();
-                         } catch (err) {
-                           toast.error(err.response?.data?.message || "Action failed");
-                         } finally {
-                           setLoading(false);
-                         }
-                       }}
-                       disabled={loading}
-                       className="flex-1 bg-red-600 hover:bg-red-700 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest h-12 shadow-lg shadow-red-100"
-                     >
-                       Confirm Rejection
-                     </Button>
-                     <Button
-                       variant="ghost"
-                       onClick={() => setShowRejectForm(false)}
-                       className="px-6 rounded-2xl font-black text-[10px] uppercase tracking-widest h-12"
-                     >
-                       Cancel
-                     </Button>
+                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                      <button
+                        onClick={async () => {
+                          if (!notes.trim()) return toast.warning("PLEASE ENTER REJECTION REMARKS");
+                          try {
+                            setLoading(true);
+                            await coordinatorVerifyFinancialRequest(request._id, { decision: "rejected", notes });
+                            toast.success("REJECTION LOGGED SUCCESSFULLY");
+                            onClose();
+                          } catch (err) {
+                            toast.error(err.response?.data?.message || "ACTION FAILED");
+                          } finally {
+                            setLoading(false);
+                          }
+                        }}
+                        disabled={loading}
+                        className="h-16 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-sm font-black text-[11px] uppercase tracking-[0.4em] shadow-xl shadow-rose-900/40 transition-all flex items-center justify-center gap-4"
+                      >
+                        CONFIRM REJECTION
+                      </button>
+                      <button
+                        onClick={() => setShowRejectForm(false)}
+                        className="h-16 bg-white/10 hover:bg-white/20 text-white rounded-sm font-black text-[11px] uppercase tracking-[0.4em] transition-all"
+                      >
+                        CANCEL
+                      </button>
                    </div>
                 </div>
               )}
             </div>
           )}
 
-          {/* Submission Date */}
-          <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-            <div className="flex items-center gap-2 text-sm text-blue-900">
-              <Clock className="h-4 w-4 text-blue-600" />
-              <span className="font-medium">
-                Submitted on {formatDate(request.submittedAt)}
-              </span>
+          {/* Submission Timestamp Footer */}
+          <div className="bg-[#fafbfe] border border-[#d0daea] rounded-sm p-6 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+               <Clock className="w-5 h-5 text-orange-500" />
+               <p className="text-[11px] font-black text-[#1a3a6b] uppercase tracking-[0.3em]">Submission Info</p>
             </div>
+            <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest">
+               SUBMITTED {formatDate(request.submittedAt)}
+            </p>
           </div>
         </div>
       </SheetContent>
+      
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #fafbfe; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d0daea; border-radius: 10px; }
+        .text-glow-orange { text-shadow: 0 0 10px rgba(251, 146, 60, 0.4); }
+      `}</style>
     </Sheet>
   );
 }

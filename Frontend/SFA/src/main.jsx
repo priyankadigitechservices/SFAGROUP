@@ -11,7 +11,30 @@ import "react-toastify/dist/ReactToastify.css";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Don't retry on 401 — token refresh is handled by the axios interceptor
+      retry: (failureCount, error) => {
+        if (error?.response?.status === 401) return false;
+        return failureCount < 2;
+      },
+      refetchOnWindowFocus: false,
+    },
+    mutations: {
+      retry: false,
+    },
+  },
+  // Suppress 401 errors from the React Query console logger
+  logger: {
+    log: console.log,
+    warn: console.warn,
+    error: (error) => {
+      if (error?.response?.status === 401) return; // silently swallow
+      console.error(error);
+    },
+  },
+});
 
 createRoot(document.getElementById("root")).render(
   <QueryClientProvider client={queryClient}>

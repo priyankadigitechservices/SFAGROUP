@@ -74,7 +74,7 @@ export default function ZoneHelpRequestsPage() {
   );
 
   return (
-    <main className="flex-1 p-6 md:p-10 lg:p-14 bg-gray-50/30 min-h-screen">
+    <>
       <div className="max-w-[1400px] mx-auto space-y-10 animate-in fade-in duration-500">
 
         {/* Header */}
@@ -87,7 +87,7 @@ export default function ZoneHelpRequestsPage() {
               Monitoring Hub
             </Badge>
           </div>
-          <h1 className="text-4xl font-black text-gray-900 tracking-tight leading-none uppercase italic">
+          <h1 className="text-2xl sm:text-4xl font-black text-gray-900 tracking-tight leading-none uppercase italic">
             Help Request Registry
           </h1>
           <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-2">
@@ -96,18 +96,18 @@ export default function ZoneHelpRequestsPage() {
         </div>
 
         {/* Filters */}
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="relative flex-1 max-w-md">
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1 max-w-full sm:max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
             <Input
-              placeholder="Search by member name, CMS ID, or case type..."
+              placeholder="Search member, ID or case..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-11 h-12 rounded-2xl border-gray-200 bg-white shadow-sm text-sm font-medium"
             />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[220px] h-12 rounded-2xl border-gray-200 bg-white shadow-sm font-bold text-sm">
+            <SelectTrigger className="w-full sm:w-[220px] h-12 rounded-2xl border-gray-200 bg-white shadow-sm font-bold text-sm">
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
             <SelectContent>
@@ -123,7 +123,7 @@ export default function ZoneHelpRequestsPage() {
 
         {/* Table */}
         <Card className="border-none shadow-sm rounded-[2.5rem] bg-white overflow-hidden">
-          <CardHeader className="p-8 border-b border-gray-50 flex-row items-center justify-between">
+          <CardHeader className="p-6 sm:p-8 border-b border-gray-50 flex flex-row items-center justify-between">
             <div>
               <CardTitle className="text-xl font-black text-gray-900">Zone Help Requests</CardTitle>
               <CardDescription className="text-xs font-bold uppercase tracking-widest text-gray-400 mt-1">
@@ -152,7 +152,7 @@ export default function ZoneHelpRequestsPage() {
                   <thead>
                     <tr className="bg-gray-50/50">
                       {["Member", "Case Type", "Period", "Status", "Committee", "Action"].map((h) => (
-                        <th key={h} className="text-left font-black p-6 first:pl-10 last:pr-10 uppercase text-[10px] tracking-widest text-gray-400">
+                        <th key={h} className="text-left font-black p-4 sm:p-6 first:pl-6 sm:first:pl-10 last:pr-6 sm:last:pr-10 uppercase text-[10px] tracking-widest text-gray-400">
                           {h}
                         </th>
                       ))}
@@ -161,7 +161,7 @@ export default function ZoneHelpRequestsPage() {
                   <tbody className="divide-y divide-gray-50">
                     {filtered.map((req) => (
                       <tr key={req._id} className="hover:bg-gray-50/60 transition-colors">
-                        <td className="p-6 pl-10">
+                        <td className="p-4 sm:p-6 first:pl-6 sm:first:pl-10">
                           <div className="flex items-center gap-3">
                             <Avatar className="w-9 h-9 border border-gray-100">
                               <AvatarFallback className="bg-amber-100 text-amber-700 font-black text-xs">
@@ -169,28 +169,28 @@ export default function ZoneHelpRequestsPage() {
                               </AvatarFallback>
                             </Avatar>
                             <div>
-                              <p className="font-bold text-gray-900 text-sm">{req.memberName || "N/A"}</p>
+                              <p className="font-black text-gray-900 group-hover:text-indigo-600 transition-colors uppercase tracking-tight text-sm sm:text-base">{req.memberName || "N/A"}</p>
                               <p className="text-[10px] font-mono text-gray-400">{req.memberCMSID || "—"}</p>
                             </div>
                           </div>
                         </td>
-                        <td className="p-6">
+                        <td className="p-4 sm:p-6">
                           <Badge variant="outline" className="text-[10px] font-black uppercase border-gray-200">
                             {req.caseType || "General"}
                           </Badge>
                         </td>
-                        <td className="p-6">
+                        <td className="p-4 sm:p-6">
                           <p className="text-sm font-bold text-gray-600">
                             {req.requestMonth}/{req.requestYear}
                           </p>
                         </td>
-                        <td className="p-6">{getStatusBadge(req.currentStatus)}</td>
-                        <td className="p-6">
+                        <td className="p-4 sm:p-6">{getStatusBadge(req.currentStatus)}</td>
+                        <td className="p-4 sm:p-6">
                           <p className="text-xs font-bold text-gray-600">
                             {req.committeeReviewSummary?.approvedCount || 0}/{req.committeeReviewSummary?.totalMembers || 0} Approved
                           </p>
                         </td>
-                        <td className="p-6 pr-10">
+                        <td className="p-4 sm:p-6 last:pr-6 sm:last:pr-10">
                           <Button
                             variant="ghost"
                             size="sm"
@@ -241,6 +241,6 @@ export default function ZoneHelpRequestsPage() {
           )}
         </DialogContent>
       </Dialog>
-    </main>
+    </>
   );
 }

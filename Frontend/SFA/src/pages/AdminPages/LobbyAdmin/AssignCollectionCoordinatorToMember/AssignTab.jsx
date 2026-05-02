@@ -11,7 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Users, UserPlus, Search, CheckCircle, AlertCircle } from "lucide-react";
+import { Users, UserPlus, Search, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export default function AssignTab() {
   const queryClient = useQueryClient();
@@ -20,11 +21,10 @@ export default function AssignTab() {
   const [coordinatorSearchQuery, setCoordinatorSearchQuery] = useState("");
   const [memberSearchQuery, setMemberSearchQuery] = useState("");
 
-  // Fetch coordinators - only when this tab is active
+  // Fetch coordinators
   const {
     data: coordinators,
     isLoading: coordinatorsLoading,
-    error: coordinatorsError,
   } = useQuery({
     queryKey: ["collectionCoordinators"],
     queryFn: async () => {
@@ -33,11 +33,10 @@ export default function AssignTab() {
     },
   });
 
-  // Fetch unassigned members - only when this tab is active
+  // Fetch unassigned members
   const {
     data: members,
     isLoading: membersLoading,
-    error: membersError,
   } = useQuery({
     queryKey: ["unassignedMembers"],
     queryFn: async () => {
@@ -62,10 +61,10 @@ export default function AssignTab() {
       queryClient.invalidateQueries({ queryKey: ["unassignedMembers"] });
       setSelectedCoordinator("");
       setSelectedMembers([]);
-      toast.success("✅ Members assigned successfully!");
+      toast.success("Members assigned successfully!");
     },
     onError: (error) => {
-      toast.error(error.response?.data?.message || "❌ Failed to assign members.");
+      toast.error(error.response?.data?.message || "Failed to assign members.");
     },
   });
 
@@ -99,81 +98,66 @@ export default function AssignTab() {
   const selectedCoordinatorData = coordinators?.find((c) => c._id === selectedCoordinator);
 
   return (
-    <div className="grid gap-6 grid-cols-1 lg:grid-cols-3">
+    <div className="grid gap-8 grid-cols-1 lg:grid-cols-3">
       {/* Select Coordinator */}
-      <Card className="rounded-2xl shadow-xl border-none hover:shadow-2xl transition-all duration-300">
-        <div className="h-2 bg-gradient-to-r from-blue-500 to-indigo-500"></div>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Users className="w-5 h-5 text-blue-600" />
+      <Card className="rounded-sm bg-white border border-[#e8edf5] shadow-sm overflow-hidden flex flex-col">
+        <CardHeader className="p-6 border-b border-[#e8edf5] bg-slate-50/50">
+          <CardTitle className="flex items-center gap-3 text-[#1a3a6b] font-bold tracking-tight text-lg leading-none">
+            <Users className="w-5 h-5 text-orange-500" />
             Select Coordinator
           </CardTitle>
+          <p className="text-[12px] font-medium text-slate-500 mt-1">Choose a collection coordinator</p>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="p-6 space-y-6 flex-1">
           {/* Search */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
             <Input
               type="text"
               placeholder="Search coordinators..."
               value={coordinatorSearchQuery}
               onChange={(e) => setCoordinatorSearchQuery(e.target.value)}
-              className="pl-10"
+              className="pl-9 h-10 bg-white border-[#e8edf5] rounded-sm text-[12px] font-medium focus:ring-0 transition-all text-[#1a3a6b]"
             />
           </div>
 
           {/* Coordinators List */}
           {coordinatorsLoading ? (
-            <div className="space-y-2">
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="p-3 border rounded-lg">
-                  <Skeleton height={20} className="mb-2" />
-                  <Skeleton height={16} width="70%" />
-                </div>
+            <div className="space-y-3">
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} height={60} borderRadius="0.125rem" />
               ))}
             </div>
-          ) : coordinatorsError ? (
-            <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-center">
-              <AlertCircle className="w-8 h-8 text-red-500 mx-auto mb-2" />
-              <p className="text-sm text-red-700 dark:text-red-400">Failed to load coordinators</p>
-            </div>
           ) : (
-            <ScrollArea className="h-[400px] rounded-lg border p-2">
-              <div className="space-y-2">
+            <ScrollArea className="h-[450px] rounded-sm p-1">
+              <div className="space-y-2 pr-2">
                 {filteredCoordinators?.map((coordinator) => (
                   <div
                     key={coordinator._id}
                     onClick={() => setSelectedCoordinator(coordinator._id)}
-                    className={`p-3 rounded-lg border-2 cursor-pointer transition-all duration-200 ${
+                    className={cn("p-3 rounded-sm border cursor-pointer transition-all duration-200", 
                       selectedCoordinator === coordinator._id
-                        ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
-                        : "border-gray-200 dark:border-gray-700 hover:border-blue-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    }`}
+                        ? "border-[#1a3a6b] bg-slate-50 shadow-sm"
+                        : "border-[#e8edf5] bg-white hover:border-slate-300"
+                    )}
                   >
                     <div className="flex items-center gap-3">
-                      <Avatar className="w-10 h-10">
+                      <Avatar className="w-10 h-10 rounded-sm shadow-sm border border-slate-100 shrink-0">
                         <AvatarImage src={coordinator.profilePhoto} />
-                        <AvatarFallback className="bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-semibold">
-                          {coordinator.name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+                        <AvatarFallback className="bg-[#1a3a6b] text-white font-bold text-[12px] rounded-sm">
+                          {coordinator.name?.[0].toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-gray-900 dark:text-white truncate">
+                        <p className={cn("font-bold text-[13px] truncate leading-none", selectedCoordinator === coordinator._id ? "text-[#1a3a6b]" : "text-slate-700")}>
                           {coordinator.name}
                         </p>
-                        {coordinator.cmsId && (
-                          <p className="text-xs text-gray-500 dark:text-gray-400 truncate font-mono">
-                            CMS: {coordinator.cmsId}
-                          </p>
-                        )}
-                        {coordinator.sfaId && (
-                          <p className="text-xs text-gray-600 dark:text-gray-300 font-mono">
-                            SFA: {coordinator.sfaId}
-                          </p>
-                        )}
+                        <p className="text-[11px] font-medium text-slate-500 truncate mt-1">
+                          SFA-{coordinator.sfaId || "XXX"}
+                        </p>
                       </div>
                       {selectedCoordinator === coordinator._id && (
-                        <CheckCircle className="w-5 h-5 text-blue-600" />
+                        <CheckCircle className="w-4 h-4 text-[#1a3a6b] shrink-0" />
                       )}
                     </div>
                   </div>
@@ -185,51 +169,45 @@ export default function AssignTab() {
       </Card>
 
       {/* Select Members */}
-      <Card className="rounded-2xl shadow-xl border-none hover:shadow-2xl transition-all duration-300">
-        <div className="h-2 bg-gradient-to-r from-green-500 to-emerald-500"></div>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Users className="w-5 h-5 text-green-600" />
-            Available Members
-            {members && <Badge className="ml-auto">{members.length}</Badge>}
+      <Card className="rounded-sm bg-white border border-[#e8edf5] shadow-sm overflow-hidden flex flex-col">
+        <CardHeader className="p-6 border-b border-[#e8edf5] bg-slate-50/50">
+          <CardTitle className="flex items-center justify-between text-[#1a3a6b] font-bold tracking-tight text-lg leading-none">
+            <div className="flex items-center gap-3">
+               <Users className="w-5 h-5 text-emerald-500" />
+               Select Members
+            </div>
+            {members && <Badge className="bg-emerald-50 text-emerald-600 rounded-sm font-semibold text-[11px] h-6 px-2.5 flex items-center justify-center">{members.length}</Badge>}
           </CardTitle>
+          <p className="text-[12px] font-medium text-slate-500 mt-1">Choose unassigned members</p>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="p-6 space-y-6 flex-1">
           {/* Search */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
             <Input
               type="text"
               placeholder="Search members..."
               value={memberSearchQuery}
               onChange={(e) => setMemberSearchQuery(e.target.value)}
-              className="pl-10"
+              className="pl-9 h-10 bg-white border-[#e8edf5] rounded-sm text-[12px] font-medium focus:ring-0 transition-all text-[#1a3a6b]"
             />
           </div>
 
           {/* Members List */}
           {membersLoading ? (
-            <div className="space-y-2">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="p-3 border rounded-lg">
-                  <Skeleton height={20} className="mb-2" />
-                  <Skeleton height={16} width="60%" />
-                </div>
+            <div className="space-y-3">
+              {[...Array(8)].map((_, i) => (
+                <Skeleton key={i} height={60} borderRadius="0.125rem" />
               ))}
             </div>
-          ) : membersError ? (
-            <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-center">
-              <AlertCircle className="w-8 h-8 text-red-500 mx-auto mb-2" />
-              <p className="text-sm text-red-700 dark:text-red-400">Failed to load members</p>
-            </div>
           ) : filteredMembers?.length === 0 ? (
-            <div className="p-8 text-center">
-              <Users className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-              <p className="text-gray-600 dark:text-gray-400">No unassigned members found</p>
+            <div className="p-12 text-center border border-dashed border-[#e8edf5] rounded-sm bg-white">
+              <Users className="w-8 h-8 text-slate-300 mx-auto mb-4" />
+              <p className="text-[12px] font-medium text-slate-500">No unassigned members found</p>
             </div>
           ) : (
-            <ScrollArea className="h-[400px] rounded-lg border p-2">
-              <div className="space-y-2">
+            <ScrollArea className="h-[450px] rounded-sm p-1">
+              <div className="space-y-2 pr-2">
                 {filteredMembers?.map((member) => (
                   <div
                     key={member._id}
@@ -240,36 +218,29 @@ export default function AssignTab() {
                           : [...prev, member._id]
                       )
                     }
-                    className={`p-3 rounded-lg border-2 cursor-pointer transition-all duration-200 ${
+                    className={cn("p-3 rounded-sm border cursor-pointer transition-all duration-200", 
                       selectedMembers.includes(member._id)
-                        ? "border-green-500 bg-green-50 dark:bg-green-900/20"
-                        : "border-gray-200 dark:border-gray-700 hover:border-green-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    }`}
+                        ? "border-emerald-500 bg-emerald-50 shadow-sm"
+                        : "border-[#e8edf5] bg-white hover:border-slate-300"
+                    )}
                   >
                     <div className="flex items-center gap-3">
-                      <Avatar className="w-10 h-10">
+                      <Avatar className="w-10 h-10 rounded-sm shadow-sm border border-slate-100 shrink-0">
                         <AvatarImage src={member.profilePhoto} />
-                        <AvatarFallback className="bg-gradient-to-br from-green-500 to-emerald-600 text-white font-semibold">
-                          {member.name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+                        <AvatarFallback className="bg-[#1a3a6b] text-white font-bold text-[12px] rounded-sm">
+                          {member.name?.[0].toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-gray-900 dark:text-white truncate">
+                        <p className={cn("font-bold text-[13px] truncate leading-none", selectedMembers.includes(member._id) ? "text-emerald-700" : "text-slate-700")}>
                           {member.name}
                         </p>
-                        {member.cmsId && (
-                          <p className="text-xs text-gray-500 dark:text-gray-400 truncate font-mono">
-                            CMS: {member.cmsId}
-                          </p>
-                        )}
-                        {member.sfaId && (
-                          <p className="text-xs text-gray-600 dark:text-gray-300 font-mono">
-                            SFA: {member.sfaId}
-                          </p>
-                        )}
+                        <p className="text-[11px] font-medium text-slate-500 truncate mt-1">
+                          SFA-{member.sfaId || "Pending"}
+                        </p>
                       </div>
                       {selectedMembers.includes(member._id) && (
-                        <CheckCircle className="w-5 h-5 text-green-600" />
+                        <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
                       )}
                     </div>
                   </div>
@@ -281,62 +252,54 @@ export default function AssignTab() {
       </Card>
 
       {/* Summary & Assign */}
-      <Card className="rounded-2xl shadow-xl border-none hover:shadow-2xl transition-all duration-300">
-        <div className="h-2 bg-gradient-to-r from-purple-500 to-pink-500"></div>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <CheckCircle className="w-5 h-5 text-purple-600" />
+      <Card className="rounded-sm bg-white border border-[#e8edf5] shadow-sm overflow-hidden flex flex-col">
+        <CardHeader className="p-6 border-b border-[#e8edf5] bg-slate-50/50">
+          <CardTitle className="flex items-center gap-3 text-[#1a3a6b] font-bold tracking-tight text-lg leading-none">
+            <CheckCircle className="w-5 h-5 text-orange-500" />
             Assignment Summary
           </CardTitle>
+          <p className="text-[12px] font-medium text-slate-500 mt-1">Review your selections</p>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="p-6 space-y-6 flex-1 flex flex-col">
           {/* Selected Coordinator */}
-          <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border-2 border-blue-200 dark:border-blue-800">
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Selected Coordinator
-            </p>
+          <div className="p-5 bg-white rounded-sm border border-[#e8edf5] relative overflow-hidden shadow-sm">
+            <p className="text-[11px] font-semibold text-slate-500 mb-3">Selected Coordinator</p>
             {selectedCoordinatorData ? (
               <div className="flex items-center gap-3">
-                <Avatar className="w-10 h-10">
+                <Avatar className="w-10 h-10 rounded-sm shadow-sm border border-slate-100">
                   <AvatarImage src={selectedCoordinatorData.profilePhoto} />
-                  <AvatarFallback className="bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-semibold">
-                    {selectedCoordinatorData.name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
+                  <AvatarFallback className="bg-[#1a3a6b] text-white font-bold text-[12px] rounded-sm">
+                    {selectedCoordinatorData.name?.[0].toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-gray-900 dark:text-white truncate">
+                  <p className="font-bold text-[#1a3a6b] truncate leading-none text-[14px]">
                     {selectedCoordinatorData.name}
                   </p>
-                  {selectedCoordinatorData.cmsId && (
-                    <p className="text-xs text-gray-600 dark:text-gray-400 truncate font-mono">
-                      CMS: {selectedCoordinatorData.cmsId}
-                    </p>
-                  )}
+                  <p className="text-[11px] font-medium text-slate-500 truncate mt-1.5">SFA-{selectedCoordinatorData.sfaId || "XXX"}</p>
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-gray-500 dark:text-gray-400">No coordinator selected</p>
+              <p className="text-[12px] font-medium text-slate-400 italic">None selected</p>
             )}
           </div>
 
           {/* Selected Members */}
-          <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border-2 border-green-200 dark:border-green-800">
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Selected Members ({selectedMembers.length})
-            </p>
+          <div className="p-5 bg-white rounded-sm border border-[#e8edf5] relative overflow-hidden shadow-sm flex-1 flex flex-col">
+            <p className="text-[11px] font-semibold text-slate-500 mb-3">Selected Members ({selectedMembers.length})</p>
             {selectedMembers.length > 0 ? (
-              <div className="space-y-2 max-h-48 overflow-y-auto">
+              <div className="space-y-2 flex-1 overflow-y-auto pr-2 custom-scrollbar max-h-[300px]">
                 {members
                   ?.filter((m) => selectedMembers.includes(m._id))
                   .map((member) => (
-                    <div key={member._id} className="flex items-center gap-2 text-sm">
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                      <span className="text-gray-900 dark:text-white truncate">{member.name}</span>
+                    <div key={member._id} className="flex items-center gap-2.5 p-2.5 bg-slate-50 border border-[#e8edf5] rounded-sm">
+                      <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
+                      <span className="text-[12px] font-semibold text-[#1a3a6b] truncate">{member.name}</span>
                     </div>
                   ))}
               </div>
             ) : (
-              <p className="text-sm text-gray-500 dark:text-gray-400">No members selected</p>
+              <p className="text-[12px] font-medium text-slate-400 italic">None selected</p>
             )}
           </div>
 
@@ -344,19 +307,9 @@ export default function AssignTab() {
           <Button
             onClick={handleAssign}
             disabled={assignMutation.isPending || !selectedCoordinator || selectedMembers.length === 0}
-            className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg hover:shadow-xl transition-all duration-200"
+            className="w-full h-12 bg-[#1a3a6b] hover:bg-slate-800 text-white rounded-sm font-semibold text-[13px] shadow-sm transition-all mt-auto"
           >
-            {assignMutation.isPending ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
-                Assigning...
-              </>
-            ) : (
-              <>
-                <UserPlus className="w-4 h-4 mr-2" />
-                Assign Members
-              </>
-            )}
+            {assignMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Confirm Assignment"}
           </Button>
         </CardContent>
       </Card>

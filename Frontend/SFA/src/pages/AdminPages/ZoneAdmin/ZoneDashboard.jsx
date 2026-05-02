@@ -1,27 +1,23 @@
 import React from 'react';
 import { Link } from "react-router-dom";
 import {
-  Users,
-  Building,
-  DollarSign,
-  FileText,
-  BarChart3,
-  AlertTriangle,
-  CheckCircle,
-  Clock,
-  ArrowUpRight,
-  ArrowRight,
-  Download,
-  ShieldCheck,
-  Activity,
-  Globe,
-  Plus,
-  Info,
+  Calendar,
+  Shield,
   User,
-  Phone,
+  Landmark,
+  BadgeCheck,
+  Fingerprint,
   Mail,
   LocateFixed,
-  Wallet
+  Wallet,
+  Globe,
+  Building,
+  Users,
+  ShieldCheck,
+  FileText,
+  Plus,
+  BarChart3,
+  ArrowRight
 } from "lucide-react";
 import {
   Card,
@@ -60,7 +56,7 @@ export default function ZoneDashboard() {
       icon: Globe,
       color: "text-blue-600",
       bg: "bg-blue-50",
-      description: "Divisions in this zone"
+      description: "Total Divisions"
     },
     {
       title: "Total HQs",
@@ -68,7 +64,7 @@ export default function ZoneDashboard() {
       icon: Building,
       color: "text-indigo-600",
       bg: "bg-indigo-50",
-      description: "Active lobby groups"
+      description: "Total HQs"
     },
     {
       title: "Zone Members",
@@ -84,7 +80,7 @@ export default function ZoneDashboard() {
       icon: ShieldCheck,
       color: "text-violet-600",
       bg: "bg-violet-50",
-      description: "Zonal administrative staff"
+      description: "Total Division Admins"
     },
     {
       title: "Help Requests",
@@ -92,7 +88,7 @@ export default function ZoneDashboard() {
       icon: FileText,
       color: "text-amber-600",
       bg: "bg-amber-50",
-      description: "Aggregate aid applications"
+      description: "Total Help Requests"
     },
     {
       title: "Active Collections",
@@ -100,7 +96,7 @@ export default function ZoneDashboard() {
       icon: Wallet,
       color: "text-rose-600",
       bg: "bg-rose-50",
-      description: "Ongoing donation cycles"
+      description: "Active Collections"
     },
   ];
 
@@ -117,66 +113,21 @@ export default function ZoneDashboard() {
   }
 
   return (
-    <main className="flex-1 p-6 md:p-10 lg:p-14 bg-gray-50/30 min-h-screen">
-      <div className="max-w-[1700px] mx-auto space-y-12 animate-in fade-in duration-700">
+    <div className="max-w-[1700px] mx-auto space-y-12 animate-in fade-in duration-700">
         
-        {/* Zone Header & Profile */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-           <div className="lg:col-span-2">
-              <div className="flex items-center gap-3 mb-3">
-                 <div className="p-2.5 bg-blue-600 rounded-2xl text-white shadow-lg shadow-blue-100">
-                    <Globe className="w-6 h-6" />
-                 </div>
-                 <Badge className="bg-blue-100 text-blue-700 border-none font-black text-[10px] uppercase tracking-widest px-4 py-1">Zonal Command • {statsData?.name || user?.railway_zone_name || "Active Zone"}</Badge>
-              </div>
-              <h1 className="text-4xl font-black text-gray-900 tracking-tight leading-none uppercase italic">Zone Oversight Dashboard</h1>
-              <p className="text-gray-500 font-bold uppercase tracking-[0.2em] text-[10px] mt-2 ml-1">Strategic Monitoring & Divisional Synchronization</p>
-              
-              <div className="flex items-center gap-3 mt-8">
-                 <Button asChild className="rounded-2xl bg-gray-900 hover:bg-black text-white px-8 h-12 shadow-xl shadow-gray-200 border-none font-black text-[11px] uppercase tracking-widest">
-                    <Link to="/zone-admin/notifications">
-                       <Plus className="w-4 h-4 mr-2" />
-                       Send Zone Notification
-                    </Link>
-                 </Button>
-                 <Button asChild variant="outline" className="rounded-2xl border-gray-200 shadow-sm px-6 h-12 font-black text-[11px] uppercase tracking-widest bg-white">
-                    <Link to="/zone-admin/reports">
-                       <BarChart3 className="w-4 h-4 mr-2" />
-                       Audit Reports
-                    </Link>
-                 </Button>
-              </div>
-           </div>
-
-           {/* Profile Quick View */}
-           <Card className="border-none shadow-sm rounded-[2.5rem] bg-white overflow-hidden p-8">
-              <div className="flex items-center gap-4 mb-6">
-                 <Avatar className="w-16 h-16 border-4 border-gray-50 shadow-lg">
-                    <AvatarImage src={user?.avatar || user?.Avatar} />
-                    <AvatarFallback className="bg-blue-600 text-white font-black">
-                       {user?.name?.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
-                    </AvatarFallback>
-                 </Avatar>
-                 <div>
-                    <h2 className="text-xl font-black text-gray-900">{user?.name}</h2>
-                    <Badge className="bg-emerald-500 text-white border-none text-[8px] font-black uppercase tracking-widest">Active Status</Badge>
-                 </div>
-              </div>
-              <div className="space-y-3">
-                 <div className="flex items-center gap-3 text-xs font-bold text-gray-500 uppercase tracking-widest bg-gray-50 p-3 rounded-2xl">
-                    <Info className="w-3.5 h-3.5 text-blue-500" />
-                    <span>ID: {user?.sfaId || "Z-ADMIN"}</span>
-                 </div>
-                 <div className="flex items-center gap-3 text-xs font-bold text-gray-500 uppercase tracking-widest bg-gray-50 p-3 rounded-2xl">
-                    <LocateFixed className="w-3.5 h-3.5 text-indigo-500" />
-                    <span>Zone: {user?.railway_zone_displayName || user?.railway_zone_name || "N/A"}</span>
-                 </div>
-                 <div className="flex items-center gap-3 text-xs font-bold text-gray-500 uppercase tracking-widest bg-gray-50 p-3 rounded-2xl">
-                    <Phone className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>{user?.phone || "N/A"}</span>
-                 </div>
-              </div>
-           </Card>
+        {/* Dashboard Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-slate-100 pb-8">
+          <div className="flex items-center gap-6">
+            <div className="w-1.5 h-12 bg-[#1a3a6b] rounded-full hidden md:block"></div>
+            <div>
+              <h1 className="text-3xl font-black text-[#1a3a6b] uppercase tracking-tighter leading-none mb-2">
+                Zone <span className="text-orange-500">Dashboard</span>
+              </h1>
+              <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.3em] flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-orange-500" /> Administrative Hub: {user?.name || "Zone Administrator"}
+              </p>
+            </div>
+          </div>
         </div>
 
         {/* Actionable KPIs */}
@@ -223,7 +174,7 @@ export default function ZoneDashboard() {
               </Button>
            </Card>
 
-           <div className="grid grid-cols-2 gap-4">
+           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[
                 { label: "Help Requests", icon: FileText, link: "/zone-admin/help-requests", color: "bg-white", desc: "Track case status & progress" },
                 { label: "Members", icon: Users, link: "/zone-admin/members", color: "bg-white", desc: "Monitor wallet & status" },
@@ -243,7 +194,22 @@ export default function ZoneDashboard() {
            </div>
         </div>
 
+    </div>
+  );
+}
+
+// ─── Sub Components ──────────────────────────────────────────
+
+function DashBannerField({ label, value, icon }) {
+  return (
+    <div className="px-10 py-6 flex items-start gap-5 transition-colors hover:bg-slate-50/50">
+      <div className="p-3 bg-slate-50 rounded-2xl text-orange-500 shadow-sm border border-slate-100/50">
+        {icon}
       </div>
-    </main>
+      <div className="space-y-1">
+        <p className="text-[9px] font-black text-slate-300 uppercase tracking-[0.3em] italic leading-none">{label}</p>
+        <p className="text-[11px] font-black text-[#1a3a6b] uppercase tracking-tight italic leading-none pt-1">{value || "—"}</p>
+      </div>
+    </div>
   );
 }

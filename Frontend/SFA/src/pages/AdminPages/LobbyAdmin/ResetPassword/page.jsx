@@ -14,14 +14,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -41,8 +33,16 @@ import {
   AlertTriangle,
   Eye,
   EyeOff,
+  ShieldCheck,
+  Zap,
+  Activity,
+  RefreshCw,
+  Lock,
+  ArrowRight,
+  ShieldAlert
 } from "lucide-react";
 import { toast } from "react-toastify";
+import { cn } from "@/lib/utils";
 
 export default function ResetPasswordPage() {
   const queryClient = useQueryClient();
@@ -54,7 +54,7 @@ export default function ResetPasswordPage() {
   const [copySuccess, setCopySuccess] = useState(false);
 
   // Fetch all members
-  const { data: membersData, isLoading } = useQuery({
+  const { data: membersData, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ["lobbyMembers"],
     queryFn: async () => {
       const response = await axiosInstance.get("/hq-admin/all-members");
@@ -72,7 +72,7 @@ export default function ResetPasswordPage() {
     },
     onSuccess: (data) => {
       setResetPasswordData(data.data);
-      toast.success("Password reset successfully!");
+      toast.success("Password reset successfully");
       setConfirmDialogOpen(false);
     },
     onError: (error) => {
@@ -96,7 +96,7 @@ export default function ResetPasswordPage() {
 
   const handleResetPassword = () => {
     if (!selectedMember) {
-      toast.error("Please select a member first");
+      toast.error("Please select a member");
       return;
     }
     setConfirmDialogOpen(true);
@@ -113,7 +113,7 @@ export default function ResetPasswordPage() {
       try {
         await navigator.clipboard.writeText(resetPasswordData.newPassword);
         setCopySuccess(true);
-        toast.success("Password copied to clipboard!");
+        toast.info("Password copied to clipboard");
         setTimeout(() => setCopySuccess(false), 2000);
       } catch (err) {
         toast.error("Failed to copy password");
@@ -129,278 +129,267 @@ export default function ResetPasswordPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-      </div>
+       <div className="min-h-screen bg-[#FDFDFF] p-6 flex flex-col items-center justify-center text-[#1a3a6b] gap-6 animate-pulse">
+          <Loader2 className="w-10 h-10 animate-spin text-orange-500" strokeWidth={2} />
+          <p className="text-sm font-medium text-slate-400">Loading members...</p>
+       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8">
-      <div className="max-w-4xl mx-auto space-y-6">
+    <main className="min-h-screen bg-[#FDFDFF] p-4 lg:p-8 w-full pb-20 animate-in fade-in duration-700">
+      <div className="max-w-[1200px] mx-auto space-y-8">
+        
         {/* Header */}
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-800 flex items-center gap-2">
-            <KeyRound className="w-6 h-6 md:w-8 md:h-8 text-blue-600" />
-            Reset Member Password
-          </h1>
-          <p className="text-sm md:text-base text-gray-600 mt-1">
-            Generate a new secure password for members in your lobby
-          </p>
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b border-[#e8edf5] pb-8">
+           <div className="flex items-center gap-6">
+              <div className="bg-[#1a3a6b] p-3 rounded-sm shadow-sm border border-[#e8edf5]">
+                 <KeyRound className="w-6 h-6 text-orange-500" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-black text-[#1a3a6b] tracking-tight leading-none">
+                  Reset <span className="text-orange-500">Passwords</span>
+                </h1>
+                <p className="text-[12px] font-medium text-slate-400 mt-2 flex items-center gap-2">
+                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Reset passwords for member accounts
+                </p>
+              </div>
+           </div>
+
+           <div className="flex items-center gap-3">
+              <Button onClick={() => refetch()} disabled={isRefetching} className="h-10 w-10 bg-white border border-[#e8edf5] p-0 rounded-sm shadow-sm transition-all flex items-center justify-center">
+                 <RefreshCw className={cn("w-4 h-4 text-[#1a3a6b]", isRefetching ? "animate-spin" : "")} />
+              </Button>
+           </div>
         </div>
 
-        {/* Stats Card */}
-        <Card>
-          <CardContent className="p-4 md:p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs md:text-sm text-gray-600">Total Members</p>
-                <p className="text-2xl md:text-3xl font-bold text-gray-800">{members.length}</p>
-              </div>
-              <div className="w-10 h-10 md:w-12 md:h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                <Users className="w-5 h-5 md:w-6 md:h-6 text-blue-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Password Reset Result Card */}
-        {resetPasswordData && (
-          <Card className="border-2 border-green-200 bg-green-50 shadow-xl">
-            <CardHeader className="bg-gradient-to-r from-green-100 to-emerald-100">
-              <CardTitle className="text-lg md:text-xl flex items-center gap-2 text-green-800">
-                <CheckCircle className="w-5 h-5 md:w-6 md:h-6" />
-                Password Reset Successful
-              </CardTitle>
-              <CardDescription className="text-green-700">
-                New password generated for {resetPasswordData.memberName}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-4 md:p-6 space-y-4">
-              {/* Member Info */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-white rounded-lg">
-                <div>
-                  <p className="text-xs text-gray-600">Member Name</p>
-                  <p className="font-semibold text-gray-800">{resetPasswordData.memberName}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-gray-600">SFA ID</p>
-                  <p className="font-semibold text-gray-800">{resetPasswordData.sfaId || "N/A"}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-gray-600">Email</p>
-                  <p className="font-semibold text-gray-800 break-all">{resetPasswordData.memberEmail}</p>
-                </div>
-              </div>
-
-              {/* Password Display */}
-              <div className="p-4 bg-white rounded-lg border-2 border-blue-200">
-                <p className="text-xs text-gray-600 mb-2">New Password</p>
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 relative">
-                    <Input
-                      type={showPassword ? "text" : "password"}
-                      value={resetPasswordData.newPassword}
-                      readOnly
-                      className="font-mono text-lg md:text-xl font-bold pr-10 bg-gray-50"
-                    />
-                    <button
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
-                    >
-                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
-                  </div>
-                  <Button
-                    onClick={handleCopyPassword}
-                    variant={copySuccess ? "default" : "outline"}
-                    className={copySuccess ? "bg-green-600 hover:bg-green-700" : ""}
-                  >
-                    {copySuccess ? (
-                      <>
-                        <CheckCircle className="w-4 h-4 mr-2" />
-                        Copied!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4 mr-2" />
-                        Copy
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Warning */}
-              <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
-                <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                <div className="text-xs md:text-sm text-amber-800">
-                  <p className="font-semibold">Important:</p>
-                  <p>This password will only be shown once. Make sure to copy and securely share it with the member.</p>
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="flex flex-col sm:flex-row gap-2">
-                <Button onClick={handleNewReset} className="flex-1">
-                  Reset Another Password
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Member Selection Card */}
-        {!resetPasswordData && (
-          <Card className="shadow-xl">
-            <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50">
-              <CardTitle className="text-lg md:text-xl">Select Member</CardTitle>
-              <CardDescription className="text-sm">
-                Choose a member to reset their password
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-4 md:p-6 space-y-4">
-              {/* Search */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">Search Members</label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 md:w-5 md:h-5" />
-                  <Input
-                    type="text"
-                    placeholder="Search by name, email, or SFA ID..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-9 md:pl-10 text-sm md:text-base"
-                  />
-                </div>
-              </div>
-
-              {/* Member Selection */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">Select Member</label>
-                <Select
-                  value={selectedMember?._id}
-                  onValueChange={(value) => {
-                    const member = members.find((m) => m._id === value);
-                    setSelectedMember(member);
-                  }}
-                >
-                  <SelectTrigger className="text-sm md:text-base">
-                    <SelectValue placeholder="Choose a member..." />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[300px]">
-                    {filteredMembers.length === 0 ? (
-                      <div className="p-4 text-center text-gray-500 text-sm">
-                        No members found
-                      </div>
-                    ) : (
-                      filteredMembers.map((member) => (
-                        <SelectItem key={member._id} value={member._id}>
-                          <div className="flex items-center gap-2">
-                            <Avatar className="w-6 h-6">
-                              <AvatarImage src={member.avatar} alt={member.name} />
-                              <AvatarFallback className="bg-blue-100 text-blue-600 text-xs">
-                                {member.name
-                                  ?.split(" ")
-                                  .map((n) => n[0])
-                                  .join("")
-                                  .toUpperCase()
-                                  .slice(0, 2)}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="flex flex-col">
-                              <span className="font-medium">{member.name}</span>
-                              <span className="text-xs text-gray-500">
-                                {member.sfaId || member.email}
-                              </span>
-                            </div>
-                          </div>
-                        </SelectItem>
-                      ))
-                    )}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Selected Member Preview */}
-              {selectedMember && (
-                <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
-                  <p className="text-xs text-gray-600 mb-2">Selected Member</p>
-                  <div className="flex items-center gap-3">
-                    <Avatar className="w-10 h-10 md:w-12 md:h-12">
-                      <AvatarImage src={selectedMember.avatar} alt={selectedMember.name} />
-                      <AvatarFallback className="bg-blue-100 text-blue-600">
-                        {selectedMember.name
-                          ?.split(" ")
-                          .map((n) => n[0])
-                          .join("")
-                          .toUpperCase()
-                          .slice(0, 2)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1">
-                      <p className="font-semibold text-gray-800">{selectedMember.name}</p>
-                      <p className="text-sm text-gray-600">{selectedMember.email}</p>
-                      {selectedMember.sfaId && (
-                        <Badge variant="outline" className="text-xs mt-1">
-                          {selectedMember.sfaId}
-                        </Badge>
-                      )}
+        {/* Content Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+           
+           {/* Sidebar */}
+           <div className="lg:col-span-4 space-y-8">
+              <Card className="rounded-sm border border-[#e8edf5] shadow-sm bg-white p-6 overflow-hidden relative">
+                 <div className="flex justify-between items-start mb-6 relative z-10">
+                    <div className="w-10 h-10 bg-[#1a3a6b] rounded-sm flex items-center justify-center shadow-sm">
+                       <Users className="w-5 h-5 text-orange-500" />
                     </div>
-                  </div>
-                </div>
-              )}
+                 </div>
+                 <div className="relative z-10 space-y-1">
+                    <p className="text-[11px] font-semibold text-slate-500 mb-1">Total Members</p>
+                    <div className="flex items-baseline gap-2">
+                       <h2 className="text-4xl font-black text-[#1a3a6b] tracking-tight tabular-nums leading-none">{members.length}</h2>
+                    </div>
+                 </div>
+              </Card>
 
-              {/* Reset Button */}
-              <Button
-                onClick={handleResetPassword}
-                disabled={!selectedMember || resetPasswordMutation.isPending}
-                className="w-full"
-                size="lg"
-              >
-                {resetPasswordMutation.isPending ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Resetting Password...
-                  </>
-                ) : (
-                  <>
-                    <KeyRound className="w-4 h-4 mr-2" />
-                    Reset Password
-                  </>
-                )}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
+              <div className="p-6 bg-slate-50/50 rounded-sm border border-[#e8edf5] border-dashed space-y-4">
+                 <p className="text-[11px] font-semibold text-slate-500">Instructions</p>
+                 <ul className="space-y-4">
+                    {[
+                      "Search for a member by their name, email, or SFA ID.",
+                      "Select the member and click 'Reset Password'.",
+                      "Provide the new temporary password to the member."
+                    ].map((text, i) => (
+                      <li key={i} className="flex items-start gap-3">
+                         <div className="w-5 h-5 rounded-sm bg-white shadow-sm flex items-center justify-center text-[10px] font-bold text-orange-500 border border-[#e8edf5] shrink-0">{i+1}</div>
+                         <p className="text-[12px] font-medium text-slate-600 pt-0.5 leading-relaxed">{text}</p>
+                      </li>
+                    ))}
+                 </ul>
+              </div>
+           </div>
+
+           {/* Main Content */}
+           <div className="lg:col-span-8">
+              {resetPasswordData ? (
+                <Card className="rounded-sm border border-emerald-100 shadow-sm bg-white overflow-hidden animate-in zoom-in-95 duration-500 border-t-4 border-t-emerald-500">
+                   <CardHeader className="p-8 border-b border-emerald-50 bg-emerald-50/20">
+                      <div className="flex justify-between items-center">
+                         <div className="space-y-2">
+                            <CardTitle className="text-xl font-bold text-emerald-900 tracking-tight leading-none flex items-center gap-3">
+                               <CheckCircle className="w-5 h-5 text-emerald-500" /> Password Reset Successful
+                            </CardTitle>
+                            <CardDescription className="text-[12px] font-medium text-emerald-700/80 pt-1">
+                               A new temporary password has been generated.
+                            </CardDescription>
+                         </div>
+                      </div>
+                   </CardHeader>
+                   <CardContent className="p-8 space-y-8">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                         <div className="p-6 bg-slate-50/80 rounded-sm border border-[#e8edf5] shadow-inner">
+                            <p className="text-[11px] font-semibold text-slate-500 mb-4">Member Details</p>
+                            <div className="flex items-center gap-4">
+                               <div className="w-12 h-12 rounded-sm bg-[#1a3a6b] flex items-center justify-center text-white font-bold text-lg shadow-sm">
+                                  {resetPasswordData.memberName?.[0]?.toUpperCase()}
+                               </div>
+                               <div className="space-y-1">
+                                  <p className="text-lg font-bold text-[#1a3a6b] tracking-tight leading-none">{resetPasswordData.memberName}</p>
+                                  <p className="text-[12px] font-medium text-slate-500 pt-1">ID: #{resetPasswordData.sfaId || "N/A"}</p>
+                               </div>
+                            </div>
+                         </div>
+                         <div className="p-6 bg-[#1a3a6b] rounded-sm shadow-sm relative">
+                            <p className="text-[11px] font-medium text-blue-100/50 mb-4">New Password</p>
+                            <div className="flex items-center justify-between gap-4">
+                               <p className="text-2xl font-bold text-white tabular-nums tracking-tight leading-none">
+                                  {showPassword ? resetPasswordData.newPassword : "••••••••"}
+                               </p>
+                               <button onClick={() => setShowPassword(!showPassword)} className="text-orange-500 hover:text-white transition-colors p-2 bg-white/5 rounded-sm border border-white/10">
+                                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                               </button>
+                            </div>
+                         </div>
+                      </div>
+
+                      <div className="flex items-start gap-4 p-5 bg-rose-50 border border-rose-100 rounded-sm shadow-sm">
+                        <div className="p-2 rounded-sm bg-white shadow-sm border border-rose-100 shrink-0">
+                           <ShieldAlert className="w-5 h-5 text-rose-500" />
+                        </div>
+                        <div className="space-y-1">
+                           <p className="text-[12px] font-bold text-rose-900">Security Notice</p>
+                           <p className="text-[12px] text-rose-800 font-medium leading-relaxed">
+                             This is a temporary password. The member should log in and change it immediately.
+                           </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-4">
+                         <Button onClick={handleCopyPassword} className={cn("flex-1 h-11 rounded-sm font-semibold text-[12px] transition-all shadow-sm", copySuccess ? "bg-emerald-600 text-white hover:bg-emerald-700" : "bg-white border border-[#e8edf5] text-[#1a3a6b] hover:bg-slate-50")}>
+                            {copySuccess ? "Password Copied" : "Copy Password"}
+                         </Button>
+                         <Button onClick={handleNewReset} className="flex-1 h-11 bg-slate-900 hover:bg-black text-white rounded-sm font-semibold text-[12px] shadow-sm transition-all flex items-center justify-center gap-2">
+                           Reset Another Password <ArrowRight className="w-4 h-4 text-orange-500" />
+                         </Button>
+                      </div>
+                   </CardContent>
+                </Card>
+              ) : (
+                <Card className="rounded-sm border border-[#e8edf5] shadow-sm bg-white overflow-hidden">
+                   <CardHeader className="p-8 border-b border-[#e8edf5] bg-slate-50/50">
+                      <div className="flex items-center justify-between">
+                         <div className="space-y-2">
+                            <CardTitle className="text-xl font-bold text-[#1a3a6b] tracking-tight leading-none">Select Member</CardTitle>
+                            <CardDescription className="text-[12px] font-medium text-slate-500 mt-1">
+                               Search and select the member whose password needs to be reset
+                            </CardDescription>
+                         </div>
+                         <div className="w-10 h-10 bg-[#1a3a6b] rounded-sm flex items-center justify-center shadow-sm">
+                            <Activity className="w-5 h-5 text-orange-500" />
+                         </div>
+                      </div>
+                   </CardHeader>
+                   <CardContent className="p-8 space-y-8">
+                      <div className="space-y-2">
+                         <label className="text-[11px] font-semibold text-slate-500">Search Members</label>
+                         <div className="relative">
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                            <Input
+                               type="text"
+                               placeholder="Search by name, email, or SFA ID..."
+                               value={searchQuery}
+                               onChange={(e) => setSearchQuery(e.target.value)}
+                               className="pl-12 h-11 bg-white border-[#e8edf5] rounded-sm text-[12px] font-medium focus:ring-0 transition-all shadow-inner text-[#1a3a6b]"
+                            />
+                         </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-[11px] font-semibold text-slate-500">Select Member</label>
+                        <Select value={selectedMember?._id} onValueChange={(v) => setSelectedMember(members.find(m => m._id === v))}>
+                           <SelectTrigger className="h-11 rounded-sm bg-white border-[#e8edf5] px-4 font-medium text-[12px] text-[#1a3a6b] shadow-sm transition-all">
+                              <SelectValue placeholder="Select a member..." />
+                           </SelectTrigger>
+                           <SelectContent className="rounded-sm border-[#e8edf5] shadow-xl max-h-[400px]">
+                              {filteredMembers.length === 0 ? (
+                                <div className="p-6 flex flex-col items-center gap-2 opacity-50">
+                                   <Zap className="w-5 h-5 text-slate-400" />
+                                   <p className="text-[11px] font-medium text-slate-500">No members found</p>
+                                </div>
+                              ) : (
+                                filteredMembers.map((member) => (
+                                  <SelectItem key={member._id} value={member._id} className="p-3 rounded-sm focus:bg-slate-50 transition-all">
+                                     <div className="flex items-center gap-4">
+                                        <Avatar className="w-8 h-8 rounded-sm shadow-sm shrink-0">
+                                           <AvatarImage src={member.avatar} />
+                                           <AvatarFallback className="bg-[#1a3a6b] text-white font-bold text-[10px]">
+                                              {member.name?.[0]?.toUpperCase()}
+                                           </AvatarFallback>
+                                        </Avatar>
+                                        <div className="space-y-1 text-left">
+                                           <p className="font-semibold text-[13px] tracking-tight leading-none text-[#1a3a6b]">{member.name}</p>
+                                           <p className="text-[11px] font-medium text-slate-400 leading-none">{member.sfaId || member.email}</p>
+                                        </div>
+                                     </div>
+                                  </SelectItem>
+                                ))
+                              )}
+                           </SelectContent>
+                        </Select>
+                      </div>
+
+                      {selectedMember && (
+                        <div className="p-6 bg-slate-50/50 rounded-sm border border-[#e8edf5] relative overflow-hidden animate-in slide-in-from-bottom-4 duration-500">
+                           <div className="absolute top-0 left-0 w-1 h-full bg-orange-500" />
+                           <p className="text-[11px] font-semibold text-slate-500 mb-4 leading-none">Selected Member</p>
+                           <div className="flex items-center gap-5">
+                              <Avatar className="w-14 h-14 rounded-sm shadow-sm relative z-10 border border-[#e8edf5]">
+                                 <AvatarImage src={selectedMember.avatar} />
+                                 <AvatarFallback className="bg-orange-500 text-white font-bold text-lg">
+                                    {selectedMember.name?.[0].toUpperCase()}
+                                 </AvatarFallback>
+                              </Avatar>
+                              <div className="space-y-1.5">
+                                 <p className="text-lg font-bold text-[#1a3a6b] tracking-tight leading-none">{selectedMember.name}</p>
+                                 <div className="flex flex-wrap items-center gap-3">
+                                    <p className="text-[12px] font-medium text-slate-500 leading-none">{selectedMember.email}</p>
+                                    <Badge className="bg-[#1a3a6b] text-white px-2 py-0.5 rounded-sm font-semibold text-[10px] shadow-sm hover:bg-[#1a3a6b]">SFA-{selectedMember.sfaId || "N/A"}</Badge>
+                                 </div>
+                              </div>
+                           </div>
+                        </div>
+                      )}
+
+                      <Button
+                        onClick={handleResetPassword}
+                        disabled={!selectedMember || resetPasswordMutation.isPending}
+                        className="w-full h-12 bg-slate-900 hover:bg-black text-white rounded-sm font-semibold text-[13px] shadow-sm transition-all flex items-center justify-center gap-2"
+                      >
+                         {resetPasswordMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4 text-orange-500" />}
+                         {resetPasswordMutation.isPending ? "Resetting Password..." : "Reset Password"}
+                      </Button>
+                   </CardContent>
+                </Card>
+              )}
+           </div>
+        </div>
 
         {/* Confirmation Dialog */}
         <AlertDialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Confirm Password Reset</AlertDialogTitle>
-              <AlertDialogDescription className="space-y-2">
-                <p>
-                  Are you sure you want to reset the password for{" "}
-                  <span className="font-semibold text-gray-800">{selectedMember?.name}</span>?
-                </p>
-                <p className="text-amber-600 font-medium">
-                  This will immediately invalidate their current password and log them out of all sessions.
-                </p>
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={confirmReset}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                Yes, Reset Password
-              </AlertDialogAction>
-            </AlertDialogFooter>
+          <AlertDialogContent className="rounded-sm border border-[#e8edf5] shadow-xl p-6 max-w-md bg-white overflow-hidden">
+             <AlertDialogHeader className="space-y-4">
+               <div className="w-12 h-12 bg-orange-50 rounded-full flex items-center justify-center mx-auto border border-orange-100">
+                  <ShieldAlert className="w-6 h-6 text-orange-500" />
+               </div>
+               <div className="space-y-2 text-center">
+                  <AlertDialogTitle className="text-lg font-bold text-[#1a3a6b]">Confirm Password Reset</AlertDialogTitle>
+                  <AlertDialogDescription className="text-[13px] font-medium text-slate-500 leading-relaxed">
+                    This will immediately invalidate the current password for <span className="font-semibold text-[#1a3a6b]">{selectedMember?.name}</span> and generate a new temporary password.
+                  </AlertDialogDescription>
+               </div>
+             </AlertDialogHeader>
+             <AlertDialogFooter className="mt-6 gap-3 sm:justify-center w-full">
+               <AlertDialogCancel className="w-full sm:w-auto h-10 px-6 border border-[#e8edf5] bg-white rounded-sm font-semibold text-[12px] text-slate-500 hover:bg-slate-50 transition-all">Cancel</AlertDialogCancel>
+               <AlertDialogAction
+                 onClick={confirmReset}
+                 className="w-full sm:w-auto h-10 px-6 bg-slate-900 hover:bg-black text-white rounded-sm font-semibold text-[12px] shadow-sm transition-all"
+               >
+                 Reset Password
+               </AlertDialogAction>
+             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
       </div>
-    </div>
+    </main>
   );
 }

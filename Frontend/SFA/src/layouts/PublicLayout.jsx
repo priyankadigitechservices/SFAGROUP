@@ -1,6 +1,7 @@
 import React from "react";
 import Header from "../pages/LandingPages/header"; // fix path as needed
 import Footer from "../pages/LandingPages/footer";
+import DeveloperFooter from "../components/DeveloperFooter";
 import { Outlet, useLocation } from "react-router-dom";
 
 export default function PublicLayout() {
@@ -17,7 +18,12 @@ export default function PublicLayout() {
       <main className={shouldHideLayout ? "p-0" : "p-0"}>
         <Outlet />
       </main>
-      {!shouldHideLayout && <Footer />}
+      {!shouldHideLayout && (
+        <>
+          <Footer />
+          <DeveloperFooter />
+        </>
+      )}
     </>
   );
 }

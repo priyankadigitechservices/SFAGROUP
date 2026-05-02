@@ -98,8 +98,15 @@ export const applyCollectionDeduction = async (data) => {
   return res.data;
 };
 
-export const reverseTransaction = async (transactionId, reason) => {
-  const res = await axiosInstance.post(`/wallet/admin/reverse/${transactionId}`, { reason });
+export const requestTransactionReversal = async (transactionId, formData) => {
+  const res = await axiosInstance.post(`/wallet/admin/request-reversal/${transactionId}`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data;
+};
+
+export const verifyTransactionReversal = async (requestId, status, remarks) => {
+  const res = await axiosInstance.post(`/wallet/central/verify-reversal/${requestId}`, { status, adminRemarks: remarks });
   return res.data;
 };
 

@@ -1,4 +1,7 @@
 const { User } = require("../Models/userSchema");
+const { HQ } = require("../Models/headquarterSchema");
+const { Division } = require("../Models/divisionSchema");
+const { Zone } = require("../Models/zoneSchema");
 const { MemberContribution } = require("../Models/memberContributionSchema");
 const { Collection } = require("../Models/collectionSchema");
 const { Form } = require("../Models/Forms");
@@ -6,6 +9,7 @@ const { MemberAssignment } = require("../Models/memberSchema");
 const { MemberWallet } = require("../Models/walletSchema");
 const { SfaMembershipDetails } = require("../Models/membershipDetailsSchema");
 const { TransferRequest } = require("../Models/transferRequestSchema");
+const { DeactivationRequest } = require("../Models/deactivationRequestSchema");
 const FinancialHelpRequest = require("../Models/financialRequestSchema");
 const checkIdentityConflict = require("../utils/checkIdentityConflict");
 const FormReferenceNumberGenerator = require("../utils/FormReferenceNumberGenerator");
@@ -31,6 +35,8 @@ const manualMemberCreation = async (req, res) => {
       whatsappNumber,
       email,
       designation,
+      department,
+      subDepartment,
       bloodGroup,
       currentStatus,
       nominees,
@@ -72,9 +78,13 @@ const manualMemberCreation = async (req, res) => {
       throw new Error("IDENTITY_CONFLICT");
     }
 
-    const emailExists = await User.findOne({ email }).session(session);
-    if (emailExists) {
-      throw new Error("EMAIL_EXISTS");
+    const userExists = await User.findOne({ 
+      $or: [{ email: email.toLowerCase() }, { phone }] 
+    }).session(session);
+
+    if (userExists) {
+      if (userExists.email === email.toLowerCase()) throw new Error("EMAIL_EXISTS");
+      if (userExists.phone === phone) throw new Error("PHONE_EXISTS");
     }
 
     // 2. Generate Credentials
@@ -97,6 +107,8 @@ const manualMemberCreation = async (req, res) => {
       railway_zone: zone,
       hq,
       designation,
+      department,
+      subDepartment,
       role: ["Member"],
       membershipStatus: "pending",
       gender: gender || "not specified",
@@ -138,14 +150,22 @@ const manualMemberCreation = async (req, res) => {
 
     // 5. Create Application Form
     const parsedNominees = typeof nominees === "string" ? JSON.parse(nominees) : nominees || [];
+    const normalizedStatus = currentStatus?.trim().toLowerCase() || "working";
+    
+    // Status Validation
+    const allowedWorkingStatus = ["working", "railway sick", "private sick", "absent"];
+    if (!allowedWorkingStatus.includes(normalizedStatus)) {
+      throw new Error("INVALID_WORKING_STATUS");
+    }
 
     const newForm = new Form({
       userId: newUser._id,
+      createdBy: req.user.id, // Track who created this manual record
       formId: FormReferenceNumberGenerator("SFA"),
       formStatus: "pending",
       isActive: true,
       formName: "SFA Membership Enrollment (Manual Entry)",
-      workingStatus: currentStatus?.toLowerCase() || "working",
+      workingStatus: normalizedStatus,
       joiningDate: new Date(),
       currentStage: "HQ",
       formData: {
@@ -157,6 +177,9 @@ const manualMemberCreation = async (req, res) => {
         bloodGroup,
         dateOfBirth,
         whatsappNumber,
+        department,
+        subDepartment,
+        designation,
         hrmsScreenshot: hrmsFile.secure_url,
         chalakDalScreenshot: chalakDalFile.secure_url,
         profilePhoto: profilePhotoFile.secure_url,
@@ -236,7 +259,7 @@ const getLobbyAdminApplications = async (req, res) => {
     const skip = (page - 1) * limit;
 
     const matchCondition = {
-      "user.hq": new mongoose.Types.ObjectId(hq),
+      "user.hq": new mongoose.Types.ObjectId(hq.toString()),
     };
     // Filters
     const { appId, name, type, status, date } = req.query;
@@ -395,6 +418,17 @@ const updateLobbyApprovalStatus = async (req, res) => {
     }
 
     /* ===============================
+       MAKER-CHECKER VALIDATION
+    =============================== */
+    if (
+      form.createdBy && 
+      form.createdBy.toString() === reviewerId.toString() && 
+      !req.user.isImpersonating // Master Admins might impersonate but should still ideally follow rules, but we allow impersonation context as a bypass if needed
+    ) {
+      throw new Error("MAKER_CHECKER_VIOLATION");
+    }
+
+    /* ===============================
        RESET TO PENDING
     =============================== */
     if (status === "pending") {
@@ -531,6 +565,13 @@ console.log("hasConflict",hasConflict);
       });
     }
 
+    if (error.message === "MAKER_CHECKER_VIOLATION") {
+      return res.status(403).json({
+        success: false,
+        message: "Security Protocol: You cannot approve an application that you manually created yourself.",
+      });
+    }
+
     if (error.message === "FORM_NOT_FOUND") {
       return res.status(404).json({
         success: false,
@@ -553,7 +594,7 @@ const getAllMembers = async (req, res) => {
   try {
     const hq = req.user.hq;
     const members = await User.find(
-      { hq, role: "Member", sfaId: { $ne: null }, isActive: true },
+      { hq, role: "Member", sfaId: { $ne: null } },
       { password: 0, refreshToken: 0, __v: 0 }
     ); // Exclude sensitive fields
     res.status(200).json({
@@ -590,8 +631,8 @@ const getApplicationStatusCounts = async (req, res) => {
       { $unwind: "$user" },
       {
         $match: {
-          "user.hq": hqId,
-          formName: { $regex: /enrollment/i } // Specifically enrollment forms
+          "user.hq": new mongoose.Types.ObjectId(hqId.toString()),
+          formName: { $regex: /enrollment|application|amendment/i } 
         },
       },
       {
@@ -971,11 +1012,15 @@ const assignMembersToCoordinator = async (req, res) => {
         assignedBy,
       });
 
-      // ✔ Sync Member Wallet coordinator reference
+      // ✔ Sync Member Wallet coordinator reference and UNLOCK
       await MemberWallet.findOneAndUpdate(
         { memberId },
-        { coordinatorId: coordinatorId },
-        { upsert: false } // Only update if wallet already exists
+        { 
+          coordinatorId: coordinatorId,
+          isLocked: false,
+          lockReason: null
+        },
+        { upsert: false }
       );
 
       assignments.push(assignment);
@@ -1172,6 +1217,94 @@ const getAllCoordinatorAssignments = async (req, res) => {
   }
 };
 
+/**
+ * POST /request-member-deactivation
+ * HQ Admin requests Division Admin to deactivate a member
+ */
+const requestMemberDeactivation = async (req, res) => {
+  try {
+    const { memberId, reason, detailedReason, requestType } = req.body;
+    const { id: requesterId, hq: hqId, division: divisionId } = req.user;
+
+    if (!memberId || !reason) {
+      return res.status(400).json({ success: false, message: "Member ID and reason are required." });
+    }
+
+    const member = await User.findById(memberId);
+    if (!member) return res.status(404).json({ success: false, message: "Member not found." });
+    
+    // Authorization Check
+    if (member.hq.toString() !== hqId.toString()) {
+      return res.status(403).json({ success: false, message: "Unauthorized: Member belongs to a different HQ." });
+    }
+
+    // Prevent deactivating admins via this flow too
+    const ADMIN_ROLES = ["Master Admin", "Zone Admin", "Division Admin", "HQ Admin"];
+    if (member.role.some(r => ADMIN_ROLES.includes(r))) {
+      return res.status(403).json({ success: false, message: "Administrative accounts cannot be deactivated through this workflow." });
+    }
+
+    // Check for pending request
+    const existingRequest = await DeactivationRequest.findOne({ userId: memberId, status: "pending" });
+    if (existingRequest) {
+      return res.status(400).json({ success: false, message: "A request is already pending for this member." });
+    }
+
+    // Handle Proof Document Upload (if provided)
+    let proofDocumentUrl = "";
+    if (req.file) {
+      try {
+        const result = await uploadToCloudinary(req.file.buffer);
+        proofDocumentUrl = result.secure_url;
+      } catch (uploadError) {
+        console.error("Cloudinary upload error in deactivation request:", uploadError);
+      }
+    }
+
+    const newRequest = new DeactivationRequest({
+      userId: memberId,
+      requestedBy: requesterId,
+      hqId,
+      divisionId,
+      requestType: requestType || "deactivation",
+      reason,
+      detailedReason,
+      proofDocument: proofDocumentUrl
+    });
+
+    await newRequest.save();
+
+    res.status(201).json({ 
+      success: true, 
+      message: "Deactivation request submitted successfully for Division Admin review.", 
+      request: newRequest 
+    });
+  } catch (error) {
+    console.error("Error requesting member deactivation:", error);
+    res.status(500).json({ success: false, message: "Server error while submitting deactivation request." });
+  }
+};
+
+/**
+ * GET /deactivation-requests
+ * Fetch deactivation requests for the current lobby
+ */
+const getLobbyDeactivationRequests = async (req, res) => {
+  try {
+    const hqId = req.user.hq;
+    const requests = await DeactivationRequest.find({ hqId })
+      .populate("userId", "name sfaId email phone")
+      .populate("requestedBy", "name")
+      .populate("reviewer", "name")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({ success: true, requests });
+  } catch (error) {
+    console.error("Error fetching lobby deactivation requests:", error);
+    res.status(500).json({ success: false, message: "Server error while fetching requests." });
+  }
+};
+
 const updateMemberActiveStatus = async (req, res) => {
   try {
     const { memberId, isActive, reason, period } = req.body;
@@ -1181,6 +1314,22 @@ const updateMemberActiveStatus = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "memberId and a boolean isActive status are required.",
+      });
+    }
+
+    // 1. Block Status Changes for Lobby Admin (Division Admin Authority Only)
+    if (req.user.currentRole === "HQ Admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Action Blocked: Only Division Admins have the authority to modify member active status. Please use the Deactivation Hub for requests.",
+      });
+    }
+
+    // 2. Prevent Self-Deactivation
+    if (memberId === req.user.id) {
+      return res.status(400).json({
+        success: false,
+        message: "Security Protocol Violation: Self-deactivation is not permitted.",
       });
     }
 
@@ -1201,8 +1350,20 @@ const updateMemberActiveStatus = async (req, res) => {
       });
     }
 
+    // 2. Prevent deactivating administrative roles
+    const ADMIN_ROLES = ["Master Admin", "Zone Admin", "Division Admin", "HQ Admin"];
+    const hasAdminRole = user.role.some(r => ADMIN_ROLES.includes(r));
+    
+    if (hasAdminRole && !isActive) {
+       return res.status(403).json({
+         success: false,
+         message: "Operational Restriction: Deactivating an administrative account is forbidden via this protocol.",
+       });
+    }
+
     // Update user status and add to history
     user.isActive = isActive;
+    user.membershipStatus = isActive ? "approved" : "suspended";
     user.statusHistory.push(newHistoryEntry);
 
     // If reactivating: reset joining date in membership details to "new joining time"
@@ -1290,6 +1451,25 @@ const terminateMembership = async (req, res) => {
         success: false, 
         message: "Unauthorized: Member does not belong to your HQ." 
       });
+    }
+
+    // 2.1 Prevent Self-Termination
+    if (memberId === req.user.id) {
+      return res.status(400).json({
+        success: false,
+        message: "Security Protocol Violation: Self-termination is not permitted.",
+      });
+    }
+
+    // 2.2 Prevent terminating administrative roles
+    const ADMIN_ROLES = ["Master Admin", "Zone Admin", "Division Admin", "HQ Admin"];
+    const hasAdminRole = member.role.some(r => ADMIN_ROLES.includes(r));
+    
+    if (hasAdminRole) {
+       return res.status(403).json({
+         success: false,
+         message: "Operational Restriction: Terminating an administrative account is forbidden via this protocol.",
+       });
     }
 
     // 3. Update Membership Record
@@ -1632,6 +1812,174 @@ const getHQOperationalStats = async (req, res) => {
   }
 };
 
+/**
+ * Get Collections for the HQ Admin's Division
+ */
+const getLobbyCollections = async (req, res) => {
+  try {
+    const adminId = req.user.id;
+    const admin = await User.findById(adminId).populate('hq');
+    if (!admin || !admin.hq) return res.status(400).json({ success: false, message: "No HQ assigned" });
+
+    const divisionId = admin.hq.division || admin.division;
+    const collections = await Collection.find({ division: divisionId })
+      .populate("beneficiaryId", "name email phone hrmsId avatar")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return res.status(200).json({ success: true, data: collections });
+  } catch (error) {
+    logger.error("Error fetching lobby collections:", error);
+    res.status(500).json({ success: false, message: "Server Error" });
+  }
+};
+
+const Announcement = require("../Models/announcementSchema");
+
+const createAnnouncement = async (req, res) => {
+  try {
+    const { title, message, priority, rolesAllowedToView, scope, type } = req.body;
+    const { id: userId, hq } = req.user;
+
+    if (!title || !message) {
+      return res.status(400).json({ error: "Title and message are required" });
+    }
+
+    if (!hq) {
+      return res.status(400).json({ error: "User HQ is required to create announcement" });
+    }
+
+    const newAnnouncement = new Announcement({
+      title: title.trim(),
+      message: message.trim(),
+      createdBy: userId,
+      rolesAllowedToView: rolesAllowedToView?.length ? rolesAllowedToView : ["Member", "HQ Admin"],
+      rolesAllowedToCreate: ["HQ Admin"],
+      priority: priority || "Medium",
+      announcementType: type || "General",
+      targetScope: scope || "HQ",
+      targetHQ: new mongoose.Types.ObjectId(hq)
+    });
+    
+    await newAnnouncement.save();
+    res.status(201).json({ message: "Announcement created successfully", announcement: newAnnouncement });
+  } catch (error) {
+    console.error("Error creating announcement:", error);
+    res.status(500).json({ error: "Failed to create announcement" });
+  }
+};
+
+const getAnnouncements = async (req, res) => {
+  try {
+    const announcements = await Announcement.find({
+      createdBy: req.user.id,
+    })
+      .populate("targetHQ", "name")
+      .populate("createdBy", "name");
+
+    const allAnnouncements = announcements.map((ann) => ({
+      id: ann.announcementId,
+      title: ann.title,
+      content: ann.message,
+      date: ann.createdAt.toISOString().split("T")[0],
+      author: ann.createdBy?.name || "Unknown",
+      priority: ann.priority,
+      status: ann.isActive ? "Active" : "Inactive",
+      hq: ann.targetHQ?.name || "N/A",
+      rolesAllowedToView: ann.rolesAllowedToView || [],
+    }));
+
+    return res.status(200).json({ success: true, count: announcements.length, allAnnouncements });
+  } catch (error) {
+    console.error("Error fetching announcements:", error);
+    return res.status(500).json({ error: "Failed to fetch announcements" });
+  }
+};
+
+const getAnnounementById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const announcement = await Announcement.findOne({ announcementId: id })
+      .populate("createdBy", "name")
+      .populate("targetHQ", "name")
+      .lean();
+
+    if (!announcement) {
+      return res.status(404).json({ success: false, message: "Announcement not found" });
+    }
+
+    const formattedAnnouncement = {
+      announcementId: announcement.announcementId,
+      title: announcement.title,
+      content: announcement.message,
+      date: announcement.createdAt.toISOString().split("T")[0],
+      author: announcement.createdBy?.name || "Unknown",
+      priority: announcement.priority,
+      status: announcement.isActive ? "Active" : "Inactive",
+      hq: announcement.targetHQ?.name || null,
+      rolesAllowedToView: announcement.rolesAllowedToView || [],
+      rolesAllowedToCreate: announcement.rolesAllowedToCreate || [],
+    };
+
+    return res.status(200).json({ success: true, announcement: formattedAnnouncement });
+  } catch (error) {
+    console.error("Error fetching announcement:", error);
+    return res.status(500).json({ success: false, message: "Failed to fetch announcement" });
+  }
+};
+
+const deleteAnnouncement = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const announcement = await Announcement.findOne({ announcementId: id });
+    if (!announcement) {
+      return res.status(404).json({ success: false, message: "Announcement not found" });
+    }
+
+    if (announcement.createdBy.toString() !== req.user.id && req.user.currentRole !== "HQ Admin") {
+      return res.status(403).json({ success: false, message: "Unauthorized to delete this announcement" });
+    }
+
+    await Announcement.deleteOne({ announcementId: id });
+    return res.status(200).json({ success: true, message: "Announcement deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting announcement:", error);
+    return res.status(500).json({ success: false, message: "Failed to delete announcement", error: error.message });
+  }
+};
+
+const updateAnnouncement = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, message, priority, rolesAllowedToView, scope } = req.body;
+
+    let existingAnnouncement = await Announcement.findOne({ announcementId: id });
+    if (!existingAnnouncement && mongoose.Types.ObjectId.isValid(id)) {
+      existingAnnouncement = await Announcement.findById(id);
+    }
+    
+    if (!existingAnnouncement) {
+      return res.status(404).json({ error: "Announcement not found" });
+    }
+
+    if (existingAnnouncement.createdBy.toString() !== req.user.id) {
+      return res.status(403).json({ error: "You are not authorized to update this announcement" });
+    }
+
+    if (title) existingAnnouncement.title = title.trim();
+    if (message) existingAnnouncement.message = message.trim();
+    if (priority) existingAnnouncement.priority = priority;
+    if (rolesAllowedToView?.length) existingAnnouncement.rolesAllowedToView = rolesAllowedToView;
+    if (scope) existingAnnouncement.targetScope = scope;
+
+    const updatedAnnouncement = await existingAnnouncement.save();
+    res.status(200).json({ message: "Announcement updated successfully", announcement: updatedAnnouncement });
+  } catch (error) {
+    console.error("Error updating announcement:", error);
+    res.status(500).json({ error: "Failed to update announcement" });
+  }
+};
+
 module.exports = {
   getLobbyAdminApplications,
   updateLobbyApprovalStatus,
@@ -1646,6 +1994,8 @@ module.exports = {
   unassignMemberFromCollectionCoordinator,
   getAllCoordinatorAssignments,
   updateMemberActiveStatus,
+  requestMemberDeactivation,
+  getLobbyDeactivationRequests,
   updateProfilePhoto,
   terminateMembership,
   resetMemberPassword,
@@ -1654,4 +2004,10 @@ module.exports = {
   getPastMembers,
   getHQCollectionProgress,
   getHQOperationalStats,
+  getLobbyCollections,
+  createAnnouncement,
+  getAnnouncements,
+  getAnnounementById,
+  deleteAnnouncement,
+  updateAnnouncement
 };

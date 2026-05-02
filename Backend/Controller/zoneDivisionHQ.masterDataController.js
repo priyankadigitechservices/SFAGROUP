@@ -20,7 +20,7 @@ const getAllZonesIncludingInactive = async (req, res) => {
       .find({})
       .select("_id name code description isActive");
     
-    return res.status(200).json(zones);
+    return res.status(200).json({ success: true, data: zones });
   } catch (error) {
     console.error("Error fetching all zones:", error);
     return res.status(500).json({
@@ -41,7 +41,7 @@ const getAllZones = async (req, res) => {
       .find({ isActive: true })
       .select("_id name code description");
     
-    return res.status(200).json(zones);
+    return res.status(200).json({ success: true, data: zones });
   } catch (error) {
     console.error("Error fetching zones:", error);
     return res.status(500).json({
@@ -312,7 +312,7 @@ const getAllDivisionsIncludingInactive = async (req, res) => {
       .populate("zone", "name code")
       .select("_id name code description zone isActive");
     
-    return res.status(200).json(divisions);
+    return res.status(200).json({ success: true, data: divisions });
   } catch (error) {
     console.error("Error fetching all divisions:", error);
     return res.status(500).json({
@@ -334,7 +334,7 @@ const getAllDivisions = async (req, res) => {
       .populate("zone", "name code")
       .select("_id name code description zone");
     
-    return res.status(200).json(divisions);
+    return res.status(200).json({ success: true, data: divisions });
   } catch (error) {
     console.error("Error fetching divisions:", error);
     return res.status(500).json({
@@ -366,7 +366,7 @@ const getDivisionsByZone = async (req, res) => {
       .populate("zone", "name code")
       .select("_id name code zone");
     
-    return res.status(200).json(divisions);
+    return res.status(200).json({ success: true, data: divisions });
   } catch (error) {
     console.error("Error fetching divisions:", error);
     return res.status(500).json({
@@ -640,10 +640,10 @@ const getAllHQsIncludingInactive = async (req, res) => {
   try {
     const hqs = await HQ
       .find({})
-      .populate("division", "name code")
+      .populate("division", "name code zone")
       .select("_id name code description division isActive");
     
-    return res.status(200).json(hqs);
+    return res.status(200).json({ success: true, data: hqs });
   } catch (error) {
     console.error("Error fetching all HQs:", error);
     return res.status(500).json({
@@ -662,10 +662,10 @@ const getAllHQs = async (req, res) => {
   try {
     const hqs = await HQ
       .find({ isActive: true })
-      .populate("division", "name code")
+      .populate("division", "name code zone")
       .select("_id name code description division");
     
-    return res.status(200).json(hqs);
+    return res.status(200).json({ success: true, data: hqs });
   } catch (error) {
     console.error("Error fetching HQs:", error);
     return res.status(500).json({
@@ -694,10 +694,10 @@ const getHQsByDivision = async (req, res) => {
 
     const hqs = await HQ
       .find({ division: divisionId, isActive: true })
-      .populate("division", "name code")
+      .populate("division", "name code zone")
       .select("_id name code division");
     
-    return res.status(200).json(hqs);
+    return res.status(200).json({ success: true, data: hqs });
   } catch (error) {
     console.error("Error fetching HQs:", error);
     return res.status(500).json({

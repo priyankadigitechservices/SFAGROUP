@@ -1,4 +1,4 @@
-import { Train, Eye, EyeOff, CheckCircle2, XCircle } from "lucide-react";
+import { Train, Eye, EyeOff, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useForm, Controller } from "react-hook-form";
@@ -7,7 +7,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import TnC from "./TnC";
-import DeveloperFooter from "../../components/DeveloperFooter";
+
+import { toast } from "react-toastify";
 
 import { CalendarIcon, AlertCircle } from "lucide-react";
 import {
@@ -41,18 +42,20 @@ import { useQuery } from "@tanstack/react-query";
 import { getYearOptions } from "@/utils/dateUtils";
 import { MONTHS } from "@/utils/dateUtils";
 import useAuth from "../../hook/authHook";
+import { useMembershipConfig } from "@/hooks/useMembershipConfig";
 
 export default function Register() {
   const { signupMutation } = useAuth();
 
   const yearOptions = getYearOptions();
 
-  const [month, setMonth] = useState(0);
+  const [month, setMonth] = useState(new Date().getMonth());
   const [year, setYear] = useState(new Date().getFullYear() - 18);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isTnCOpen, setIsTnCOpen] = useState(false);
+  const [showLocationHint, setShowLocationHint] = useState(false);
 
   const {
     register,
@@ -85,6 +88,31 @@ export default function Register() {
   const selectedDivision = watch("division");
   const selectedDepartment = watch("department");
   const selectedSubDepartment = watch("subDepartment");
+
+  // Dynamic Membership Config
+  const { data: ageConfig } = useMembershipConfig(selectedDivision === "base" ? "global" : selectedDivision, selectedZone || "global", "membership_rules");
+  const { data: statusConfig } = useMembershipConfig(selectedDivision === "base" ? "global" : selectedDivision, selectedZone || "global", "membership_status_rules");
+
+  const minAge = ageConfig?.config?.minJoinAge || 18;
+  const maxAge = ageConfig?.config?.maxJoinAge || 60;
+  
+  const statusRules = statusConfig?.config || {
+    allowActiveJoin: true,
+    allowSickJoin: true,
+    allowSuspendedJoin: false,
+    allowLeaveJoin: true
+  };
+
+  // Calendar Restrictions (Strict)
+  const today = new Date();
+  const maxDateLimit = new Date(today.getFullYear() - minAge, today.getMonth(), today.getDate());
+  const minDateLimit = new Date(today.getFullYear() - maxAge, today.getMonth(), today.getDate());
+
+  // Dynamic Year Options based on rules
+  const dynamicYearOptions = Array.from(
+    { length: maxAge - minAge + 1 },
+    (_, i) => (today.getFullYear() - minAge - i).toString()
+  );
 
   // ---------- Fetch Zones / Divisions / Headquarters from API ----------
   const fetchZones = async () => {
@@ -161,20 +189,24 @@ export default function Register() {
     enabled: !!selectedDivision,
   });
   const onSubmit = (data) => {
-    signupMutation.mutate(data);
-    reset({
-      Name: "",
-      email: "",
-      dob: null,
-      phone: "",
-      password: "",
-      confirmPassword: "",
-      zone: "",
-      division: "",
-      hq: "",
-      department: "",
-      subDepartment: "",
-      designation: "", // ✅ explicitly reset to controlled empty value
+    signupMutation.mutate(data, {
+      onSuccess: () => {
+        reset({
+          Name: "",
+          email: "",
+          dob: null,
+          phone: "",
+          password: "",
+          confirmPassword: "",
+          zone: "",
+          division: "",
+          hq: "",
+          department: "",
+          subDepartment: "",
+          designation: "",
+          hasAcceptedTnC: false,
+        });
+      }
     });
   };
 
@@ -187,6 +219,9 @@ export default function Register() {
   useEffect(() => {
     // When division changes, clear hq
     setValue("hq", "");
+    if (selectedDivision) {
+      setShowLocationHint(false);
+    }
   }, [selectedDivision, setValue]);
 
   useEffect(() => {
@@ -211,20 +246,22 @@ export default function Register() {
       }}
     >
       {/* Main Content - Flex Grow */}
-      <div className="flex-grow flex items-center justify-center py-8 px-4">
-        <Card className="w-full max-w-3xl shadow-2xl rounded-2xl overflow-hidden bg-white/90 backdrop-blur-md">
-          <CardHeader className="text-center bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-4 sm:p-6">
-            <div className="flex justify-center mb-2">
-              <Train className="w-10 h-10 text-white" />
+      <div className="flex-grow flex items-center justify-center py-6 px-4">
+        <Card className="w-full max-w-2xl shadow-2xl rounded-2xl overflow-hidden bg-white/95 backdrop-blur-md border-0">
+          <CardHeader className="text-center bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-700 text-white p-5">
+            <div className="flex justify-center mb-3">
+              <div className="p-3 bg-white/10 rounded-2xl backdrop-blur-sm border border-white/20">
+                <Train className="w-8 h-8 text-white" />
+              </div>
             </div>
-            <CardTitle className="text-lg sm:text-xl md:text-2xl font-bold text-white">
+            <CardTitle className="text-xl sm:text-2xl font-extrabold tracking-tight text-white mb-1">
               Join SFA
             </CardTitle>
-            <CardDescription className="text-sm sm:text-base text-blue-100">
-              Enter your details to create an account
+            <CardDescription className="text-xs sm:text-sm text-blue-100/90 font-medium">
+              Create your account to access the SFA portal
             </CardDescription>
           </CardHeader>
-          <CardContent className="p-6 sm:p-8 bg-white">
+          <CardContent className="p-6 sm:p-10 bg-white">
             <form
               onSubmit={handleSubmit(onSubmit)}
               className="flex flex-col md:grid md:grid-cols-2 gap-4"
@@ -244,9 +281,9 @@ export default function Register() {
                 )}
               </div>
               {/* Name */}
-              <div className="w-full mb-4">
-                <Label htmlFor="name" className="text-sm sm:text-base cursor-pointer">
-                  Name as per SFA (In Capital)
+              <div className="w-full mb-2">
+                <Label htmlFor="name" className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block cursor-pointer px-1">
+                  Full Name (In Capital Letters)
                 </Label>
                 <Input
                   id="name"
@@ -272,8 +309,8 @@ export default function Register() {
               </div>
 
               {/* Email */}
-              <div className="w-full mb-4">
-                <Label htmlFor="email" className="text-sm sm:text-base">
+              <div className="w-full mb-2">
+                <Label htmlFor="email" className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block px-1">
                   Email
                 </Label>
                 <Input
@@ -302,205 +339,9 @@ export default function Register() {
                 )}
               </div>
 
-              <Controller
-                control={control}
-                name="dob"
-                rules={{ required: "Date of Birth is required" }}
-                render={({ field }) => {
-                  // Calculate age from selected date with years, months, and days
-                  const calculateAge = (birthDate) => {
-                    if (!birthDate) return null;
-                    const today = new Date();
-                    const birth = new Date(birthDate);
-
-                    let years = today.getFullYear() - birth.getFullYear();
-                    let months = today.getMonth() - birth.getMonth();
-                    let days = today.getDate() - birth.getDate();
-
-                    // Adjust for negative days
-                    if (days < 0) {
-                      months--;
-                      const lastMonth = new Date(
-                        today.getFullYear(),
-                        today.getMonth(),
-                        0
-                      );
-                      days += lastMonth.getDate();
-                    }
-
-                    // Adjust for negative months
-                    if (months < 0) {
-                      years--;
-                      months += 12;
-                    }
-
-                    return { years, months, days };
-                  };
-
-                  const age = calculateAge(field.value);
-
-                  return (
-                    <div className="w-full mb-4">
-                      <Label htmlFor="dob" className="text-sm sm:text-base">
-                        Date of Birth
-                      </Label>
-                      <Popover
-                        open={isDatePickerOpen}
-                        onOpenChange={setIsDatePickerOpen}
-                      >
-                        <PopoverTrigger asChild>
-                          <Button
-                            type="button"
-                            variant={"outline"}
-                            className={cn(
-                              "w-full md:w-[240px] justify-start text-left font-normal transition-all",
-                              !field.value && "text-muted-foreground",
-                              errors.dob && "border-rose-500 bg-rose-50/10"
-                            )}
-                          >
-                            <CalendarIcon />
-                            {field.value ? (
-                              format(field.value, "PPP")
-                            ) : (
-                              <span>Pick a date</span>
-                            )}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent
-                          className="w-full flex h-fit flex-col gap-2 p-0 bg-white rounded-2xl z-10"
-                          align="start"
-                        >
-                          <div className="flex gap-2 p-2 justify-center">
-                            <Select
-                              onValueChange={(value) => setMonth(Number(value))}
-                              value={month.toString()}
-                            >
-                              <SelectTrigger className="w-full block md:w-[120px]">
-                                <SelectValue placeholder="Month" />
-                              </SelectTrigger>
-                              <SelectContent className="max-h-[200px] overflow-y-auto">
-                                <SelectGroup>
-                                  {MONTHS.map((m, i) => (
-                                    <SelectItem key={m} value={i.toString()}>
-                                      {m}
-                                    </SelectItem>
-                                  ))}
-                                </SelectGroup>
-                              </SelectContent>
-                            </Select>
-
-                            <Select
-                              onValueChange={(value) => setYear(value)}
-                              value={year.toString()}
-                            >
-                              <SelectTrigger className="w-full block md:w-[120px]">
-                                <SelectValue placeholder="Year" />
-                              </SelectTrigger>
-                              <SelectContent className="max-h-[200px] overflow-y-auto">
-                                <SelectGroup>
-                                  {yearOptions.map((y) => (
-                                    <SelectItem key={y} value={y}>
-                                      {y}
-                                    </SelectItem>
-                                  ))}
-                                </SelectGroup>
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          <Calendar
-                            mode="single"
-                            selected={field.value}
-                            onSelect={(date) => {
-                              field.onChange(date);
-                              setIsDatePickerOpen(false); // Close popover after selecting date
-                            }}
-                            initialFocus
-                            components={{
-                              // Hide the navigation buttons
-                              IconLeft: () => null,
-                              IconRight: () => null,
-                              Caption: () => null,
-                            }}
-                            month={new Date(year, month)}
-                          />
-                        </PopoverContent>
-                      </Popover>
-
-                      {/* Display calculated age */}
-                      {age !== null && (
-                        <p className="text-xs text-blue-600 mt-1.5 font-bold uppercase tracking-wider">
-                          Age: {age.years}Y, {age.months}M, {age.days}D
-                        </p>
-                      )}
-
-                      {errors.dob && (
-                        <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
-                          <AlertCircle className="h-3 w-3" /> {errors.dob.message}
-                        </p>
-                      )}
-                    </div>
-                  );
-                }}
-              />
-
-              {/* Phone Number with +91 */}
-              <div className="w-full mb-4">
-                <Label htmlFor="phone" className="text-sm sm:text-base">
-                  Phone Number
-                </Label>
-                <div className="flex items-center gap-2 w-full relative">
-                  <span className="w-16 sm:w-20 text-center px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-sm text-gray-700">
-                    +91
-                  </span>
-                  <div className="relative flex-1">
-                    <Input
-                      id="phone"
-                      type="tel"
-                      {...register("phone", {
-                        required: "Phone number is required",
-                        pattern: {
-                          value: /^[6-9]\d{9}$/,
-                          message: "Enter a valid 10-digit phone number",
-                        },
-                        validate: (value) =>
-                          !value || value.length <= 10 || "Phone number cannot exceed 10 digits",
-                      })}
-                      placeholder="Enter 10-digit phone number"
-                      className={cn(
-                        "w-full pr-10 transition-all duration-300",
-                        watch("phone")?.length === 10 && !errors.phone && "border-emerald-500 ring-emerald-500/20 bg-emerald-50/10 shadow-sm shadow-emerald-100",
-                        watch("phone")?.length > 10 && "border-rose-500 ring-2 ring-rose-500/30 bg-rose-50/10 focus-visible:ring-rose-500",
-                        errors.phone && "border-rose-500 bg-rose-50/10 focus-visible:ring-rose-500"
-                      )}
-                    />
-                    {watch("phone")?.length === 10 && !errors.phone && (
-                      <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-500 animate-in zoom-in duration-300" />
-                    )}
-                    {watch("phone")?.length > 10 && (
-                      <XCircle className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-rose-500 animate-in zoom-in duration-300" />
-                    )}
-                  </div>
-                </div>
-                {/* Digit counter */}
-                {(watch("phone")?.length ?? 0) > 0 && (
-                  <p className={cn(
-                    "text-[10px] font-black uppercase tracking-widest mt-1 text-right transition-colors duration-200",
-                    watch("phone")?.length > 10 ? "text-rose-600" : "text-gray-400"
-                  )}>
-                    {watch("phone")?.length}/10 digits
-                  </p>
-                )}
-                {errors.phone && (
-                  <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
-                    <AlertCircle className="h-3 w-3" /> {errors.phone.message}
-                  </p>
-                )}
-              </div>
-
               {/* Password */}
-              <div className="w-full mb-4">
-                <Label htmlFor="password" className="text-sm sm:text-base">
+              <div className="w-full mb-2">
+                <Label htmlFor="password" title="password" className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block px-1">
                   Password
                 </Label>
                 <div className="relative">
@@ -547,10 +388,11 @@ export default function Register() {
               </div>
 
               {/* Confirm Password */}
-              <div className="w-full mb-4">
+              <div className="w-full mb-2">
                 <Label
                   htmlFor="confirmPassword"
-                  className="text-sm sm:text-base"
+                  title="confirmPassword"
+                  className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block px-1"
                 >
                   Confirm Password
                 </Label>
@@ -588,14 +430,69 @@ export default function Register() {
                 )}
               </div>
 
+              {/* Phone Number with +91 */}
+              <div className="w-full mb-2">
+                <Label htmlFor="phone" className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block px-1">
+                  Phone Number
+                </Label>
+                <div className="flex items-center gap-2 w-full relative">
+                  <span className="w-16 sm:w-20 text-center px-3 py-2 bg-gray-100 border border-gray-300 rounded-md text-sm text-gray-700">
+                    +91
+                  </span>
+                  <div className="relative flex-1">
+                    <Input
+                      id="phone"
+                      type="tel"
+                      {...register("phone", {
+                        required: "Phone number is required",
+                        pattern: {
+                          value: /^[6-9]\d{9}$/,
+                          message: "Enter a valid 10-digit phone number",
+                        },
+                        validate: (value) =>
+                          !value || value.length <= 10 || "Phone number cannot exceed 10 digits",
+                      })}
+                      placeholder="10-digit mobile number"
+                      className={cn(
+                        "w-full pr-10 transition-all duration-300",
+                        watch("phone")?.length === 10 && !errors.phone && "border-emerald-500 ring-emerald-500/20 bg-emerald-50/10 shadow-sm shadow-emerald-100",
+                        watch("phone")?.length > 10 && "border-rose-500 ring-2 ring-rose-500/30 bg-rose-50/10 focus-visible:ring-rose-500",
+                        errors.phone && "border-rose-500 bg-rose-50/10 focus-visible:ring-rose-500"
+                      )}
+                    />
+                    {watch("phone")?.length === 10 && !errors.phone && (
+                      <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-500 animate-in zoom-in duration-300" />
+                    )}
+                    {watch("phone")?.length > 10 && (
+                      <XCircle className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-rose-500 animate-in zoom-in duration-300" />
+                    )}
+                  </div>
+                </div>
+                {/* Digit counter */}
+                {(watch("phone")?.length ?? 0) > 0 && (
+                  <p className={cn(
+                    "text-[10px] font-black uppercase tracking-widest mt-1 text-right transition-colors duration-200",
+                    watch("phone")?.length > 10 ? "text-rose-600" : "text-gray-400"
+                  )}>
+                    {watch("phone")?.length}/10 digits
+                  </p>
+                )}
+                {errors.phone && (
+                  <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                    <AlertCircle className="h-3 w-3" /> {errors.phone.message}
+                  </p>
+                )}
+              </div>
+
+
               {/* Railway Zone (fetched) */}
               <Controller
                 name="zone"
                 control={control}
                 rules={{ required: "Railway zone is required" }}
                 render={({ field }) => (
-                  <div className="w-full mb-4">
-                    <Label className="text-sm sm:text-base">Railway Zone</Label>
+                  <div className="w-full mb-2">
+                    <Label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block px-1">Zone</Label>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <SelectTrigger className={cn(
                         "w-full block transition-all",
@@ -640,8 +537,8 @@ export default function Register() {
                 control={control}
                 rules={{ required: "Division is required" }}
                 render={({ field }) => (
-                  <div className="w-full mb-4">
-                    <Label className="text-sm sm:text-base">Division</Label>
+                  <div className="w-full mb-2">
+                    <Label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block px-1">Division</Label>
                     <Select
                       onValueChange={field.onChange}
                       value={field.value}
@@ -696,8 +593,8 @@ export default function Register() {
                 control={control}
                 rules={{ required: "HQ is required" }}
                 render={({ field }) => (
-                  <div className="w-full mb-4">
-                    <Label className="text-sm sm:text-base">Headquarter</Label>
+                  <div className="w-full mb-2">
+                    <Label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block px-1">HQ</Label>
                     <Select
                       onValueChange={field.onChange}
                       value={field.value}
@@ -713,7 +610,7 @@ export default function Register() {
                               ? "Select division first"
                               : hqsLoading
                               ? "Loading hq..."
-                              : "Select Headquarter"
+                               : "Select HQ"
                           }
                         />
                       </SelectTrigger>
@@ -745,6 +642,256 @@ export default function Register() {
                 )}
               />
 
+              {/* Date of Birth (Moved here for contextual validation) */}
+              <Controller
+                control={control}
+                name="dob"
+                rules={{ 
+                  required: "Date of Birth is required",
+                  validate: (value) => {
+                    if (!value) return true;
+                    const birth = new Date(value);
+                    const today = new Date();
+                    let years = today.getFullYear() - birth.getFullYear();
+                    const m = today.getMonth() - birth.getMonth();
+                    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+                      years--;
+                    }
+                    if (years < minAge) return `Must be at least ${minAge} years old (Age Rule for selected Division)`;
+                    if (years >= maxAge) return `Must be less than ${maxAge} years old (Age Rule for selected Division)`;
+                    return true;
+                  }
+                }}
+                render={({ field }) => {
+                  const calculateAge = (birthDate) => {
+                    if (!birthDate) return null;
+                    const today = new Date();
+                    const birth = new Date(birthDate);
+
+                    let years = today.getFullYear() - birth.getFullYear();
+                    let months = today.getMonth() - birth.getMonth();
+                    let days = today.getDate() - birth.getDate();
+
+                    if (days < 0) {
+                      months--;
+                      const lastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+                      days += lastMonth.getDate();
+                    }
+                    if (months < 0) {
+                      years--;
+                      months += 12;
+                    }
+                    const yLabel = years === 1 ? "Year" : "Years";
+                    const mLabel = months === 1 ? "Month" : "Months";
+                    const dLabel = days === 1 ? "Day" : "Days";
+                    return `Age: ${years} ${yLabel}, ${months} ${mLabel}, ${days} ${dLabel}`;
+                  };
+
+                  const age = calculateAge(field.value);
+
+                  return (
+                    <div className="w-full mb-2 relative">
+                      <Label htmlFor="dob" className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block px-1 cursor-pointer">
+                        Date of Birth
+                      </Label>
+
+                      {showLocationHint && !selectedDivision && (
+                        <div className="absolute -top-12 left-0 right-0 z-20 animate-in slide-in-from-bottom-2 fade-in duration-300">
+                          <div className="bg-indigo-600 text-white text-[10px] font-bold py-2 px-3 rounded-lg shadow-lg flex items-center gap-2 mb-2 relative after:content-[''] after:absolute after:top-full after:left-4 after:border-8 after:border-t-indigo-600 after:border-x-transparent after:border-b-transparent">
+                            <AlertTriangle className="h-3 w-3" />
+                            Please select a Railway Division first
+                          </div>
+                        </div>
+                      )}
+
+                          <Popover
+                            open={isDatePickerOpen}
+                            onOpenChange={(open) => {
+                              if (open && !selectedDivision) {
+                                setShowLocationHint(true);
+                                // Auto-hide hint after 3 seconds
+                                setTimeout(() => setShowLocationHint(false), 3000);
+                                return;
+                              }
+                              setIsDatePickerOpen(open);
+                            }}
+                          >
+                            <PopoverTrigger asChild>
+                              <Button
+                                type="button"
+                                variant={"outline"}
+                                className={cn(
+                                  "w-full justify-start text-left font-normal transition-all duration-300",
+                                  !field.value && "text-muted-foreground",
+                                  errors.dob && "border-rose-500 bg-rose-50/10",
+                                  !selectedDivision && "opacity-60 cursor-not-allowed bg-gray-50/50"
+                                )}
+                              >
+                                <CalendarIcon className={cn("mr-2 h-4 w-4", !selectedDivision ? "text-gray-400" : "text-blue-600")} />
+                                {field.value ? (
+                                  format(field.value, "PPP")
+                                ) : (
+                                  <span>{selectedDivision ? "Pick a date" : "Pick Division First"}</span>
+                                )}
+                              </Button>
+                            </PopoverTrigger>
+                            <div className="mt-1 flex justify-between items-center px-1">
+                                {age && (
+                                    <span className="text-[10px] font-black text-blue-600 uppercase tracking-tighter bg-blue-50 px-2 py-0.5 rounded-full">
+                                        {age}
+                                    </span>
+                                )}
+                            </div>
+                        <PopoverContent
+                          className="w-[280px] sm:w-[320px] h-fit flex flex-col gap-0 p-0 bg-white rounded-2xl z-50 shadow-2xl border border-gray-100"
+                          align="start"
+                        >
+                          <div className="flex gap-2 p-3 justify-center bg-gray-50 border-b">
+                            <Select
+                              onValueChange={(value) => setMonth(Number(value))}
+                              value={month.toString()}
+                            >
+                              <SelectTrigger className="w-full block md:w-[120px] bg-white">
+                                <SelectValue placeholder="Month" />
+                              </SelectTrigger>
+                              <SelectContent className="max-h-[200px] overflow-y-auto">
+                                <SelectGroup>
+                                  {MONTHS.map((m, i) => (
+                                    <SelectItem key={m} value={i.toString()}>
+                                      {m}
+                                    </SelectItem>
+                                  ))}
+                                </SelectGroup>
+                              </SelectContent>
+                            </Select>
+
+                            <Select
+                              onValueChange={(value) => setYear(value)}
+                              value={year.toString()}
+                            >
+                              <SelectTrigger className="w-full block md:w-[120px] bg-white border-blue-100 hover:border-blue-300 transition-colors">
+                                <SelectValue placeholder="Year" />
+                              </SelectTrigger>
+                              <SelectContent className="max-h-[200px] overflow-y-auto">
+                                <SelectGroup>
+                                  {dynamicYearOptions.map((y) => (
+                                    <SelectItem key={y} value={y}>
+                                      {y}
+                                    </SelectItem>
+                                  ))}
+                                </SelectGroup>
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={(date) => {
+                              if (date) {
+                                field.onChange(date);
+                                setMonth(date.getMonth());
+                                setYear(date.getFullYear().toString());
+                                setIsDatePickerOpen(false);
+                              }
+                            }}
+                            disabled={(date) =>
+                              date > maxDateLimit || date < minDateLimit
+                            }
+                            initialFocus
+                            className="bg-white rounded-b-2xl p-4 border-t border-gray-100"
+                            components={{
+                              IconLeft: () => null,
+                              IconRight: () => null,
+                              Caption: () => null,
+                            }}
+                            month={new Date(year, month)}
+                          />
+                        </PopoverContent>
+                      </Popover>
+
+
+                      {errors.dob && (
+                        <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                          <AlertCircle className="h-3 w-3" /> {errors.dob.message}
+                        </p>
+                      )}
+
+                    </div>
+                  );
+                }}
+              />
+
+              <Controller
+                 name="serviceStatus"
+                 control={control}
+                 rules={{ 
+                   required: "Service status is required",
+                   validate: (value) => {
+                     if (!value) return true;
+                      const mapping = {
+                        "Working": statusRules.allowActiveJoin,
+                        "Railway Sick": statusRules.allowSickJoin,
+                        "Private Sick": statusRules.allowSuspendedJoin,
+                        "Absent": statusRules.allowLeaveJoin
+                      };
+                     if (mapping[value] === false) {
+                       return `Members on "${value}" status are currently not permitted to join in this Division.`;
+                     }
+                     return true;
+                   }
+                 }}
+                 render={({ field }) => (
+                    <div className="w-full mb-2">
+                      <Label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block px-1">Work Status</Label>
+                     <Select 
+                       onValueChange={field.onChange} 
+                       value={field.value}
+                       disabled={!selectedDivision}
+                     >
+                       <SelectTrigger className={cn(
+                         "w-full block transition-all",
+                         errors.serviceStatus && "border-rose-500 bg-rose-50/10",
+                         !selectedDivision && "opacity-50"
+                       )}>
+                          <SelectValue placeholder={selectedDivision ? "Select Status" : "Pick Division First"} />
+                       </SelectTrigger>
+                        <SelectContent className="rounded-xl border shadow-xl">
+                          <SelectItem value="Working" disabled={!statusRules.allowActiveJoin}>
+                            <div className="flex items-center justify-between w-full gap-4 min-w-[180px]">
+                              <span className="font-medium text-slate-700">Working</span>
+                              {!statusRules.allowActiveJoin && <span className="text-[8px] font-black text-rose-500 uppercase bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">Restricted</span>}
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="Railway Sick" disabled={!statusRules.allowSickJoin}>
+                            <div className="flex items-center justify-between w-full gap-4 min-w-[180px]">
+                              <span className="font-medium text-slate-700">Railway Sick</span>
+                              {!statusRules.allowSickJoin && <span className="text-[8px] font-black text-rose-500 uppercase bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">Restricted</span>}
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="Private Sick" disabled={!statusRules.allowSuspendedJoin}>
+                            <div className="flex items-center justify-between w-full gap-4 min-w-[180px]">
+                              <span className="font-medium text-slate-700">Private Sick</span>
+                              {!statusRules.allowSuspendedJoin && <span className="text-[8px] font-black text-rose-500 uppercase bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">Restricted</span>}
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="Absent" disabled={!statusRules.allowLeaveJoin}>
+                            <div className="flex items-center justify-between w-full gap-4 min-w-[180px]">
+                              <span className="font-medium text-slate-700">Absent</span>
+                              {!statusRules.allowLeaveJoin && <span className="text-[8px] font-black text-rose-500 uppercase bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">Restricted</span>}
+                            </div>
+                          </SelectItem>
+                        </SelectContent>
+                     </Select>
+                     {errors.serviceStatus && (
+                       <p className="text-rose-600 text-[10px] font-black uppercase tracking-widest mt-1.5 flex items-center gap-1 animate-in fade-in slide-in-from-top-1">
+                         <AlertCircle className="h-3 w-3" /> {errors.serviceStatus.message}
+                       </p>
+                     )}
+                   </div>
+                 )}
+               />
+
               {/* Designation */}
 
               {/* Department (fetched) */}
@@ -753,8 +900,8 @@ export default function Register() {
                 control={control}
                 rules={{ required: "Department is required" }}
                 render={({ field }) => (
-                  <div className="w-full mb-4">
-                    <Label className="text-sm sm:text-base">Department</Label>
+                  <div className="w-full mb-2">
+                    <Label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block px-1">Department</Label>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <SelectTrigger className={cn(
                         "w-full block transition-all",
@@ -801,9 +948,9 @@ export default function Register() {
                 control={control}
                 rules={{ required: "SubDepartment is required" }}
                 render={({ field }) => (
-                  <div className="w-full mb-4">
-                    <Label className="text-sm sm:text-base">
-                      SubDepartment
+                  <div className="w-full mb-2">
+                    <Label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block px-1">
+                      Unit / Sub-Dept
                     </Label>
                     <Select
                       onValueChange={field.onChange}
@@ -820,7 +967,7 @@ export default function Register() {
                               ? "Select department first"
                               : subDepartmentsLoading
                               ? "Loading subDepartments..."
-                              : "Select SubDepartment"
+                               : "Select Unit / Sub-Dept"
                           }
                         />
                       </SelectTrigger>
@@ -860,8 +1007,8 @@ export default function Register() {
                 control={control}
                 rules={{ required: "Designation is required" }}
                 render={({ field }) => (
-                  <div className="w-full mb-4">
-                    <Label className="text-sm sm:text-base">Designation</Label>
+                  <div className="w-full mb-2">
+                    <Label className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 block px-1">Designation</Label>
                     <Select
                       onValueChange={(value) => {
                         field.onChange(value);
@@ -1009,7 +1156,7 @@ export default function Register() {
       </div>
 
       {/* Developer Footer */}
-      <DeveloperFooter />
+
     </div>
   );
 }

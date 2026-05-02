@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, Users, AlertCircle } from "lucide-react";
 import axiosInstance from "@/services/api/api";
 import { assignCommitteeMembers } from "@/services/api/financialRequest.api";
+import { cn } from "@/lib/utils";
 
 export default function AssignCommitteeModal({ open, onClose, request, onSuccess }) {
   const [committeeMembers, setCommitteeMembers] = useState([]);
@@ -61,12 +62,12 @@ export default function AssignCommitteeModal({ open, onClose, request, onSuccess
 
   const handleSubmit = async () => {
     if (selectedMembers.length === 0) {
-      setError("Please select at least one general committee member");
+      setError("Please select at least one committee member");
       return;
     }
 
     if (selectedMembers.length < 3) {
-      setError("Please select at least 3 general committee members for proper review");
+      setError("Please select at least 3 committee members for proper review");
       return;
     }
 
@@ -84,7 +85,7 @@ export default function AssignCommitteeModal({ open, onClose, request, onSuccess
     } catch (error) {
       console.error("Assignment error:", error);
       toast.error(
-        error.response?.data?.message || "Failed to assign general committee members"
+        error.response?.data?.message || "Failed to assign committee members"
       );
     } finally {
       setSubmitting(false);
@@ -101,49 +102,57 @@ export default function AssignCommitteeModal({ open, onClose, request, onSuccess
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl">
-            <Users className="h-6 w-6 text-purple-600" />
-            Assign Committee Members
-          </DialogTitle>
-          <DialogDescription>
-            Select general committee members to review this financial aid request
-          </DialogDescription>
+      <DialogContent className="max-w-3xl max-h-[90vh] p-0 overflow-hidden bg-[#FDFDFF] border-none shadow-2xl rounded-sm flex flex-col">
+        <DialogHeader className="p-6 bg-white border-b border-[#e8edf5]">
+          <div className="flex items-center gap-4">
+            <div className="bg-[#1a3a6b] p-2.5 rounded-sm border border-[#e8edf5] shadow-sm">
+               <Users className="h-5 w-5 text-orange-500" />
+            </div>
+            <div>
+              <DialogTitle className="text-lg font-bold text-[#1a3a6b] tracking-tight leading-none">
+                Assign Committee
+              </DialogTitle>
+              <DialogDescription className="text-[12px] font-medium text-slate-500 mt-1">
+                Select members to review this financial request
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
-        <div className="space-y-4 flex-1 overflow-y-auto py-4">
+        <div className="p-6 space-y-6 flex-1 overflow-y-auto no-scrollbar">
           {/* Request Summary */}
-          <div className="p-4 bg-gray-50 rounded-lg border sticky top-0 z-10">
-            <h3 className="font-semibold text-gray-900 mb-2">Request Details</h3>
-            <div className="text-sm space-y-1">
-              <div className="flex justify-between">
-                <span className="text-gray-600">Member:</span>
-                <span className="font-medium">{request.memberName}</span>
+          <div className="p-5 bg-slate-50 border border-[#e8edf5] rounded-sm shadow-sm space-y-4">
+            <div className="flex items-center gap-2 border-b border-[#e8edf5] pb-3">
+               <div className="w-1 h-3 bg-orange-500 rounded-full" />
+               <h3 className="text-[12px] font-bold text-[#1a3a6b]">Request Summary</h3>
+            </div>
+            <div className="grid grid-cols-2 gap-6">
+              <div className="space-y-1">
+                <span className="text-[11px] font-semibold text-slate-500 block">Member</span>
+                <span className="text-[13px] font-bold text-[#1a3a6b]">{request?.memberName}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Period:</span>
-                <span className="font-medium">
-                  {request.requestMonth} {request.requestYear}
+              <div className="space-y-1">
+                <span className="text-[11px] font-semibold text-slate-500 block">Request Period</span>
+                <span className="text-[13px] font-bold text-[#1a3a6b] capitalize">
+                  {request?.requestMonth} {request?.requestYear}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Selection Info */}
-          <div className="flex items-center justify-between bg-blue-50 p-3 rounded-lg border border-blue-200">
-            <div className="flex items-center gap-2 text-sm text-blue-900">
-              <AlertCircle className="h-4 w-4" />
-              <span>
-                <strong>{selectedMembers.length}</strong> member(s) selected (minimum 3
-                recommended)
+          {/* Selection Control */}
+          <div className="flex items-center justify-between bg-[#1a3a6b] p-4 rounded-sm border border-[#e8edf5] shadow-sm">
+            <div className="flex items-center gap-3 text-white">
+              <AlertCircle className="h-4 w-4 text-orange-500" />
+              <span className="text-[12px] font-semibold">
+                <span className="text-orange-500 mr-1">{selectedMembers.length}</span> MEMBERS SELECTED (MINIMUM 3)
               </span>
             </div>
             <Button
               variant="ghost"
               size="sm"
               onClick={handleSelectAll}
-              className="text-blue-700 hover:text-blue-900 hover:bg-blue-100"
+              className="text-white hover:bg-white/10 rounded-sm font-semibold text-[11px]"
             >
               {selectedMembers.length === committeeMembers.length
                 ? "Deselect All"
@@ -152,55 +161,56 @@ export default function AssignCommitteeModal({ open, onClose, request, onSuccess
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
-              <AlertCircle className="h-4 w-4" />
-              {error}
+            <div className="flex items-center gap-3 p-3 bg-rose-50 border border-rose-100 rounded-sm">
+              <AlertCircle className="h-4 w-4 text-rose-500" />
+              <span className="text-[11px] font-semibold text-rose-600">{error}</span>
             </div>
           )}
 
-          {/* Committee Members List */}
-          {loading ? (
-            <div className="text-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-blue-600 mx-auto mb-4" />
-              <p className="text-gray-600">Loading general committee members...</p>
+          {/* Committee Members Grid */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 border-b border-[#e8edf5] pb-3">
+               <div className="w-1 h-3 bg-orange-500 rounded-full" />
+               <h3 className="text-[12px] font-bold text-[#1a3a6b]">Available Members</h3>
             </div>
-          ) : committeeMembers.length === 0 ? (
-            <div className="text-center py-8">
-              <Users className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-              <p className="text-gray-600">No general committee members available</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <Label className="text-base font-semibold">
-                Select Committee Members
-              </Label>
-              <div className="space-y-2 max-h-96 overflow-y-auto">
+            
+            {loading ? (
+              <div className="text-center py-12 bg-slate-50 rounded-sm border border-dashed border-[#e8edf5]">
+                <Loader2 className="h-8 w-8 animate-spin text-[#1a3a6b] mx-auto mb-4" strokeWidth={2} />
+                <p className="text-[12px] font-medium text-slate-500">Loading committee members...</p>
+              </div>
+            ) : committeeMembers.length === 0 ? (
+              <div className="text-center py-12 bg-slate-50 rounded-sm border border-dashed border-[#e8edf5]">
+                <Users className="h-10 w-10 text-slate-300 mx-auto mb-4" />
+                <p className="text-[12px] font-medium text-slate-500">No committee members found</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {committeeMembers.map((member) => (
                   <div
                     key={member._id}
-                    className={`flex items-start space-x-3 p-4 border rounded-lg cursor-pointer transition-colors ${
-                      selectedMembers.includes(member._id)
-                        ? "bg-purple-50 border-purple-300"
-                        : "hover:bg-gray-50"
-                    }`}
+                    className={cn(
+                       "flex items-start space-x-4 p-4 border rounded-sm cursor-pointer transition-all relative group",
+                       selectedMembers.includes(member._id) ? "bg-[#1a3a6b]/5 border-[#1a3a6b] shadow-sm" : "bg-white border-[#e8edf5] hover:border-[#1a3a6b]"
+                    )}
                     onClick={() => handleToggleMember(member._id)}
                   >
                     <Checkbox
                       id={member._id}
                       checked={selectedMembers.includes(member._id)}
                       onCheckedChange={() => handleToggleMember(member._id)}
-                      className="mt-1"
+                      className="mt-1 border-[#e8edf5] data-[state=checked]:bg-[#1a3a6b] data-[state=checked]:border-[#1a3a6b]"
                     />
-                    <div className="flex-1">
+                    <div className="flex-1 space-y-1.5">
                       <Label
                         htmlFor={member._id}
-                        className="font-medium text-gray-900 cursor-pointer"
+                        className="text-[13px] font-bold text-[#1a3a6b] cursor-pointer block leading-none pt-0.5"
                       >
                         {member.name}
                       </Label>
-                      <div className="text-sm text-gray-600 space-y-1 mt-1">
-                        <p>{member.designation?.name || "N/A"}</p>
-                        <p className="text-xs">
+                      <div className="space-y-1">
+                        <p className="text-[11px] font-semibold text-orange-500 capitalize">{member.designation?.name || "Member"}</p>
+                        <p className="text-[11px] font-medium text-slate-500 truncate">
                           {member.email} • {member.cmsId || member.hrmsId}
                         </p>
                       </div>
@@ -208,18 +218,18 @@ export default function AssignCommitteeModal({ open, onClose, request, onSuccess
                   </div>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        <DialogFooter className="border-t pt-4">
-          <Button variant="outline" onClick={handleClose} disabled={submitting}>
+        <DialogFooter className="p-6 bg-slate-50 border-t border-[#e8edf5] flex items-center justify-end gap-3">
+          <Button variant="outline" onClick={handleClose} disabled={submitting} className="h-10 px-6 bg-white border border-[#e8edf5] text-slate-500 hover:text-[#1a3a6b] rounded-sm font-semibold text-[12px] transition-all shadow-sm">
             Cancel
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={submitting || selectedMembers.length === 0}
-            className="bg-purple-600 hover:bg-purple-700"
+            className="h-10 px-8 bg-orange-500 hover:bg-orange-600 text-white rounded-sm font-semibold text-[12px] shadow-sm transition-all disabled:opacity-50"
           >
             {submitting ? (
               <>
@@ -229,7 +239,7 @@ export default function AssignCommitteeModal({ open, onClose, request, onSuccess
             ) : (
               <>
                 <Users className="mr-2 h-4 w-4" />
-                Assign {selectedMembers.length} Member(s)
+                Assign Members ({selectedMembers.length})
               </>
             )}
           </Button>

@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Users,
   Building,
@@ -16,7 +17,20 @@ import {
   ShieldAlert,
   TrendingUp,
   Activity,
-  Bell
+  Bell,
+  Search,
+  MapPin,
+  Mail,
+  Phone,
+  ExternalLink,
+  Target,
+  Shield,
+  ShieldCheck,
+  Loader2 as LoaderIcon,
+  User,
+  Landmark,
+  BadgeCheck,
+  Fingerprint
 } from "lucide-react";
 import {
   Card,
@@ -34,6 +48,8 @@ import { getDivisionDashboardStats } from "@/services/api/api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useQuery } from "@tanstack/react-query";
 import axiosInstance from "@/services/api/api";
+import StatsGrid from "@/components/profile/StatsGrid";
+import AnnouncementsPreview from "@/components/AnnouncementsPreview";
 import {
   Dialog,
   DialogContent,
@@ -49,10 +65,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, MapPin, Mail, Phone, ExternalLink, Loader2 as LoaderIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import AttachOverlay from "../LobbyAdmin/Announcement/CreateAnnouncementOverlay";
+import CreateAnnouncementPage from "../LobbyAdmin/Announcement/CreateAnnouncementPage";
 
 export default function DivisionDashboard() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
+
+  const CreateAnnouncementOverlay = useMemo(
+    () => AttachOverlay(CreateAnnouncementPage),
+    []
+  );
+
+  useEffect(() => {
+    if (searchParams.get("action") === "broadcast") {
+      setIsBroadcastOpen(true);
+    }
+  }, [searchParams]);
+
   const { data: dashboardStats, isLoading: statsLoading } = useQuery({
     queryKey: ["divisionDashboardStats"],
     queryFn: async () => {
@@ -78,7 +109,7 @@ export default function DivisionDashboard() {
     queryKey: ["divisionMembersList"],
     queryFn: async () => {
       const res = await axiosInstance.get("/division-admin/registry", {
-          params: { limit: 100 } // Get a good chunk for the pop-up
+          params: { limit: 100 }
       });
       return res.data;
     },
@@ -96,37 +127,37 @@ export default function DivisionDashboard() {
 
   const stats = [
     {
-      title: "SFA Members",
+      title: "Total Members",
       value: dashboardStats?.totalMembers || 0,
       icon: Users,
-      color: "text-blue-600",
-      bg: "bg-blue-50",
-      description: "Division Strength",
+      color: "text-orange-500",
+      bg: "bg-orange-50",
+      description: "Total Members in Division",
       onClick: () => setIsMemberModalOpen(true)
     },
     {
-      title: "Lobby HQs",
+      title: "Total HQs",
       value: dashboardStats?.totalHQs || 0,
       icon: Building,
-      color: "text-indigo-600",
-      bg: "bg-indigo-50",
-      description: "Functional lobby units"
+      color: "text-[#1a3a6b]",
+      bg: "bg-blue-50",
+      description: "Total HQs"
     },
     {
-      title: "Coordinators",
+      title: "Administrators",
       value: dashboardStats?.totalCoordinators || 0,
-      icon: Users, // Using Users as a placeholder for coordinators
+      icon: ShieldCheck,
       color: "text-emerald-600",
       bg: "bg-emerald-50",
-      description: "Collection Admins"
+      description: "Active Coordinators"
     },
     {
-      title: "Join Requests",
+      title: "New Applications",
       value: dashboardStats?.pendingJoinRequests || 0,
       icon: FileText,
       color: "text-amber-600",
       bg: "bg-amber-50",
-      description: "Awaiting ID Generation"
+      description: "Pending Approvals"
     },
     {
        title: "Help Requests",
@@ -134,34 +165,34 @@ export default function DivisionDashboard() {
        icon: Activity,
        color: "text-rose-600",
        bg: "bg-rose-50",
-       description: "Financial Aid Cases"
+       description: "Total Help Requests"
     },
     {
-       title: "Active Collection",
+       title: "Active Collections",
        value: dashboardStats?.activeCollectionsCount || 0,
        icon: Wallet,
        color: "text-purple-600",
        bg: "bg-purple-50",
-       description: "Ongoing cycles"
+       description: "Ongoing Collections"
     },
   ];
 
   const isLoading = statsLoading || appsLoading;
-  const isError = !dashboardStats && !statsLoading && !appsLoading; // Simple error check if queries fail
+  const isError = !dashboardStats && !statsLoading && !appsLoading;
 
   if (isError) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50/20 p-8">
-        <div className="bg-white p-12 rounded-[3rem] shadow-2xl text-center max-w-md border border-gray-100">
-           <div className="w-20 h-20 bg-rose-50 rounded-3xl flex items-center justify-center mx-auto mb-6">
-              <AlertTriangle className="w-10 h-10 text-rose-500" />
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#FDFDFF] p-6">
+        <div className="bg-white p-8 rounded-sm shadow-sm text-center max-w-md border border-[#e8edf5]">
+           <div className="w-16 h-16 bg-rose-50 rounded-sm flex items-center justify-center mx-auto mb-6">
+              <AlertTriangle className="w-8 h-8 text-rose-500" />
            </div>
-           <h2 className="text-2xl font-black text-gray-900 mb-2">Operational Outage</h2>
-           <p className="text-gray-400 font-bold text-sm leading-relaxed mb-8">
-             We encountered a synchronization error while fetching the divisional dossier. Please verify your connection.
+           <h2 className="text-xl font-black text-[#1a3a6b] uppercase tracking-tight mb-2">Connection Lost</h2>
+           <p className="text-slate-400 font-bold text-[9px] leading-relaxed mb-8 uppercase tracking-widest">
+             The dashboard is currently unable to connect to the server. Please check your internet connection and try again.
            </p>
-           <Button onClick={() => window.location.reload()} className="w-full py-6 bg-gray-900 rounded-2xl font-black text-xs uppercase tracking-[0.2em]">
-             Attempt Re-Synchronization
+           <Button onClick={() => window.location.reload()} className="w-full h-12 bg-slate-900 rounded-sm font-black text-[10px] uppercase tracking-[0.2em] shadow-sm hover:bg-black transition-all">
+             Retry Connection
            </Button>
         </div>
       </div>
@@ -170,336 +201,332 @@ export default function DivisionDashboard() {
 
   if (isLoading) {
     return (
-      <div className="p-8 space-y-8 animate-pulse bg-gray-50/20 min-h-screen">
+      <div className="max-w-[1700px] mx-auto p-6 space-y-6 animate-pulse">
           <div className="flex justify-between items-center mb-10">
-             <div className="h-10 w-64 bg-gray-200 rounded-2xl" />
-             <div className="h-10 w-40 bg-gray-200 rounded-2xl" />
+             <div className="h-12 w-64 bg-slate-100 rounded-sm" />
+             <div className="h-10 w-40 bg-slate-100 rounded-sm" />
           </div>
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-             {[...Array(4)].map((_, i) => <div key={i} className="h-40 bg-gray-200 rounded-[2rem]" />)}
-          </div>
-          <div className="grid gap-8 lg:grid-cols-2">
-             <div className="h-96 bg-gray-200 rounded-[2.5rem]" />
-             <div className="h-96 bg-gray-200 rounded-[2.5rem]" />
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+             {[...Array(6)].map((_, i) => <div key={i} className="h-40 bg-slate-100 rounded-sm" />)}
           </div>
       </div>
     );
   }
 
   return (
-    <main className="flex-1 p-4 md:p-8 lg:p-12 bg-gray-50/50 dark:from-gray-900 dark:to-black min-h-screen transition-colors duration-500">
-      <div className="max-w-[1600px] mx-auto space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <main className="min-h-screen bg-[#FDFDFF] p-4 lg:p-8 w-full pb-20 animate-in fade-in duration-700">
+      <div className="max-w-[1700px] mx-auto space-y-8">
         
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        {/* Dashboard Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-slate-100 pb-8">
+          <div className="flex items-center gap-6">
+            <div className="w-1.5 h-12 bg-[#1a3a6b] rounded-full hidden md:block"></div>
             <div>
-               <h1 className="text-4xl font-black text-gray-900 dark:text-white tracking-tight">Division Insights</h1>
-               <p className="text-gray-500 dark:text-gray-400 font-bold uppercase tracking-widest text-[10px] mt-1">Operational Analytics & Strategic Control</p>
+              <h1 className="text-3xl font-black text-[#1a3a6b] uppercase tracking-tighter leading-none mb-2">
+                Division <span className="text-orange-500">Dashboard</span>
+              </h1>
+              <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.3em] flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-orange-500" /> Administrative Hub: {dashboardStats?.admin?.name || "Division Administrator"}
+              </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-               <Button asChild variant="outline" className="rounded-2xl border-gray-200 dark:border-gray-800 shadow-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-800">
-                  <Link to="/division-admin/collection-cycle">
-                     <Calendar className="w-4 h-4 mr-2" />
-                     Aid Cycles
-                  </Link>
-               </Button>
-            </div>
+          </div>
         </div>
 
-        {/* Stats Grid */}
-         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {stats.map((stat, i) => (
-             <Card 
-                key={stat.title} 
-                onClick={stat.onClick}
-                className={`group border-none shadow-sm hover:shadow-2xl transition-all duration-500 rounded-[2rem] overflow-hidden bg-white dark:bg-gray-900 ${stat.onClick ? "cursor-pointer active:scale-95" : ""}`}
-                style={{ animationDelay: `${i * 0.1}s` }}
-             >
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                 <CardTitle className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500">
-                   {stat.title}
-                 </CardTitle>
-                 <div className={`p-3 rounded-2xl ${stat.bg} dark:bg-opacity-20 ${stat.color} group-hover:scale-110 transition-transform shadow-sm`}>
-                    <stat.icon className="h-5 w-5" />
-                 </div>
-               </CardHeader>
-                <CardContent>
-                 <div className="text-4xl font-black text-gray-900 dark:text-white leading-none mb-2">{stat.value}</div>
-                  <p className="text-xs text-gray-400 dark:text-gray-500 font-bold uppercase tracking-tighter">
-                     {stat.description}
-                  </p>
-                </CardContent>
-             </Card>
-          ))}
-        </div>
+        <StatsGrid stats={stats} />
 
         <div className="grid gap-8 lg:grid-cols-3">
-            {/* Visual Health */}
-           <Card className="lg:col-span-2 border-none shadow-sm rounded-[3rem] bg-white dark:bg-gray-900 overflow-hidden flex flex-col">
-              <CardHeader className="p-10 border-b border-gray-50 dark:border-gray-800 flex flex-row items-center justify-between bg-gradient-to-r from-indigo-50/30 dark:from-indigo-900/10 to-transparent">
-                 <div>
-                    <CardTitle className="text-xl font-black text-gray-900 dark:text-white">Application Throughput</CardTitle>
-                    <CardDescription className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">Monthly aid processing health</CardDescription>
+           <Card className="lg:col-span-2 border border-[#e8edf5] shadow-sm rounded-sm bg-white overflow-hidden flex flex-col">
+              <CardHeader className="p-6 border-b border-[#e8edf5] flex flex-row items-center justify-between bg-slate-50/30">
+                  <div>
+                    <CardTitle className="text-lg font-black text-[#1a3a6b] uppercase tracking-tight">Processing Activity</CardTitle>
+                    <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 mt-1">Recent system activity</p>
                  </div>
-                 <Badge className="bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-400 border-none px-4 py-1.5 rounded-full font-black text-[10px] uppercase">Review Required</Badge>
+                  <Badge className="bg-orange-500 text-white border-none px-3 py-0.5 rounded-sm font-black text-[8px] uppercase tracking-widest shadow-sm">System Active</Badge>
               </CardHeader>
-              <CardContent className="p-10 flex-1 flex flex-col justify-center gap-10">
-                 <div className="grid grid-cols-3 gap-10">
-                     <div className="text-center group">
-                        <p className="text-4xl font-black text-amber-500 group-hover:scale-110 transition-transform">{dashboardStats?.pendingJoinRequests || 0}</p>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mt-2">New Enrolments</p>
-                     </div>
-                     <div className="text-center group">
-                        <p className="text-4xl font-black text-emerald-600 group-hover:scale-110 transition-transform">{dashboardStats?.totalHelpRequests || 0}</p>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mt-2">Financial Cases</p>
-                     </div>
-                     <div className="text-center group">
-                        <p className="text-4xl font-black text-gray-900 dark:text-white group-hover:scale-110 transition-transform">{dashboardStats?.activeCollectionsCount || 0}</p>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mt-2">Active Cycles</p>
-                     </div>
+              <CardContent className="p-8 flex-1 flex flex-col justify-center gap-10">
+                 <div className="grid grid-cols-3 gap-6 text-center">
+                      <div className="space-y-2">
+                         <p className="text-3xl font-black text-orange-500 tabular-nums tracking-tight">{dashboardStats?.pendingJoinRequests || 0}</p>
+                         <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 leading-none">New Applications</p>
+                      </div>
+                      <div className="space-y-2 border-x border-[#e8edf5]">
+                         <p className="text-3xl font-black text-emerald-600 tabular-nums tracking-tight">{dashboardStats?.totalHelpRequests || 0}</p>
+                         <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 leading-none">Help Requests</p>
+                      </div>
+                      <div className="space-y-2">
+                         <p className="text-3xl font-black text-[#1a3a6b] tabular-nums tracking-tight">{dashboardStats?.activeCollectionsCount || 0}</p>
+                         <p className="text-[8px] font-black uppercase tracking-widest text-slate-400 leading-none">Active Collections</p>
+                      </div>
                  </div>
 
-                 <div className="space-y-8 mt-4">
+                 <div className="space-y-8">
                      <div className="space-y-3">
-                        <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
-                           <span className="text-gray-500 dark:text-gray-400">Processing Accuracy</span>
-                           <span className="text-indigo-600 dark:text-indigo-400">88% Target Reached</span>
+                        <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest">
+                            <span className="text-slate-400">Processing Accuracy</span>
+                           <span className="text-emerald-600">Accuracy: 88%</span>
                         </div>
-                        <Progress value={88} className="h-3 rounded-full bg-gray-100 dark:bg-gray-800" />
+                        <Progress value={88} className="h-2 rounded-sm bg-slate-50 border border-[#e8edf5]" />
                      </div>
                      <div className="space-y-3">
-                        <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
-                           <span className="text-gray-500 dark:text-gray-400">Collection Velocity</span>
-                           <span className="text-purple-600 dark:text-purple-400">72% Cycle Progress</span>
+                        <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest">
+                            <span className="text-slate-400">Cycle Velocity</span>
+                           <span className="text-orange-500">Completion: 72%</span>
                         </div>
-                        <Progress value={72} className="h-3 rounded-full bg-gray-100 dark:bg-gray-800">
-                           <div className="h-full bg-purple-500 rounded-full w-[72%]" />
-                        </Progress>
+                        <Progress value={72} className="h-2 rounded-sm bg-slate-50 border border-[#e8edf5]" />
                      </div>
                  </div>
               </CardContent>
            </Card>
 
-           {/* Quick Strategic Actions */}
            <div className="space-y-8 flex flex-col">
-              <Card className="border-none shadow-sm rounded-[3rem] bg-indigo-900 text-white p-10 flex-1 flex flex-col justify-between group overflow-hidden relative">
-                 <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-32 -mt-32 blur-3xl group-hover:bg-white/10 transition-colors" />
+              <Card className="border border-[#e8edf5] shadow-sm rounded-sm bg-[#1a3a6b] text-white p-8 flex-1 flex flex-col justify-between group overflow-hidden relative">
                  <div className="relative z-10">
-                    <div className="w-16 h-16 bg-white/10 rounded-3xl flex items-center justify-center mb-8 border border-white/10">
-                       <ShieldAlert className="w-8 h-8 text-indigo-300" />
+                    <div className="w-12 h-12 bg-white/10 rounded-sm flex items-center justify-center mb-8 border border-white/20 shadow-sm">
+                       <Shield className="w-6 h-6 text-orange-500" />
                     </div>
-                    <h2 className="text-3xl font-black leading-tight mb-4 text-white">Committee <br />Audit Pending</h2>
-                    <p className="text-indigo-200/80 font-medium text-sm leading-relaxed mb-10">You have unresolved audit flags in the recent collection cycle. Please review committee remarks.</p>
+                     <h2 className="text-2xl font-black leading-tight uppercase tracking-tight mb-4">Member Management</h2>
+                    <p className="text-blue-100/50 font-bold text-[9px] uppercase tracking-widest leading-relaxed mb-8">System identified structural flags within current collection cycle. Manual authorization requested.</p>
                  </div>
-                 <Button asChild className="relative z-10 w-full py-8 bg-white text-indigo-900 rounded-[1.5rem] font-black text-lg hover:bg-gray-100 transition-all border-none">
-                    <Link to="/division-admin/manage-committee">
-                       Go to Audit Hall <ArrowRight className="ml-2 w-6 h-6" />
+                 <Button asChild className="relative z-10 w-full h-12 bg-orange-500 text-white rounded-sm font-black text-[10px] uppercase tracking-[0.2em] hover:bg-orange-600 transition-all border-none shadow-sm">
+                     <Link to="/division-admin/manage-committee">
+                       View Members <ArrowRight className="ml-2 w-4 h-4" />
                     </Link>
                  </Button>
               </Card>
 
-               {/* Mini Quick Access */}
               <div className="grid grid-cols-2 gap-4">
                  {[
-                   { label: "Announcements", icon: Bell, link: "/division-admin/announcements", bg: "bg-white dark:bg-gray-900", text: "text-gray-900 dark:text-white" },
-                   { label: "Lobby List", icon: Building, link: "/division-admin/lobbies", bg: "bg-white dark:bg-gray-900", text: "text-gray-900 dark:text-white" },
-                   { label: "Reports", icon: BarChart3, link: "/division-admin/reports", bg: "bg-white dark:bg-gray-900", text: "text-gray-900 dark:text-white" },
-                   { label: "Manage Staff", icon: Users, link: "/division-admin/manage/lobby-admin-staff", bg: "bg-white dark:bg-gray-900", text: "text-gray-900 dark:text-white" },
+                   { label: "Announcements", icon: Bell, link: "/division-admin/announcements" },
+                   { label: "HQs List", icon: Building, link: "/division-admin/lobbies" },
+                   { label: "Reports", icon: BarChart3, link: "/division-admin/reports" },
+                   { label: "Team Oversight", icon: Users, link: "/division-admin/manage/lobby-admin-staff" },
                  ].map(action => (
-                    <Link key={action.label} to={action.link} className={`flex flex-col items-center gap-3 p-6 ${action.bg} ${action.text} rounded-[2rem] shadow-sm hover:shadow-xl transition-all group border-none`}>
-                       <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-2xl group-hover:scale-110 transition-transform">
-                          <action.icon className="w-5 h-5 text-indigo-600" />
+                    <Link key={action.label} to={action.link} className="flex flex-col items-center gap-3 p-6 bg-white text-[#1a3a6b] rounded-sm shadow-sm hover:bg-slate-50 transition-all group border border-[#e8edf5]">
+                       <div className="w-10 h-10 bg-slate-50 group-hover:bg-[#1a3a6b] group-hover:text-white rounded-sm flex items-center justify-center transition-all">
+                          <action.icon className="w-5 h-5" />
                        </div>
-                       <span className="text-[10px] font-black uppercase tracking-widest">{action.label}</span>
+                       <span className="text-[8px] font-black uppercase tracking-widest text-slate-400 group-hover:text-[#1a3a6b] transition-colors">{action.label}</span>
                     </Link>
                  ))}
               </div>
            </div>
         </div>
 
-        {/* Recent Applications Feed */}
-        <Card className="border-none shadow-sm rounded-[3rem] bg-white dark:bg-gray-900 overflow-hidden">
-           <CardHeader className="p-10 border-b border-gray-50 dark:border-gray-800 flex flex-row items-center justify-between">
-              <div>
-                 <CardTitle className="text-xl font-black text-gray-900 dark:text-white">Recent Applications</CardTitle>
-                 <CardDescription className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500 mt-1">Latest divisional submissions processed</CardDescription>
-              </div>
-              <Button variant="ghost" size="sm" asChild className="rounded-xl font-black text-indigo-600 dark:text-indigo-400 hover:bg-gray-100 dark:hover:bg-gray-800">
-                 <Link to="/division-admin/applications">Inspect Entire Archive <ArrowRight className="ml-2 w-4 h-4" /></Link>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Button asChild className="h-12 bg-white border border-[#e8edf5] text-[#1a3a6b] rounded-sm font-black text-[10px] uppercase tracking-[0.2em] shadow-sm hover:bg-slate-50 transition-all border-l-4 border-l-orange-500">
+                <Link to="/division-admin/applications">
+                   <BadgeCheck className="w-5 h-5 mr-3 text-orange-500" />
+                   View Applications
+                </Link>
               </Button>
-           </CardHeader>
-           <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                 <table className="w-full text-sm">
-                    <thead>
-                       <tr className="bg-gray-50/50 dark:bg-gray-800/40">
-                          <th className="text-left font-black p-6 pl-10 uppercase text-[10px] tracking-widest text-gray-400 dark:text-gray-500">Reference ID</th>
-                          <th className="text-left font-black p-6 uppercase text-[10px] tracking-widest text-gray-400 dark:text-gray-500">Applicant Details</th>
-                          <th className="text-left font-black p-6 uppercase text-[10px] tracking-widest text-gray-400 dark:text-gray-500">Aid Type</th>
-                          <th className="text-left font-black p-6 uppercase text-[10px] tracking-widest text-gray-400 dark:text-gray-500">Processing Stage</th>
-                          <th className="text-right font-black p-6 pr-10 uppercase text-[10px] tracking-widest text-gray-400 dark:text-gray-500">Action</th>
-                       </tr>
-                    </thead>
-                     <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+              <Button onClick={() => setIsBroadcastOpen(true)} className="h-12 bg-[#1a3a6b] text-white rounded-sm font-black text-[10px] uppercase tracking-[0.2em] shadow-sm hover:bg-black transition-all border-l-4 border-l-orange-500">
+                 <Bell className="w-5 h-5 mr-3 text-orange-500" />
+                 Send Notification
+              </Button>
+            </div>
+
+            <Card className="rounded-sm border border-[#e8edf5] shadow-sm bg-white overflow-hidden">
+               <CardHeader className="bg-slate-900 text-white px-6 py-5">
+                  <div className="flex items-center gap-4">
+                     <div className="w-10 h-10 rounded-sm bg-white/10 flex items-center justify-center border border-white/20">
+                        <Activity className="h-5 w-5 text-orange-500" />
+                     </div>
+                     <div>
+                        <CardTitle className="text-lg font-black uppercase tracking-tight">Recent Applications</CardTitle>
+                        <p className="text-[8px] text-white/50 font-black uppercase tracking-[0.2em] mt-1">Recent joining and help requests</p>
+                     </div>
+                  </div>
+               </CardHeader>
+               <CardContent className="p-0">
+                  <Table>
+                      <TableHeader className="bg-slate-50 border-b border-[#e8edf5]">
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead className="font-black text-[9px] uppercase tracking-[0.2em] text-slate-400 pl-6 py-4">Applicant Name</TableHead>
+                          <TableHead className="font-black text-[9px] uppercase tracking-[0.2em] text-slate-400 py-4">Type</TableHead>
+                          <TableHead className="font-black text-[9px] uppercase tracking-[0.2em] text-orange-500 py-4">Status</TableHead>
+                          <TableHead className="font-black text-[9px] uppercase tracking-[0.2em] text-slate-400 py-4 text-right pr-6">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                        {(recentApps || []).map((app) => (
-                          <tr key={app._id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors group">
-                             <td className="p-6 pl-10 font-black text-indigo-600 dark:text-indigo-400 text-xs font-mono">{app.formId}</td>
-                             <td className="p-6">
-                                <div className="flex items-center gap-4">
-                                   <Avatar className="w-10 h-10 rounded-2xl ring-2 ring-white dark:ring-gray-800 shadow-sm border border-gray-100 dark:border-gray-800">
-                                      <AvatarImage src={app.user?.profilePhoto} />
-                                      <AvatarFallback className="bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 font-black text-xs">
-                                         {app.user?.name?.slice(0, 2).toUpperCase()}
-                                      </AvatarFallback>
-                                   </Avatar>
-                                   <div>
-                                      <p className="font-black text-gray-900 dark:text-white text-sm leading-tight">{app.user?.name}</p>
-                                      <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-widest mt-0.5">{app.user?.sfaId}</p>
-                                   </div>
+                            <TableRow key={app._id} className="hover:bg-slate-50/50 transition-all group">
+                            <TableCell className="pl-6 py-5">
+                              <div className="flex items-center gap-4">
+                                <Avatar className="w-10 h-10 rounded-sm border-2 border-white shadow-sm">
+                                  <AvatarImage src={app.member?.avatar} />
+                                  <AvatarFallback className="bg-slate-100 text-[#1a3a6b] font-black text-[10px]">
+                                    {app.member?.name?.[0]}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div>
+                                  <p className="font-black text-[#1a3a6b] uppercase tracking-tight text-[11px] leading-none mb-1.5">{app.member?.name}</p>
+                                  <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">#{app.member?.sfaId || "PENDING_ID"}</p>
                                 </div>
-                             </td>
-                             <td className="p-6">
-                                <Badge variant="outline" className="text-[10px] font-black uppercase border-gray-200 dark:border-gray-800 border shadow-sm px-3 py-1 bg-white dark:bg-gray-900 text-gray-900 dark:text-white">
-                                   {app.formName}
-                                </Badge>
-                             </td>
-                             <td className="p-6">
-                                <Badge className={`text-[9px] font-black uppercase px-3 py-1 border-none shadow-sm ${
-                                   app.adminStatus === 'approved' ? 'bg-emerald-50 text-emerald-600' : 
-                                   app.adminStatus === 'rejected' ? 'bg-rose-50 text-rose-600' : 
-                                   'bg-amber-50 text-amber-600'
-                                }`}>
-                                   {app.adminStatus || app.formStatus || 'Under Review'}
-                                </Badge>
-                             </td>
-                             <td className="p-6 pr-10 text-right">
-                                <Button variant="ghost" size="sm" asChild className="rounded-xl font-black text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-white hover:bg-indigo-50 dark:hover:bg-gray-800">
-                                   <Link to={`/division-admin/applications`}>
-                                      Details <ArrowRight className="ml-1 h-3 w-3" />
-                                   </Link>
-                                </Button>
-                             </td>
-                          </tr>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                               <div className="flex flex-col gap-1.5">
+                                  <Badge variant="outline" className="font-black text-[8px] px-2 py-0.5 rounded-sm uppercase tracking-widest bg-slate-50 border-[#e8edf5] w-max">
+                                     {app.type}
+                                  </Badge>
+                                  <span className="text-[8px] font-bold text-slate-300 uppercase flex items-center gap-1.5">
+                                     <Clock className="w-3 h-3" /> {new Date(app.createdAt).toLocaleDateString()}
+                                  </span>
+                               </div>
+                            </TableCell>
+                            <TableCell>
+                               <div className="flex items-center gap-2">
+                                  <div className="h-1.5 w-1.5 bg-amber-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
+                                  <span className="text-[9px] font-black text-amber-600 uppercase tracking-[0.1em]">Pending</span>
+                               </div>
+                            </TableCell>
+                            <TableCell className="text-right pr-6">
+                              <Button asChild className="h-9 px-6 rounded-sm bg-white border border-[#e8edf5] text-[#1a3a6b] font-black text-[9px] uppercase tracking-widest shadow-sm hover:bg-slate-50 transition-all">
+                                <Link to={`/division-admin/applications?id=${app._id}`}>View Details</Link>
+                              </Button>
+                            </TableCell>
+                          </TableRow>
                        ))}
-                       {(recentApps || []).length === 0 && (
-                          <tr>
-                             <td colSpan="5" className="p-20 text-center text-gray-400 font-bold italic">No divisional activity recorded in this window</td>
-                          </tr>
-                       )}
-                    </tbody>
-                 </table>
+                    </TableBody>
+                 </Table>
+               </CardContent>
+               <div className="px-6 py-5 bg-slate-50/50 border-t border-[#e8edf5] flex justify-center">
+                  <Button asChild variant="link" className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] hover:text-[#1a3a6b] transition-all">
+                    <Link to="/division-admin/applications">View All Applications <ArrowRight className="ml-2 w-3 h-3" /></Link>
+                  </Button>
+               </div>
+            </Card>
+          </div>
+
+          <div className="space-y-8">
+            <Card className="rounded-sm border border-[#e8edf5] shadow-sm bg-white overflow-hidden relative group">
+               <CardHeader className="p-6 border-b border-[#e8edf5]">
+                  <div className="flex justify-between items-center">
+                     <div className="space-y-1">
+                        <CardTitle className="text-lg font-black text-[#1a3a6b] uppercase tracking-tight">Recent Activity</CardTitle>
+                        <CardDescription className="text-[9px] font-black text-slate-400 uppercase tracking-widest italic">Real-time system alerts</CardDescription>
+                     </div>
+                     <Activity className="h-5 w-5 text-orange-500" />
+                  </div>
+               </CardHeader>
+               <CardContent className="p-6 space-y-6">
+                  {[
+                    { text: "System update completed successfully", time: "2m ago", icon: CheckCircle, color: "text-emerald-500" },
+                    { text: "3 applications are pending review", time: "14m ago", icon: AlertTriangle, color: "text-amber-500" },
+                    { text: "System maintenance scheduled", time: "1h ago", icon: ShieldCheck, color: "text-blue-500" },
+                  ].map((event, i) => (
+                    <div key={i} className="flex gap-4 p-4 rounded-sm bg-slate-50/50 border border-[#e8edf5] hover:bg-white transition-all shadow-sm">
+                       <event.icon className={cn("h-5 w-5 mt-0.5", event.color)} />
+                       <div>
+                          <p className="text-[11px] font-bold text-slate-600 leading-tight">{event.text}</p>
+                          <p className="text-[8px] font-black text-slate-300 uppercase tracking-widest mt-1.5">{event.time}</p>
+                       </div>
+                    </div>
+                  ))}
+               </CardContent>
+               <CardFooter className="p-6 pt-0">
+                  <Button variant="ghost" className="w-full h-10 rounded-sm font-black text-[9px] uppercase tracking-widest text-slate-400 hover:text-[#1a3a6b] hover:bg-slate-50 italic">
+                     View Activity History <ChevronRight className="ml-2 h-3 h-3" />
+                  </Button>
+               </CardFooter>
+            </Card>
+          </div>
+        </div>
+
+        <Dialog open={isBroadcastOpen} onOpenChange={setIsBroadcastOpen}>
+           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 border-none rounded-sm bg-transparent shadow-2xl">
+              <CreateAnnouncementOverlay onClose={() => setIsBroadcastOpen(false)} />
+           </DialogContent>
+        </Dialog>
+
+        <Dialog open={isMemberModalOpen} onOpenChange={setIsMemberModalOpen}>
+           <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden p-0 border-none rounded-sm bg-white shadow-2xl flex flex-col">
+              <div className="bg-[#1a3a6b] p-8 text-white relative overflow-hidden flex-shrink-0">
+                 <div className="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+                    <div className="flex items-center gap-6">
+                       <div className="bg-white/10 p-3 rounded-sm backdrop-blur-md border border-white/20">
+                          <Users className="w-6 h-6 text-orange-500" />
+                       </div>
+                       <div>
+                          <h2 className="text-2xl font-black uppercase tracking-tight leading-none">Member List</h2>
+                          <p className="text-[9px] font-black text-white/50 uppercase tracking-[0.2em] mt-2">List of verified members: {filteredMembers.length} Records</p>
+                       </div>
+                    </div>
+                    
+                    <div className="relative w-full md:w-80 group">
+                       <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 w-4 h-4" />
+                       <Input 
+                          placeholder="Search by name or ID..."
+                          value={memberSearch}
+                          onChange={(e) => setMemberSearch(e.target.value)}
+                          className="pl-10 h-10 bg-white/5 border-white/10 rounded-sm text-[10px] font-black uppercase tracking-widest text-white placeholder:text-white/20 focus:bg-white/10 focus:border-orange-500/50 transition-all shadow-inner"
+                       />
+                    </div>
+                 </div>
               </div>
-           </CardContent>
-        </Card>
+              <div className="flex-1 overflow-y-auto p-0">
+                <Table>
+                   <TableHeader className="bg-slate-50 border-b border-[#e8edf5]">
+                     <TableRow>
+                       <TableHead className="font-black text-[9px] uppercase tracking-[0.2em] text-slate-400 pl-8">Applicant Name</TableHead>
+                       <TableHead className="font-black text-[9px] uppercase tracking-[0.2em] text-slate-400">HQ/Lobby</TableHead>
+                       <TableHead className="font-black text-[9px] uppercase tracking-[0.2em] text-slate-400">SFA ID</TableHead>
+                       <TableHead className="font-black text-[9px] uppercase tracking-[0.2em] text-slate-400 text-right pr-8">Actions</TableHead>
+                     </TableRow>
+                   </TableHeader>
+                   <TableBody>
+                     {filteredMembers.map((m) => (
+                       <TableRow key={m.member._id}>
+                         <TableCell className="pl-8 py-6">
+                            <div className="flex items-center gap-4">
+                               <Avatar className="w-10 h-10 rounded-sm border-2 border-white shadow-sm">
+                                  <AvatarImage src={m.member.avatar} />
+                                  <AvatarFallback className="bg-slate-100 text-[#1a3a6b] font-black text-[10px] uppercase">
+                                     {m.member.name?.[0]}
+                                  </AvatarFallback>
+                               </Avatar>
+                               <div>
+                                  <p className="font-black text-[#1a3a6b] uppercase tracking-tight text-[11px] mb-1">{m.member.name}</p>
+                                  <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.2em]">{m.member.email}</p>
+                               </div>
+                            </div>
+                         </TableCell>
+                         <TableCell>
+                            <div className="flex items-center gap-2">
+                               <MapPin className="w-3 h-3 text-orange-500" />
+                               <span className="text-[10px] font-black text-[#1a3a6b] uppercase">{m.member.hq?.name || 'CENTRAL'}</span>
+                            </div>
+                         </TableCell>
+                         <TableCell>
+                            <Badge className="bg-blue-50 text-blue-700 border-blue-100 rounded-sm font-black text-[8px] px-2 py-0.5 uppercase tracking-widest">SFA: {m.member.sfaId}</Badge>
+                         </TableCell>
+                         <TableCell className="text-right pr-8">
+                            <Button asChild className="h-8 rounded-sm bg-white border border-[#e8edf5] text-[#1a3a6b] font-black text-[9px] uppercase hover:bg-slate-50 shadow-sm">
+                               <Link to={`/division-admin/registry?filter=${m.member.name}`}>View Member</Link>
+                            </Button>
+                         </TableCell>
+                       </TableRow>
+                     ))}
+                   </TableBody>
+                </Table>
+              </div>
+           </DialogContent>
+        </Dialog>
+      </div>
+    </main>
+  );
+}
 
-       </div>
-
-       {/* Member Registry Pop-up */}
-       <Dialog open={isMemberModalOpen} onOpenChange={setIsMemberModalOpen}>
-          <DialogContent className="max-w-[95vw] sm:max-w-[92vw] lg:max-w-[1450px] w-full rounded-[3rem] p-0 overflow-hidden border-none shadow-2xl bg-white/95 backdrop-blur-xl max-h-[88vh] flex flex-col">
-            <DialogHeader className="p-8 md:p-12 lg:p-16 bg-gradient-to-br from-blue-600 to-indigo-800 text-white relative">
-                <div className="absolute top-0 right-0 p-12 opacity-10">
-                   <Users className="w-32 h-32" />
-                </div>
-                <DialogTitle className="text-3xl font-black tracking-tight">Member Registry</DialogTitle>
-                <DialogDescription className="text-blue-100 font-bold uppercase tracking-widest text-xs mt-2">
-                    Live Personnel Database Context: {dashboardStats?.lobby || 'Ambala Division'}
-                </DialogDescription>
-
-                <div className="mt-8 relative max-w-md">
-                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50" />
-                   <Input 
-                      placeholder="Search by name, SFA ID, or email..."
-                      value={memberSearch}
-                      onChange={(e) => setMemberSearch(e.target.value)}
-                      className="pl-11 bg-white/10 border-white/20 text-white placeholder:text-white/40 rounded-2xl h-12 focus-visible:ring-white/30"
-                   />
-                </div>
-            </DialogHeader>
-
-            <div className="flex-1 overflow-y-auto p-6">
-                {membersLoading ? (
-                   <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-                      <LoaderIcon className="w-10 h-10 animate-spin mb-4" />
-                      <p className="font-bold uppercase tracking-widest text-[10px]">Retrieving Division Member Roll...</p>
-                   </div>
-                ) : (
-                   <div className="rounded-3xl border border-gray-100 bg-white overflow-hidden shadow-sm">
-                      <Table>
-                        <TableHeader>
-                           <TableRow className="bg-gray-50/50 hover:bg-gray-50/50 border-gray-100">
-                              <TableHead className="font-black p-4 uppercase text-[10px] tracking-widest text-gray-400 w-[40px]">#</TableHead>
-                              <TableHead className="font-black p-4 uppercase text-[10px] tracking-widest text-gray-400">Member Identity</TableHead>
-                              <TableHead className="font-black p-4 uppercase text-[10px] tracking-widest text-gray-400">HQ Hub</TableHead>
-                              <TableHead className="font-black p-4 uppercase text-[10px] tracking-widest text-gray-400">Identity Tokens</TableHead>
-                              <TableHead className="font-black p-4 uppercase text-[10px] tracking-widest text-gray-400">Action</TableHead>
-                           </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                           {filteredMembers.map((m, idx) => (
-                              <TableRow key={m.member._id} className="hover:bg-blue-50/30 transition-colors border-gray-50">
-                                 <TableCell className="p-4 text-xs font-bold text-gray-400">{idx + 1}</TableCell>
-                                 <TableCell className="p-4">
-                                    <div className="flex items-center gap-3">
-                                       <Avatar className="w-10 h-10 rounded-xl shadow-sm border border-gray-100">
-                                          <AvatarImage src={m.member.Avatar || m.member.avatar} />
-                                          <AvatarFallback className="bg-blue-50 text-blue-600 font-black text-[10px]">
-                                             {m.member.name?.slice(0, 2).toUpperCase()}
-                                          </AvatarFallback>
-                                       </Avatar>
-                                       <div>
-                                          <p className="font-black text-gray-900 text-sm leading-tight">{m.member.name}</p>
-                                          <div className="flex items-center gap-2 mt-1">
-                                             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1">
-                                                <Mail className="w-2.5 h-2.5" /> {m.member.email}
-                                             </p>
-                                          </div>
-                                       </div>
-                                    </div>
-                                 </TableCell>
-                                 <TableCell className="p-4">
-                                    <div className="flex items-center gap-2">
-                                       <div className="p-1.5 bg-indigo-50 rounded-lg text-indigo-600">
-                                          <MapPin className="w-3.5 h-3.5" />
-                                       </div>
-                                       <span className="text-xs font-black text-gray-700 tracking-tight">{m.member.hq?.name || 'Main Division'}</span>
-                                    </div>
-                                 </TableCell>
-                                 <TableCell className="p-4">
-                                    <div className="flex flex-wrap gap-2">
-                                       <Badge variant="outline" className="text-[9px] font-black uppercase text-blue-700 bg-blue-50 border-blue-100">SFA: {m.member.sfaId || 'PENDING'}</Badge>
-                                       <Badge variant="outline" className="text-[9px] font-black uppercase text-gray-600 bg-gray-50 border-gray-100">
-                                          <Phone className="w-2.5 h-2.5 mr-1" /> {m.member.phone}
-                                       </Badge>
-                                    </div>
-                                 </TableCell>
-                                 <TableCell className="p-4">
-                                    <Button asChild variant="ghost" size="sm" className="rounded-xl h-8 text-[10px] font-black uppercase text-blue-600 hover:bg-blue-50 hover:text-blue-700">
-                                       <Link to={`/division-admin/registry?filter=${m.member.name}`}>
-                                          Dossier <ExternalLink className="ml-1 w-3 h-3" />
-                                       </Link>
-                                    </Button>
-                                 </TableCell>
-                              </TableRow>
-                           ))}
-                           {filteredMembers.length === 0 && (
-                              <TableRow>
-                                 <TableCell colSpan="5" className="p-10 text-center text-gray-400 font-bold italic">No matching members found in this division</TableCell>
-                              </TableRow>
-                           )}
-                        </TableBody>
-                      </Table>
-                   </div>
-                )}
-            </div>
-
-            <div className="p-6 bg-gray-50/50 border-t border-gray-100 flex justify-end">
-               <Button onClick={() => setIsMemberModalOpen(false)} variant="outline" className="rounded-2xl px-8 font-black text-[10px] uppercase tracking-widest border-gray-200">
-                  Dismiss Registry
-               </Button>
-            </div>
-          </DialogContent>
-       </Dialog>
-     </main>
-   );
- }
+function DashBannerField({ label, value, icon }) {
+  return (
+    <div className="px-8 py-6 flex flex-col gap-2">
+      <div className="flex items-center gap-3">
+        <div className="text-orange-500">{icon}</div>
+        <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">{label}</span>
+      </div>
+      <p className="text-sm font-black text-[#1a3a6b] uppercase tracking-tight leading-none ml-8">{value}</p>
+    </div>
+  );
+}

@@ -11,6 +11,7 @@ const {
   getZoneCollections,
   sendZoneNotification,
   getZoneNotifications,
+  getZoneHQs
 } = require("../Controller/zoneAdminController");
 
 // Dashboard
@@ -26,6 +27,8 @@ zoneAdminRouter.get("/collections", verifyAccessToken, verifyZoneAdmin, getZoneC
 // Notifications / Broadcast Center
 zoneAdminRouter.post("/send-notification", verifyAccessToken, verifyZoneAdmin, sendZoneNotification);
 zoneAdminRouter.get("/notifications", verifyAccessToken, verifyZoneAdmin, getZoneNotifications);
+
+zoneAdminRouter.get("/hqs", verifyAccessToken, verifyZoneAdmin, getZoneHQs);
 
 // Legacy
 zoneAdminRouter.get("/past-members", verifyAccessToken, verifyZoneAdmin, getPastMembers);

@@ -28,36 +28,36 @@ import { Progress } from "@/components/ui/progress";
 import { 
   Wallet, 
   Users, 
-  CheckCircle2, 
   Clock, 
   AlertCircle, 
   Search,
   ArrowUpRight,
   TrendingUp,
   Filter,
-  Download,
-  ShieldCheck
+  RefreshCw,
+  Loader2,
+  ShieldCheck,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 export default function HQCollectionMonitoring() {
   const [selectedCollection, setSelectedCollection] = useState("active");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // 1. Fetch Collections to choose from
   const { data: collections, isLoading: collectionsLoading } = useQuery({
     queryKey: ["collections"],
     queryFn: async () => {
-      const res = await axiosInstance.get("/divisonal/collections");
+      const res = await axiosInstance.get("/hq-admin/collections");
       return res.data.data;
     }
   });
 
-  // Helper to find the active collection ID
   const activeCollectionId = collections?.find(c => c.status === "open")?._id;
 
-  // 2. Fetch Progress Data
-  const { data: progressData, isLoading: progressLoading } = useQuery({
+  const { data: progressData, isLoading: progressLoading, refetch, isRefetching } = useQuery({
     queryKey: ["hq-collection-progress", selectedCollection === "active" ? activeCollectionId : selectedCollection],
     queryFn: async () => {
       const id = selectedCollection === "active" ? activeCollectionId : selectedCollection;
@@ -77,200 +77,225 @@ export default function HQCollectionMonitoring() {
   const stats = progressData?.stats || { total: 0, paid: 0, pending: 0, unpaid: 0, totalAmount: 0 };
   const progressPercent = stats.total > 0 ? (stats.paid / stats.total) * 100 : 0;
 
-  if (collectionsLoading) return <div className="p-8 space-y-6"><Skeleton className="h-20 w-full rounded-3xl" /><Skeleton className="h-64 w-full rounded-3xl" /></div>;
+  if (collectionsLoading) {
+    return (
+       <div className="min-h-screen bg-[#FDFDFF] p-8 flex flex-col items-center justify-center gap-6 animate-pulse text-[#1a3a6b]">
+          <Loader2 className="w-10 h-10 animate-spin text-orange-500" strokeWidth={2} />
+          <p className="text-sm font-medium text-slate-500">Loading collection data...</p>
+       </div>
+    );
+  }
 
   return (
-    <div className="p-6 md:p-10 space-y-10 bg-slate-50/30 min-h-screen">
-      
-      {/* Header Section */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-        <div className="space-y-2">
-          <Badge className="bg-indigo-100 text-indigo-600 border-indigo-200 px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
-            Finance Control Center
-          </Badge>
-          <h1 className="text-4xl font-black text-slate-900 tracking-tighter uppercase">Collection Oversight</h1>
-          <p className="text-slate-500 font-medium">Monitoring member contributions and coordinator performance.</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="bg-white p-2 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-2">
-            <Filter className="w-4 h-4 text-slate-400 ml-2" />
-            <Select value={selectedCollection} onValueChange={setSelectedCollection}>
-              <SelectTrigger className="w-[300px] border-none focus:ring-0 font-bold bg-transparent">
-                <SelectValue placeholder="Select Collection Cycle" />
-              </SelectTrigger>
-              <SelectContent className="rounded-2xl border-slate-100 shadow-2xl">
-                <SelectItem value="active" className="font-bold">✨ Current Active Cycle</SelectItem>
-                {collections?.map(c => (
-                  <SelectItem key={c._id} value={c._id}>
-                    {c.month} {c.year} - {c.beneficiaryName}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <button className="bg-indigo-600 hover:bg-indigo-700 text-white p-4 rounded-2xl shadow-lg transition-all">
-            <Download className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="rounded-[2.5rem] border-none shadow-xl shadow-indigo-100/50 bg-gradient-to-br from-indigo-600 to-blue-700 text-white overflow-hidden relative group">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 blur-3xl group-hover:bg-white/20 transition-all" />
-          <CardContent className="p-8 space-y-4">
-             <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md">
-                <TrendingUp className="w-6 h-6 text-white" />
-             </div>
-             <div>
-                <p className="text-indigo-100 text-[10px] font-black uppercase tracking-widest">HQ Progress</p>
-                <h3 className="text-4xl font-black mt-1">{progressPercent.toFixed(1)}%</h3>
-             </div>
-             <Progress value={progressPercent} className="h-2 bg-white/20" indicatorClassName="bg-white shadow-[0_0_20px_rgba(255,255,255,0.5)]" />
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[2.5rem] border-none shadow-xl shadow-slate-200/50 bg-white">
-          <CardContent className="p-8 flex items-center gap-6">
-             <div className="w-16 h-16 bg-emerald-50 rounded-[1.8rem] flex items-center justify-center shadow-inner">
-                <Wallet className="w-8 h-8 text-emerald-600" />
-             </div>
-             <div>
-                <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest leading-none">Total Collected</p>
-                <h3 className="text-2xl font-black text-slate-900 mt-2 tracking-tight">₹{stats.totalAmount.toLocaleString()}</h3>
-                <p className="text-emerald-500 text-[10px] font-bold mt-1 uppercase flex items-center gap-1">
-                   <CheckCircle2 className="w-3 h-3" /> {stats.paid} Members Paid
+    <main className="min-h-screen bg-[#FDFDFF] p-4 lg:p-8 w-full pb-20 animate-in fade-in duration-700">
+      <div className="max-w-[1700px] mx-auto space-y-8">
+        
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-[#e8edf5] pb-8">
+           <div className="flex items-center gap-6">
+              <div className="bg-[#1a3a6b] p-3 rounded-sm shadow-sm border border-[#e8edf5]">
+                 <TrendingUp className="w-6 h-6 text-orange-500" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-black text-[#1a3a6b] tracking-tight leading-none">
+                  Collection <span className="text-orange-500">Monitoring</span>
+                </h1>
+                <p className="text-[12px] font-medium text-slate-500 mt-2 flex items-center gap-2">
+                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Track and review monthly collection progress
                 </p>
-             </div>
-          </CardContent>
-        </Card>
+              </div>
+           </div>
 
-        <Card className="rounded-[2.5rem] border-none shadow-xl shadow-slate-200/50 bg-white">
-          <CardContent className="p-8 flex items-center gap-6">
-             <div className="w-16 h-16 bg-rose-50 rounded-[1.8rem] flex items-center justify-center shadow-inner">
-                <AlertCircle className="w-8 h-8 text-rose-600" />
-             </div>
-             <div>
-                <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest leading-none">Unpaid / Defaulters</p>
-                <h3 className="text-2xl font-black text-slate-900 mt-2 tracking-tight">{stats.total - stats.paid}</h3>
-                <p className="text-rose-500 text-[10px] font-bold mt-1 uppercase">Pending contributions</p>
-             </div>
-          </CardContent>
-        </Card>
+           <div className="flex items-center gap-4">
+              <div className="bg-white px-4 h-10 rounded-sm border border-[#e8edf5] shadow-sm flex items-center gap-3">
+                 <Filter className="w-4 h-4 text-orange-500" />
+                 <Select value={selectedCollection} onValueChange={setSelectedCollection}>
+                    <SelectTrigger className="w-[240px] border-none focus:ring-0 font-bold text-[#1a3a6b] text-[12px] h-full bg-transparent">
+                       <SelectValue placeholder="Select Cycle" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-sm border-[#e8edf5] shadow-sm">
+                       <SelectItem value="active" className="font-semibold text-[12px] py-2">Current Active Cycle</SelectItem>
+                       {collections?.map(c => (
+                         <SelectItem key={c._id} value={c._id} className="font-medium text-[12px] py-2">
+                           {c.month} {c.year} • {c.beneficiaryName}
+                         </SelectItem>
+                       ))}
+                    </SelectContent>
+                 </Select>
+              </div>
+              <Button 
+                variant="outline"
+                size="icon"
+                onClick={() => refetch()} 
+                disabled={isRefetching} 
+                className="h-10 w-10 bg-white border border-[#e8edf5] hover:bg-slate-50 rounded-sm shadow-sm text-slate-500 hover:text-[#1a3a6b]"
+              >
+                 <RefreshCw className={cn("w-4 h-4", isRefetching ? "animate-spin" : "")} />
+              </Button>
+           </div>
+        </div>
 
-        <Card className="rounded-[2.5rem] border-none shadow-xl shadow-slate-200/50 bg-white">
-          <CardContent className="p-8 flex items-center gap-6">
-             <div className="w-16 h-16 bg-blue-50 rounded-[1.8rem] flex items-center justify-center shadow-inner">
-                <Users className="w-8 h-8 text-blue-600" />
-             </div>
-             <div>
-                <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest leading-none">Total Members</p>
-                <h3 className="text-2xl font-black text-slate-900 mt-2 tracking-tight">{stats.total}</h3>
-                <p className="text-blue-500 text-[10px] font-bold mt-1 uppercase">Subscribed to SFA</p>
-             </div>
-          </CardContent>
+        {/* Global Performance Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+           <Card className="rounded-sm border border-[#e8edf5] shadow-sm bg-slate-900 text-white overflow-hidden relative p-6">
+              <div className="relative z-10 space-y-6">
+                 <div className="flex items-center justify-between">
+                    <p className="text-slate-400 text-[11px] font-semibold leading-none">Completion Rate</p>
+                    <div className="p-2 bg-white/5 rounded-sm border border-white/10">
+                       <TrendingUp className="w-4 h-4 text-orange-500" />
+                    </div>
+                 </div>
+                 <div>
+                    <h3 className="text-3xl font-bold tabular-nums tracking-tight leading-none">{progressPercent.toFixed(1)}%</h3>
+                    <p className="text-[11px] font-medium text-slate-400 pt-2 leading-none">Overall Progress</p>
+                 </div>
+                 <div className="space-y-2">
+                    <Progress value={progressPercent} className="h-1.5 bg-white/10 rounded-sm overflow-hidden" />
+                 </div>
+              </div>
+           </Card>
+
+           {[
+             { label: "Total Collected", value: `₹${stats.totalAmount.toLocaleString()}`, sub: `${stats.paid} Members Paid`, icon: Wallet, color: "text-[#1a3a6b]", subColor: "text-emerald-600", bg: "bg-orange-50" },
+             { label: "Pending Collection", value: stats.total - stats.paid, sub: "Members Unpaid", icon: AlertCircle, color: "text-orange-500", subColor: "text-slate-500", bg: "bg-slate-50" },
+             { label: "Total Members", value: stats.total, sub: "In Target Audience", icon: Users, color: "text-[#1a3a6b]", subColor: "text-slate-500", bg: "bg-slate-50" }
+           ].map((m, i) => (
+             <Card key={i} className="rounded-sm bg-white border border-[#e8edf5] p-6 shadow-sm hover:border-slate-300 transition-all duration-300 relative overflow-hidden">
+                <div className="flex justify-between items-start relative z-10">
+                   <div className="space-y-1">
+                      <p className="text-slate-500 text-[11px] font-semibold leading-none mb-1">{m.label}</p>
+                      <h3 className={cn("text-2xl font-bold tabular-nums tracking-tight pt-1", m.color)}>{m.value}</h3>
+                   </div>
+                   <div className={cn("w-10 h-10 rounded-sm flex items-center justify-center shadow-sm border border-[#e8edf5]", m.bg)}>
+                      <m.icon className={cn("w-5 h-5", m.color)} />
+                   </div>
+                </div>
+                <div className="flex items-center gap-2 mt-6 relative z-10 border-t border-[#e8edf5] pt-4">
+                   {m.subColor === 'text-emerald-600' && <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />}
+                   <p className={cn("text-[11px] font-semibold leading-none", m.subColor)}>{m.sub}</p>
+                </div>
+             </Card>
+           ))}
+        </div>
+
+        {/* Global Registry Ledger */}
+        <Card className="rounded-sm border border-[#e8edf5] shadow-sm bg-white overflow-hidden relative">
+           <CardHeader className="p-6 border-b border-[#e8edf5] bg-slate-50/50 relative z-10">
+              <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+                 <div className="space-y-1">
+                    <CardTitle className="text-lg font-bold tracking-tight text-[#1a3a6b]">Collection Details</CardTitle>
+                    <CardDescription className="text-[12px] font-medium text-slate-500 leading-none">View member-level collection status and payments</CardDescription>
+                 </div>
+                 <div className="relative group w-full xl:min-w-[400px]">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Input 
+                      type="text" 
+                      placeholder="Search member or coordinator..." 
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full h-10 pl-9 pr-4 bg-white border border-[#e8edf5] rounded-sm font-medium text-[12px] transition-all focus:border-orange-500 text-[#1a3a6b]" 
+                    />
+                 </div>
+              </div>
+           </CardHeader>
+           <CardContent className="p-0 relative z-10">
+              <div className="overflow-x-auto no-scrollbar">
+                <Table className="min-w-[1300px]">
+                <TableHeader>
+                  <TableRow className="bg-slate-900 hover:bg-slate-900 border-none">
+                    <TableHead className="px-6 py-4 text-[11px] font-semibold text-slate-400 border-r border-white/5">Member Name</TableHead>
+                    <TableHead className="py-4 px-6 text-[11px] font-semibold text-slate-400 border-r border-white/5">SFA ID</TableHead>
+                    <TableHead className="py-4 px-6 text-[11px] font-semibold text-slate-400 border-r border-white/5">Coordinator</TableHead>
+                    <TableHead className="py-4 px-6 text-[11px] font-semibold text-slate-400 border-r border-white/5">Amount Paid</TableHead>
+                    <TableHead className="py-4 px-6 text-[11px] font-semibold text-orange-400 border-r border-white/5 bg-slate-800 text-center">Status</TableHead>
+                    <TableHead className="px-6 py-4 text-[11px] font-semibold text-slate-400 text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-50">
+                  {progressLoading || isRefetching ? (
+                    Array(8).fill(0).map((_, i) => (
+                      <TableRow key={i} className="border-none">
+                         <TableCell colSpan={6} className="p-4">
+                            <Skeleton className="h-10 w-full rounded-sm" />
+                         </TableCell>
+                      </TableRow>
+                    ))
+                  ) : filteredMembers.length > 0 ? (
+                    filteredMembers.map((member) => (
+                      <TableRow key={member._id} className="hover:bg-slate-50 transition-all group border-none">
+                        <TableCell className="px-6 py-4 border-r border-slate-50">
+                           <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 bg-[#1a3a6b] rounded-sm flex items-center justify-center text-white text-[11px] font-bold">
+                                 {member.name?.[0]?.toUpperCase()}
+                              </div>
+                              <div className="space-y-0.5">
+                                 <p className="font-bold text-[#1a3a6b] text-[13px] leading-none group-hover:text-orange-500 transition-colors pt-1">{member.name}</p>
+                                 <p className="text-[11px] font-medium text-slate-500 pt-0.5">{member.designation || "Member"}</p>
+                              </div>
+                           </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 border-r border-slate-50">
+                           <span className="font-medium text-slate-500 text-[12px]">
+                             SFA-{member.sfaId || "XXX"}
+                           </span>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 border-r border-slate-50">
+                           <div className="flex items-center gap-2 text-[#1a3a6b]">
+                              <ShieldCheck className="w-4 h-4 text-orange-500" />
+                              <span className="text-[12px] font-bold">{member.coordinatorName}</span>
+                           </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 border-r border-slate-50">
+                           <div className="space-y-1">
+                              <p className="text-sm font-bold text-[#1a3a6b] tabular-nums leading-none pt-1">₹{member.amountPaid?.toLocaleString()}</p>
+                              {member.paidAt && <p className="text-[10px] font-medium text-slate-500 leading-none">{new Date(member.paidAt).toLocaleDateString()}</p>}
+                           </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 border-r border-slate-50">
+                           <div className="flex justify-center">
+                              {member.status === "paid" ? (
+                                <span className="px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-sm border border-emerald-100 flex items-center gap-1.5 font-semibold text-[11px]">
+                                   <div className="h-1.5 w-1.5 bg-emerald-500 rounded-sm animate-pulse" />
+                                   Paid
+                                </span>
+                              ) : member.status === "pending" ? (
+                                <span className="px-2.5 py-1 bg-orange-50 text-orange-600 rounded-sm border border-orange-100 flex items-center gap-1.5 font-semibold text-[11px]">
+                                   <div className="h-1.5 w-1.5 bg-orange-500 rounded-sm animate-pulse" />
+                                   Pending
+                                </span>
+                              ) : (
+                                <span className="px-2.5 py-1 bg-slate-50 text-slate-500 rounded-sm border border-[#e8edf5] flex items-center gap-1.5 font-semibold text-[11px]">
+                                   <div className="h-1.5 w-1.5 bg-slate-300 rounded-sm" />
+                                   Unpaid
+                                </span>
+                              )}
+                           </div>
+                        </TableCell>
+                        <TableCell className="px-6 py-4 text-right">
+                           <Button variant="outline" size="icon" className="w-8 h-8 bg-white border border-[#e8edf5] text-slate-500 hover:bg-[#1a3a6b] hover:text-white rounded-sm transition-all shadow-sm group/btn" title="View Details">
+                              <ArrowUpRight className="w-4 h-4 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                           </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow className="border-none">
+                       <TableCell colSpan={6} className="h-60 text-center">
+                          <div className="flex flex-col items-center justify-center gap-4">
+                             <div className="w-12 h-12 bg-slate-50 rounded-sm flex items-center justify-center border border-[#e8edf5]">
+                                <Search className="w-6 h-6 text-slate-300" />
+                             </div>
+                             <p className="text-slate-500 font-medium text-[13px]">No members found matching your search</p>
+                          </div>
+                       </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+              </div>
+           </CardContent>
         </Card>
       </div>
-
-      {/* Main Content Table */}
-      <Card className="rounded-[3rem] border-none shadow-2xl shadow-slate-200/40 bg-white overflow-hidden">
-        <CardHeader className="p-10 border-b border-slate-50 flex flex-col md:flex-row md:items-center justify-between gap-6">
-           <div>
-              <CardTitle className="text-2xl font-black tracking-tight uppercase">Member Audit Trail</CardTitle>
-              <CardDescription className="text-slate-400 font-bold mt-1 uppercase text-xs tracking-widest">Granular view of individual contributions</CardDescription>
-           </div>
-           <div className="relative group min-w-[350px]">
-              <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 group-hover:text-indigo-500 transition-colors" />
-              <input 
-                type="text" 
-                placeholder="Search by Name, SFA ID or Coordinator..." 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-14 pl-14 pr-6 bg-slate-50 rounded-2xl border-none focus:ring-2 focus:ring-indigo-500 font-bold text-sm transition-all" 
-              />
-           </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader className="bg-slate-50/50">
-              <TableRow className="hover:bg-transparent border-slate-50">
-                <TableHead className="px-10 h-16 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Member Identity</TableHead>
-                <TableHead className="h-16 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Designation</TableHead>
-                <TableHead className="h-16 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Coordinator</TableHead>
-                <TableHead className="h-16 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Amount</TableHead>
-                <TableHead className="h-16 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Status</TableHead>
-                <TableHead className="px-10 h-16 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-right">Details</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {progressLoading ? (
-                Array(5).fill(0).map((_, i) => (
-                  <TableRow key={i}><TableCell colSpan={6}><Skeleton className="h-12 w-full rounded-xl" /></TableCell></TableRow>
-                ))
-              ) : filteredMembers.length > 0 ? (
-                filteredMembers.map((member) => (
-                  <TableRow key={member._id} className="hover:bg-slate-50/30 border-slate-50 transition-colors">
-                    <TableCell className="px-10 py-6">
-                       <div className="flex items-center gap-4">
-                          <div className="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-white text-xs font-black ring-4 ring-slate-50 shrink-0">
-                             {member.name[0]}
-                          </div>
-                          <div>
-                             <p className="font-black text-slate-900 uppercase tracking-tight leading-none">{member.name}</p>
-                             <p className="text-[10px] font-bold text-slate-400 mt-1.5 uppercase">ID: {member.sfaId}</p>
-                          </div>
-                       </div>
-                    </TableCell>
-                    <TableCell className="py-6">
-                       <p className="text-xs font-black text-slate-600 uppercase tracking-tighter">{member.designation || "Senior SSE"}</p>
-                    </TableCell>
-                    <TableCell className="py-6">
-                       <div className="flex items-center gap-2 text-indigo-600">
-                          <ShieldCheck className="w-3.5 h-3.5" />
-                          <span className="text-xs font-black uppercase tracking-tight">{member.coordinatorName}</span>
-                       </div>
-                    </TableCell>
-                    <TableCell className="py-6">
-                       <p className="text-sm font-black text-slate-900">₹{member.amountPaid}</p>
-                       {member.paidAt && <p className="text-[9px] font-bold text-slate-400 mt-1 italic">{new Date(member.paidAt).toLocaleDateString()}</p>}
-                    </TableCell>
-                    <TableCell className="py-6">
-                       {member.status === "paid" ? (
-                         <Badge className="bg-emerald-50 text-emerald-600 border-emerald-100 px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest">
-                            <CheckCircle2 className="w-3 h-3 mr-1.5" /> Verified Paid
-                         </Badge>
-                       ) : member.status === "pending" ? (
-                         <Badge className="bg-amber-50 text-amber-600 border-amber-100 px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest">
-                            <Clock className="w-3 h-3 mr-1.5" /> Pending Proof
-                         </Badge>
-                       ) : (
-                         <Badge className="bg-slate-100 text-slate-400 border-slate-200 px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest">
-                            <AlertCircle className="w-3 h-3 mr-1.5" /> Unpaid
-                         </Badge>
-                       )}
-                    </TableCell>
-                    <TableCell className="px-10 py-6 text-right">
-                       <button className="w-10 h-10 hover:bg-slate-100 rounded-xl flex items-center justify-center transition-all ml-auto">
-                          <ArrowUpRight className="w-5 h-5 text-slate-300 hover:text-indigo-600" />
-                       </button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                   <TableCell colSpan={6} className="h-40 text-center">
-                      <div className="flex flex-col items-center justify-center gap-4">
-                         <Search className="w-12 h-12 text-slate-200" />
-                         <p className="text-slate-400 font-black uppercase text-xs tracking-[0.2em]">No records found for current criteria</p>
-                      </div>
-                   </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-    </div>
+    </main>
   );
 }

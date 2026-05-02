@@ -7,6 +7,8 @@ import { History, Loader2, RefreshCw, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "react-toastify";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 function RoleActivityLog({ role }) {
   const [logs, setLogs] = useState([]);
@@ -29,38 +31,43 @@ function RoleActivityLog({ role }) {
     fetchLogs();
   }, [role]);
 
-  if (loading) {
-    return (
-      <div className="flex justify-center p-12">
-        <Loader2 className="w-8 h-8 animate-spin text-gray-300" />
-      </div>
-    );
-  }
+  if (loading) return <div className="flex justify-center p-20"><Loader2 className="w-10 h-10 animate-spin text-slate-200" /></div>;
 
   if (logs.length === 0) {
     return (
-      <div className="p-8 text-center text-sm font-bold uppercase tracking-widest text-gray-400 bg-gray-50/50 rounded-xl border border-dashed border-gray-200 m-4">
-        No administrative activity recorded.
+      <div className="p-20 text-center text-[10px] font-black uppercase tracking-[0.3em] text-slate-300 bg-[#f8faff] border-2 border-dashed border-slate-100 m-8 rounded-sm">
+        No administrative filing history recorded for this role context.
       </div>
     );
   }
 
   return (
-    <div className="p-2 sm:p-4 space-y-3">
+    <div className="p-4 sm:p-10 space-y-4">
       {logs.map((log) => (
-        <div key={log._id} className="p-4 sm:p-5 border border-gray-100 rounded-2xl hover:border-gray-200 transition-all bg-white relative overflow-hidden group shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)]">
-          <div className="absolute left-0 top-0 bottom-0 w-1 bg-gray-100 group-hover:bg-blue-500 transition-colors rounded-l-2xl" />
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-6 ml-2">
-            <div className="flex-1">
-              <p className="text-sm font-black text-gray-900 leading-tight">{log.action}</p>
-              <p className="text-xs text-gray-500 mt-1.5 font-medium leading-relaxed">{log.description}</p>
+        <div key={log._id} className="p-6 border border-slate-100 rounded-sm bg-white hover:border-[#1a3a6b]/20 transition-all group shadow-sm active:scale-[0.995]">
+          <div className="flex flex-col md:flex-row items-start justify-between gap-6">
+            
+            <div className="flex-1 space-y-3">
+              <div className="flex items-center gap-3">
+                 <div className="w-1 h-3.5 bg-[#1a3a6b] rounded-full"></div>
+                 <p className="text-[12px] font-black text-[#1a3a6b] uppercase tracking-widest">{log.action || "POST"}</p>
+              </div>
+              <p className="text-[11px] text-slate-500 font-bold uppercase tracking-wide leading-relaxed pl-4">
+                {log.description}
+              </p>
             </div>
-            <div className="sm:text-right shrink-0 flex sm:flex-col items-center sm:items-end justify-between sm:justify-start pt-1 sm:pt-0">
-              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest bg-gray-50 px-2 py-0.5 rounded-md border border-gray-100 inline-block">
-                {new Date(log.createdAt).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}
-              </span>
-              <p className="text-[10px] font-black text-gray-400 mt-1 pl-2 sm:pl-0">{new Date(log.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+
+            <div className="shrink-0 flex flex-col items-end gap-2 pt-1">
+               <div className="bg-[#f8faff] border border-slate-100 rounded-sm px-4 py-2 shadow-sm">
+                  <span className="text-[11px] font-black text-[#1a3a6b] uppercase tracking-[0.2em]">
+                    {new Date(log.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()}
+                  </span>
+               </div>
+               <p className="text-[10px] font-black text-slate-400 font-mono tracking-widest bg-white/50 px-2">
+                  {new Date(log.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} AM HRS
+               </p>
             </div>
+
           </div>
         </div>
       ))}
@@ -73,10 +80,10 @@ function HistoryPage() {
   const [historyData, setHistoryData] = useState({ timeline: [], membershipHistory: [], formHistory: [] });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [activeTab, setActiveTab] = useState("Member");
 
   const fetchHistory = async () => {
     if (!user?._id) return;
-    
     setLoading(true);
     setError(null);
     try {
@@ -86,113 +93,86 @@ function HistoryPage() {
       }
     } catch (err) {
       console.error("Failed to fetch history:", err);
-      setError("Failed to load history data.");
-      toast.error("Could not fetch membership history.");
+      setError("Synchronization Failure.");
+      toast.error("Audit Trail Synchronization Failed.");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (user?._id) {
-      fetchHistory();
-    }
+    if (user?._id) fetchHistory();
   }, [user?._id]);
 
-  if (isUserLoading) {
-    return (
-      <div className="flex h-[50vh] items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-      </div>
-    );
-  }
+  if (isUserLoading) return <div className="flex h-screen items-center justify-center bg-[#FDFDFF]"><Loader2 className="w-12 h-12 animate-spin text-[#1a3a6b]" /></div>;
 
-  // Ensure we capture their CURRENT roles AND any roles they HISTORICALLY held
-  const currentRoles = Array.isArray(user?.role) ? user.role : [];
-  const historicalRoles = Array.isArray(historyData?.user?.historicalRoles) ? historyData.user.historicalRoles : [];
-  
-  // Create a unique set of roles, ensuring 'Member' is always present
-  const rolesSet = new Set([...currentRoles, ...historicalRoles, 'Member']);
-  
-  // Sort them so 'Member' defaults to first
-  const roles = Array.from(rolesSet).sort((a, b) => a === 'Member' ? -1 : (b === 'Member' ? 1 : 0));
+  const roles = Array.from(new Set([...(user?.role || []), 'Member'])).sort((a, b) => a === 'Member' ? -1 : (b === 'Member' ? 1 : 0));
 
   return (
-    <div className="min-h-screen bg-gray-50/50 p-4 md:p-8">
-      <div className="max-w-4xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-black tracking-tight text-gray-900 flex items-center gap-2">
-              <History className="w-6 h-6 text-blue-600" />
-              SFA Activity & History
+    <div className="min-h-screen bg-[#FDFDFF] p-6 lg:p-12 animate-fadeIn max-w-[1250px] mx-auto pb-32">
+      <div className="space-y-12">
+        
+        {/* Institutional Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 pt-4">
+          <div className="space-y-2">
+            <h1 className="text-3xl font-black tracking-tight text-[#1a3a6b] uppercase flex items-center gap-4">
+              <span className="text-orange-500 animate-pulse"><History className="w-8 h-8" /></span>
+              Audit Trail & Records
             </h1>
-            <p className="text-sm font-medium text-gray-500">
-              View your complete SFA membership timeline and role-based administrative logs.
+            <p className="text-[12px] font-black text-slate-400 uppercase tracking-[0.2em] opacity-80">
+              System logs governing membership transitions and administrative actions.
             </p>
           </div>
           <Button 
             variant="outline" 
-            size="sm" 
             onClick={fetchHistory} 
             disabled={loading}
-            className="gap-2 shrink-0 border-gray-200 hover:bg-gray-50 rounded-xl font-bold"
+            className="rounded-sm h-12 px-6 border-slate-200 text-[#1a3a6b] font-black uppercase text-[10px] tracking-widest shadow-sm hover:bg-slate-50 flex items-center gap-3"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh Timeline
+            <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
+            Refresh Log
           </Button>
         </div>
 
-        {/* Dynamic Role Tabs */}
-        <Tabs defaultValue="Member" className="w-full">
-          {roles.length > 1 && (
-            <TabsList className="mb-6 bg-white p-1.5 border border-gray-200 shadow-sm rounded-2xl h-auto flex flex-wrap gap-1.5 justify-start">
+        {/* Tactical Sub-Navigation Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-10">
+          <div className="overflow-x-auto no-scrollbar pb-2 pt-1 border-b border-slate-50 flex items-center">
+            <TabsList className="bg-transparent p-0 h-auto flex gap-2 w-max items-center">
               {roles.map(role => (
                 <TabsTrigger 
                   key={role} 
                   value={role}
-                  className="rounded-xl px-5 py-2.5 text-xs font-black uppercase tracking-widest text-gray-500 data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700 data-[state=active]:shadow-none transition-all"
+                  className="rounded-sm px-6 py-4 text-[11px] font-black uppercase tracking-[0.2em] text-slate-400 data-[state=active]:bg-white data-[state=active]:text-[#1a3a6b] data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/5 data-[state=active]:border data-[state=active]:border-slate-100 transition-all whitespace-nowrap"
                 >
-                  {role}
+                  {role.replace(/_/g, ' ')}
                 </TabsTrigger>
               ))}
             </TabsList>
-          )}
+          </div>
 
           {roles.map(role => (
-            <TabsContent key={role} value={role} className="m-0 outline-none">
-              <Card className="shadow-sm border-gray-200 border-none rounded-3xl overflow-hidden bg-white">
-                <CardHeader className="bg-gradient-to-br from-gray-50/80 to-white border-b border-gray-100/80 flex flex-row items-center gap-4 p-6 sm:px-8">
-                   <div className="p-3 bg-white rounded-2xl shadow-sm border border-gray-100 flex-shrink-0">
-                     <Layers className="w-5 h-5 text-blue-600" />
-                   </div>
-                   <div>
-                     <CardTitle className="text-lg font-black text-gray-900 tracking-tight">
-                       {role === 'Member' ? 'Membership Timeline' : `${role} Protocol Logs`}
-                     </CardTitle>
-                     <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mt-1">
-                       {role === 'Member' ? 'Track your membership application and status changes' : `Audit trail of authorized actions executed as ${role}`}
-                     </p>
+            <TabsContent key={role} value={role} className="m-0 outline-none animate-fadeIn">
+              <Card className="border border-slate-100 rounded-sm shadow-2xl shadow-indigo-100/10 overflow-hidden bg-white">
+                <CardHeader className="bg-[#f8faff] border-b border-slate-100 py-10 px-8 lg:px-12">
+                   <div className="flex items-center gap-4">
+                     <div className="w-12 h-12 rounded-sm bg-white border border-slate-100 flex items-center justify-center shadow-sm">
+                        <Layers className="w-6 h-6 text-[#1a3a6b]" />
+                     </div>
+                     <div>
+                       <CardTitle className="text-[13px] font-black uppercase tracking-[0.3em] text-[#1a3a6b]">
+                         {role === 'Member' ? 'Institutional Audit History' : `${role} Protocol Log History`}
+                       </CardTitle>
+                       <p className="text-[10px] font-black uppercase tracking-widest text-slate-300 mt-2">
+                         {role === 'Member' ? 'Temporal log of membership filings and registry transition events.' : `Authorized transaction ledger for ${role} access scope.`}
+                       </p>
+                     </div>
                    </div>
                 </CardHeader>
-                <CardContent className="p-0 sm:p-6 bg-gray-50/20">
+                <CardContent className="p-0">
                   {role === 'Member' ? (
-                    error ? (
-                      <div className="p-8 text-center text-red-500 bg-red-50 rounded-2xl m-4 font-medium border border-red-100">
-                        <p>{error}</p>
-                        <Button variant="link" onClick={fetchHistory} className="text-red-700 mt-2 font-bold">Try Again</Button>
-                      </div>
-                    ) : (
-                        <div className="rounded-2xl p-2 sm:p-4">
-                            {loading && historyData.timeline.length === 0 ? (
-                                <div className="flex justify-center p-12">
-                                     <Loader2 className="w-8 h-8 animate-spin text-gray-300" />
-                                </div>
-                            ) : (
-                                <MembershipTimeline timeline={historyData.timeline} />
-                            )}
-                        </div>
-                    )
+                    <div className="p-8 lg:p-12">
+                      <MembershipTimeline timeline={historyData.timeline} />
+                    </div>
                   ) : (
                     <RoleActivityLog role={role} />
                   )}
@@ -202,6 +182,11 @@ function HistoryPage() {
           ))}
         </Tabs>
       </div>
+    
+      <style>{`
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
     </div>
   );
 }

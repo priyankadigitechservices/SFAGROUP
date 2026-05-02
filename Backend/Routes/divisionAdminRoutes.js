@@ -36,7 +36,10 @@ const {
   finalizeCollection,
   manualMemberCreation,
   getPastMembers,
-  markMemberAsDeceased
+  markMemberAsDeceased,
+  getDivisionDeactivationRequests,
+  reviewDeactivationRequest,
+  getMemberScrutinyProfile
 } = require("../Controller/divisionAdminController");
 
 const {
@@ -249,6 +252,28 @@ divisionAdminRouter.get(
   verifyAccessToken,
   verifyDivisionAdmin,
   getPastMembers
+);
+
+
+divisionAdminRouter.get(
+  "/deactivation-requests",
+  verifyAccessToken,
+  verifyDivisionAdmin,
+  getDivisionDeactivationRequests
+);
+
+divisionAdminRouter.post(
+  "/review-deactivation-request",
+  verifyAccessToken,
+  verifyDivisionAdmin,
+  reviewDeactivationRequest
+);
+
+divisionAdminRouter.get(
+  "/member/:memberId/scrutiny-profile",
+  verifyAccessToken,
+  verifyDivisionAdmin,
+  getMemberScrutinyProfile
 );
 
 divisionAdminRouter.post(

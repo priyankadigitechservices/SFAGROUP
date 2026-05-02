@@ -1,4 +1,6 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { selectAuth } from "./redux/slice/authSlice";
 import RequireRole from "./pages/RequireRole";
 
 // Layouts
@@ -41,6 +43,8 @@ import SFASuccessPage from "./pages/JoinSfaApplicationForm/SFASuccesPage";
 import ForgotPasswordForm from "./pages/AuthPages/ForgotPassword";
 
 import AnnouncementsPage from "./pages/AdminPages/LobbyAdmin/Announcement/page";
+import CreateAnnouncementPage from "./pages/AdminPages/LobbyAdmin/Announcement/CreateAnnouncementPage";
+import LobbyViewAnnouncementPage from "./pages/AdminPages/LobbyAdmin/Announcement/ViewAnnouncementPage";
 import ApplicationsPage from "./pages/AdminPages/LobbyAdmin/applications/page";
 import PendingApplicationsPage from "./pages/AdminPages/LobbyAdmin/applications/pending/page";
 import ApprovedApplicationsPage from "./pages/AdminPages/LobbyAdmin/applications/approved/page";
@@ -72,6 +76,7 @@ import ViewAnnouncementPage from "./pages/AdminPages/DivisionAdmin/Announcement/
 import AllAnnouncements from "./pages/Announcements/AllAnnouncements";
 import DivisionalApplicationsPage from "./pages/AdminPages/DivisionAdmin/applications/page";
 import DivisionalHelpRequestsPage from "./pages/AdminPages/DivisionAdmin/applications/DivisionalHelpRequestsPage";
+import BroadcastHubPage from "./pages/AdminPages/DivisionAdmin/BroadcastHub/page";
 import AssignCollectionCoordinator from "./pages/AdminPages/LobbyAdmin/AssignCollectionCoordinator/page";
 import AssignCollectionCoordinatorToMember from "./pages/AdminPages/LobbyAdmin/AssignCollectionCoordinatorToMember/page";
 import ViewCommonAnnouncementPage from "./pages/ViewCommonAnnouncementPage";
@@ -96,8 +101,10 @@ import FinancialAidRequestDetails from "./pages/MemberPages/FinancialAidRequest/
 import HQAdminFinancialRequests from "./pages/AdminPages/LobbyAdmin/FinancialRequests/page";
 import ManageCommittee from "./pages/AdminPages/DivisionAdmin/FormCommittee/page";
 import CommitteeFinancialRequests from "./pages/DecisionCommitteeMembers/FinancialRequests/page";
+import CommitteeDashboard from "./pages/DecisionCommitteeMembers/Dashboard";
 import RequestReview from "./pages/DecisionCommitteeMembers/FinancialRequests/RequestReview";
 import CentralCommitteeFinancialRequests from "./pages/CentralCommitteeMembers/FinancialRequests/page";
+import CentralCommitteeDashboard from "./pages/CentralCommitteeMembers/Dashboard";
 import CentralCommitteeRequestReview from "./pages/CentralCommitteeMembers/FinancialRequests/RequestReview";
 import CommitteeMembersLayout from "./layouts/CommitteeMembersLayout";
 import CentralCommitteeMembersLayout from "./layouts/CentralCommmitteeMembersLayout";
@@ -126,8 +133,27 @@ import ZoneCollectionsPage from "./pages/AdminPages/ZoneAdmin/Collections/ZoneCo
 import ZoneBroadcastCenterPage from "./pages/AdminPages/ZoneAdmin/Notifications/ZoneBroadcastCenterPage";
 import ZoneReportsPage from "./pages/AdminPages/ZoneAdmin/Reports/ZoneReportsPage";
 import HQCollectionMonitoring from "./pages/AdminPages/LobbyAdmin/CollectionMonitoring/page";
+import DeactivationRequests from "./pages/AdminPages/LobbyAdmin/DeactivationRequests";
+import DeactivationRequestsReview from "./pages/AdminPages/DivisionAdmin/DeactivationRequestsReview";
 
 import PublicDeathClaimForm from "./pages/PublicPages/PublicDeathClaimForm";
+
+import FAQ from "./pages/LandingPages/Faq";
+import Eligibility from "./pages/LandingPages/Eligibility";
+import HowToApply from "./pages/LandingPages/HowToApply";
+import Services from "./pages/LandingPages/Services";
+
+const AllAnnouncementsRedirect = () => {
+  const { currentRole } = useSelector(selectAuth);
+  let prefix = "/member";
+  if (currentRole === "HQ Admin") prefix = "/lobby-admin";
+  else if (currentRole === "Division Admin") prefix = "/division-admin";
+  else if (currentRole === "Master Admin") prefix = "/master-admin";
+  else if (currentRole === "Zone Admin") prefix = "/zone-admin";
+  else if (currentRole === "Collection Admin") prefix = "/collection-admin";
+
+  return <Navigate to={`${prefix}/all-announcements`} replace />;
+};
 
 export default function App() {
   return (
@@ -138,6 +164,11 @@ export default function App() {
         {/* Public */}
         <Route path="/" element={<PublicLayout />}>
           <Route index element={<LandingPage />} />
+          <Route path="all-announcements" element={<AllAnnouncementsRedirect />} />
+          <Route path="eligibility" element={<Eligibility />} />
+          <Route path="services" element={<Services />} />
+          <Route path="faq" element={<FAQ />} />
+          <Route path="apply" element={<HowToApply />} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
           <Route path="about" element={<About />} />
@@ -215,6 +246,9 @@ export default function App() {
             <Route path="dashboard" element={<LobbyDashboard />} />
             <Route path="activity" element={<ActivityLog />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
+            <Route path="broadcast-hub" element={<CreateAnnouncementPage />} />
+            <Route path="broadcast-hub/:id" element={<CreateAnnouncementPage />} />
+            <Route path="announcements/:id" element={<LobbyViewAnnouncementPage />} />
             <Route path="myprofile" element={<ProfileContent />} />
             <Route path="settings" element={<SettingPage />} />
             <Route path="running-locations" element={<RunningLocations />} />
@@ -268,6 +302,10 @@ export default function App() {
               path="collection-monitoring"
               element={<HQCollectionMonitoring />}
             />
+            <Route
+              path="deactivation-requests"
+              element={<DeactivationRequests />}
+            />
             {/* Personal Member Routes for Admin */}
             <Route path="wallet" element={<MemberWalletPage />} />
             <Route path="global-collections" element={<GlobalCollections />} />
@@ -304,6 +342,7 @@ export default function App() {
             <Route path="collection-cycle" element={<CollectionCyclePage />} />
             <Route path="sister-divisions" element={<SisterDivisionsPage />} />
             <Route path="running-locations" element={<RunningLocations />} />
+            <Route path="broadcast-hub" element={<BroadcastHubPage />} />
             <Route
               path="applications"
               element={<DivisionalApplicationsPage />}
@@ -342,10 +381,14 @@ export default function App() {
               element={<DivisionAnnouncementsPage />}
             />
             <Route
-              path="/division-admin/announcements/:id"
+              path="announcements/:id"
               element={<ViewAnnouncementPage />}
             />
             <Route path="manage-committee" element={<ManageCommittee />} />
+            <Route
+              path="deactivation-requests"
+              element={<DeactivationRequestsReview />}
+            />
             {/* Personal Member Routes for Admin */}
             <Route path="wallet" element={<MemberWalletPage />} />
             <Route path="global-collections" element={<GlobalCollections />} />
@@ -448,12 +491,15 @@ export default function App() {
             <Route path="wallet" element={<MemberWalletPage />} />
             <Route path="global-collections" element={<GlobalCollections />} />
             <Route path="all-announcements" element={<AllAnnouncements />} />
+            <Route path="announcements" element={<DivisionAnnouncementsPage />} />
+            <Route path="announcements/:id" element={<ViewAnnouncementPage />} />
           </Route>
         </Route>
         {/* General Committee Member Dashboard */}
         <Route element={<RequireRole allowedRoles={["General Committee Member", "Committee Member"]} />}>
           <Route path="/committee" element={<CommitteeMembersLayout />}>
-            <Route path="dashboard" element={<CommitteeFinancialRequests />} />
+            <Route path="dashboard" element={<CommitteeDashboard />} />
+            <Route path="verify" element={<CommitteeFinancialRequests />} />
             <Route path="activity" element={<ActivityLog />} />
             <Route
               path="financial-request/:requestId/review"
@@ -479,6 +525,10 @@ export default function App() {
           >
             <Route
               path="dashboard"
+              element={<CentralCommitteeDashboard />}
+            />
+            <Route
+              path="verify"
               element={<CentralCommitteeFinancialRequests />}
             />
             <Route path="activity" element={<ActivityLog />} />
@@ -496,6 +546,21 @@ export default function App() {
             <Route path="all-announcements" element={<AllAnnouncements />} />
           </Route>
         </Route>
+
+        {/* 404 Catch-All Route */}
+        <Route path="*" element={
+          <div className="flex flex-col items-center justify-center min-h-[80vh] bg-white text-center px-4 w-full">
+            <div className="bg-gray-100 p-8 rounded-full mb-8">
+               <svg className="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </div>
+            <h1 className="text-5xl font-black text-gray-900 mb-4 tracking-tight">404</h1>
+            <p className="text-xl font-bold text-gray-400 uppercase tracking-widest mb-8">Page Not Found</p>
+            <p className="text-gray-500 mb-8 max-w-sm">The route or document you are trying to access does not exist or has been moved.</p>
+            <a href="/" className="px-8 py-3 bg-blue-600 text-white rounded-xl font-bold shadow-lg hover:bg-blue-700 hover:scale-105 active:scale-95 transition-all">
+              Return to Homepage
+            </a>
+          </div>
+        } />
       </Routes>
     </>
   );

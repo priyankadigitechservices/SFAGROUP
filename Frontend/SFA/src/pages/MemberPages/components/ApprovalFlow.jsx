@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, XCircle, Clock } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, MessageSquare } from "lucide-react";
 
 function getStatusBadge(status) {
   const statusConfig = {
@@ -20,13 +20,30 @@ function getStatusBadge(status) {
   );
 }
 
+// System-generated notes that shouldn't be shown to end users
+const SYSTEM_NOTES = [
+  "Auto-approved",
+  "Rejected at HQ level",
+];
+
+function isSystemNote(note) {
+  if (!note) return true;
+  return SYSTEM_NOTES.some(prefix => note.startsWith(prefix));
+}
+
 export default function ApprovalFlow({ approvalFlow, role, currentRoleInfo }) {
   const visibleKeysByRole = {
-    Member: ["hqAdmin", "divisionAdmin", "zoneAdmin"],
-    "HQ Admin": ["hqAdmin"],
+    Member:         ["hqAdmin", "divisionAdmin"],
+    "HQ Admin":     ["hqAdmin", "divisionAdmin"],   // HQ sees full chain
     "Division Admin": ["hqAdmin", "divisionAdmin"],
-    "Zone Admin": ["hqAdmin", "divisionAdmin", "zoneAdmin"],
-    "Super Admin": ["hqAdmin", "divisionAdmin", "zoneAdmin", "superAdmin"],
+    "Zone Admin":   ["hqAdmin", "divisionAdmin"],
+    "Super Admin":  ["hqAdmin", "divisionAdmin"],
+  };
+
+  const labelMap = {
+    hqAdmin:       "HQ Admin (Lobby Level)",
+    divisionAdmin: "Division Admin",
+    zoneAdmin:     "Zone Admin",
   };
 
   const visibleKeys = visibleKeysByRole[role] || [];
@@ -40,44 +57,81 @@ export default function ApprovalFlow({ approvalFlow, role, currentRoleInfo }) {
         <div className="space-y-4">
           {Object.entries(approvalFlow)
             .filter(([key]) => visibleKeys.includes(key))
-            .map(([key, info]) => (
-              <div
-                key={key}
-                className={`p-4 rounded-lg border-2 transition-all duration-300 hover:shadow-md ${
-                  key === currentRoleInfo?.key ? "ring-2 ring-blue-400 ring-offset-2" : ""
-                } ${
-                  info.status === "approved"
-                    ? "border-green-300 bg-green-50"
-                    : info.status === "rejected"
-                    ? "border-red-300 bg-red-50"
-                    : "border-gray-300 bg-gray-50"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <p className="font-bold text-lg capitalize">
-                    {key.replace("Admin", " Admin")}
-                    {info.isMasterAdminAction && (
-                      <span className="ml-2 text-sm font-medium text-orange-600 bg-orange-100/50 px-2 py-0.5 rounded-full border border-orange-200">
-                        (Master Admin)
-                      </span>
-                    )}
-                  </p>
-                  {getStatusBadge(info.status)}
+            .map(([key, info]) => {
+              const hasRemark = info.note && !isSystemNote(info.note);
+              return (
+                <div
+                  key={key}
+                  className={`p-4 rounded-lg border-2 transition-all duration-300 hover:shadow-md ${
+                    key === currentRoleInfo?.key ? "ring-2 ring-blue-400 ring-offset-2" : ""
+                  } ${
+                    info.status === "approved"
+                      ? "border-green-300 bg-green-50"
+                      : info.status === "rejected"
+                      ? "border-red-300 bg-red-50"
+                      : "border-gray-300 bg-gray-50"
+                  }`}
+                >
+                  {/* Header row */}
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="font-bold text-lg capitalize">
+                      {labelMap[key] || key.replace("Admin", " Admin")}
+                      {info.isMasterAdminAction && (
+                        <span className="ml-2 text-sm font-medium text-orange-600 bg-orange-100/50 px-2 py-0.5 rounded-full border border-orange-200">
+                          (Master Admin)
+                        </span>
+                      )}
+                    </p>
+                    {getStatusBadge(info.status)}
+                  </div>
+
+                  {/* Review timestamp */}
+                  {info.reviewedAt && (
+                    <p className="text-sm text-gray-500">
+                      Reviewed: {new Date(info.reviewedAt).toLocaleString()}
+                    </p>
+                  )}
+
+                  {/* Admin Remarks — prominent, always shown when present */}
+                  {hasRemark ? (
+                    <div className={`mt-3 p-3 rounded-xl border flex items-start gap-2 ${
+                      info.status === "rejected"
+                        ? "bg-red-50 border-red-200"
+                        : "bg-white border-gray-200"
+                    }`}>
+                      <MessageSquare className={`h-4 w-4 shrink-0 mt-0.5 ${
+                        info.status === "rejected" ? "text-red-500" : "text-indigo-500"
+                      }`} />
+                      <div>
+                        <p className={`text-[10px] font-black uppercase tracking-widest mb-1 ${
+                          info.status === "rejected" ? "text-red-500" : "text-indigo-500"
+                        }`}>
+                          Admin Remarks
+                        </p>
+                        <p className={`text-sm font-semibold italic ${
+                          info.status === "rejected" ? "text-red-800" : "text-gray-800"
+                        }`}>
+                          "{info.note}"
+                        </p>
+                      </div>
+                    </div>
+                  ) : info.status !== "pending" ? (
+                    /* Decision finalized but no remarks written */
+                    <p className="mt-2 text-xs text-gray-400 italic flex items-center gap-1">
+                      <MessageSquare className="h-3 w-3" />
+                      No remarks added by this admin.
+                    </p>
+                  ) : (
+                    /* Still pending */
+                    <p className="mt-2 text-xs text-gray-400 italic">Awaiting review...</p>
+                  )}
+
                 </div>
-                {info.note && (
-                  <p className="text-gray-700 mt-2 p-3 bg-white rounded border">
-                    <span className="font-semibold">Note:</span> {info.note}
-                  </p>
-                )}
-                {info.reviewedAt && (
-                  <p className="text-sm text-gray-500 mt-2">
-                    Reviewed: {new Date(info.reviewedAt).toLocaleString()}
-                  </p>
-                )}
-              </div>
-            ))}
+              );
+            })}
         </div>
       </CardContent>
     </Card>
   );
 }
+

@@ -159,7 +159,7 @@ const coordinatorWalletSchema = new mongoose.Schema(
     },
     hqId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "hq",
+      ref: "HQ",
       required: true,
       index: true,
     },
@@ -209,8 +209,8 @@ const hqTransferSettlementSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
-    oldHqId: { type: mongoose.Schema.Types.ObjectId, ref: "hq", required: true },
-    newHqId: { type: mongoose.Schema.Types.ObjectId, ref: "hq", default: null },
+    oldHqId: { type: mongoose.Schema.Types.ObjectId, ref: "HQ", required: true },
+    newHqId: { type: mongoose.Schema.Types.ObjectId, ref: "HQ", default: null },
 
     settlementOption: {
       type: String,

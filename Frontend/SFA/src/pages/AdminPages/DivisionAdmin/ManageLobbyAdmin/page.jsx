@@ -176,8 +176,8 @@ export default function HQAdminStaffPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8 w-full">
+      <div className="w-full space-y-6">
         {/* Unassigned Lobbies Alert */}
         {unassignedLobbies.length > 0 && (
           <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg shadow-sm animate-pulse flex items-center justify-between">

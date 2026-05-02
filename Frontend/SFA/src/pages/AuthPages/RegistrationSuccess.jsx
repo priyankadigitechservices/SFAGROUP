@@ -16,7 +16,7 @@ export default function RegistrationSuccess() {
         </CardHeader>
         <CardContent className="text-center">
           <p className="mb-4">
-            Thank you for registering with the Railway Special Financial Assistance Group. Your account has been created
+            Thank you for registering with the SFA Group. Your account has been created
             and is now ready to use.
           </p>
           <p className="text-sm text-gray-500">A confirmation email has been sent to your registered email address.</p>

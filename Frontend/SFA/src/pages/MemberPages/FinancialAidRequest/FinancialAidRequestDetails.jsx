@@ -18,8 +18,11 @@ import {
   Send,
   AlertTriangle,
   Activity,
+  Info,
+  ChevronLeft,
   ChevronRight,
-  Info
+  Maximize2,
+  ZoomIn
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -37,6 +40,7 @@ import { getFinancialRequestDetails } from "@/services/api/financialRequest.api"
 import axiosInstance from "@/services/api/api";
 import { useSelector } from "react-redux";
 import { selectAuth } from "@/redux/slice/authSlice";
+import DocumentViewerModal from "@/components/DocumentViewerModal";
 
 export default function FinancialAidRequestDetails() {
   const { id } = useParams();
@@ -57,6 +61,51 @@ export default function FinancialAidRequestDetails() {
   const [availableCommittee, setAvailableCommittee] = useState([]);
   const [selectedCommittee, setSelectedCommittee] = useState([]);
 
+  // Document Viewer State
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  // Compile all documents for the gallery
+  const allDocuments = [];
+  if (request) {
+    if (request.paySlipFile) {
+      allDocuments.push({ 
+          label: "Official Pay Slip", 
+          url: request.paySlipFile, 
+          category: "Payroll",
+          isPDF: request.paySlipFile?.toLowerCase().split('?')[0].endsWith('.pdf')
+      });
+    }
+    if (request.caseSpecificDocuments) {
+      request.caseSpecificDocuments.forEach((doc, idx) => {
+        allDocuments.push({ 
+          label: doc.category?.replace(/_/g, ' ') || `Evidence ${idx + 1}`, 
+          url: doc.documentPath,
+          category: doc.category,
+          isPDF: doc.documentPath?.toLowerCase().split('?')[0].endsWith('.pdf')
+        });
+      });
+    }
+    // Also include status documents
+    if (request.statusDetails) {
+      request.statusDetails.forEach((status, idx) => {
+        if (status.relatedDocument) {
+          allDocuments.push({
+            label: `Status Evidence ${idx + 1}`,
+            url: status.relatedDocument,
+            category: "Status Detail",
+            isPDF: status.relatedDocument?.toLowerCase().split('?')[0].endsWith('.pdf')
+          });
+        }
+      });
+    }
+  }
+
+  const openViewer = (url) => {
+    const idx = allDocuments.findIndex(d => d.url === url);
+    setCurrentIndex(idx !== -1 ? idx : 0);
+    setViewerOpen(true);
+  };
   useEffect(() => {
     fetchRequestDetails();
   }, [id]);
@@ -197,55 +246,56 @@ export default function FinancialAidRequestDetails() {
       <div className="max-w-6xl mx-auto space-y-8 pb-20">
         
         {/* Header Navigation */}
-        <div className="flex items-center justify-between no-print">
+        <div className="flex items-center justify-between no-print gap-3">
           <Button
             variant="ghost"
             onClick={() => navigate(-1)}
-            className="flex items-center gap-2 font-black uppercase tracking-widest text-[10px] text-gray-400 hover:text-gray-900"
+            className="flex items-center gap-1.5 font-black uppercase tracking-widest text-[10px] text-gray-400 hover:text-gray-900 px-2 sm:px-4"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to Archive
+            <span className="hidden sm:inline">Back to Archive</span>
           </Button>
-          <div className="flex items-center gap-3">
-             <Button
-                variant="outline"
-                onClick={() => window.print()}
-                className="rounded-xl font-black uppercase tracking-widest text-[10px] h-10 px-6 border-2"
-              >
-                <Printer className="h-4 w-4 mr-2" />
-                Export Audit
-              </Button>
-          </div>
+          <Button
+            variant="outline"
+            onClick={() => window.print()}
+            className="rounded-xl font-black uppercase tracking-widest text-[10px] h-9 px-3 sm:px-6 border-2"
+          >
+            <Printer className="h-3.5 w-3.5 sm:mr-2" />
+            <span className="hidden sm:inline">Export Audit</span>
+          </Button>
         </div>
 
         {/* Top Summary Header */}
-        <div className="bg-white p-10 rounded-[3rem] shadow-sm border border-gray-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-8 relative overflow-hidden">
-           <div className="absolute top-0 right-0 w-32 h-32 bg-gray-50 rounded-full -mr-16 -mt-16" />
-           <div className="relative z-10">
-              <div className="flex items-center gap-4 mb-4">
-                 <div className="bg-indigo-600 p-2.5 rounded-2xl">
-                    <FileText className="h-6 w-6 text-white" />
+        <div className="bg-white p-5 sm:p-8 rounded-[2rem] sm:rounded-[3rem] shadow-sm border border-gray-100 relative overflow-hidden">
+           <div className="absolute top-0 right-0 w-24 h-24 bg-gray-50 rounded-full -mr-12 -mt-12" />
+           <div className="relative z-10 flex flex-col gap-5">
+              {/* Title Row */}
+              <div className="flex items-center gap-3 sm:gap-4">
+                 <div className="bg-indigo-600 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl shrink-0">
+                    <FileText className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                  </div>
-                 <div className="space-y-0.5">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-indigo-600">Case ID: {request.formId}</p>
-                    <h1 className="text-4xl font-black text-gray-900 tracking-tight uppercase">Aid Request</h1>
+                 <div className="min-w-0">
+                    <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-indigo-600 truncate">Case ID: {request.formId}</p>
+                    <h1 className="text-xl sm:text-3xl font-black text-gray-900 tracking-tight uppercase leading-tight">Aid Request</h1>
                  </div>
               </div>
-              <div className="flex flex-wrap items-center gap-4">
-                 <div className="flex items-center gap-2 bg-gray-100 px-4 py-2 rounded-xl border border-gray-200">
-                    <Calendar className="h-4 w-4 text-gray-400" />
-                    <span className="text-xs font-black uppercase tracking-widest text-gray-600">
+              {/* Badges Row */}
+              <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+                 <div className="flex items-center gap-2 bg-gray-100 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl border border-gray-200">
+                    <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400" />
+                    <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-gray-600">
                       {request.requestMonth} {request.requestYear}
                     </span>
                  </div>
-                 <Badge className="bg-purple-100 text-purple-700 border-purple-200 border px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest">
+                 <Badge className="bg-purple-100 text-purple-700 border-purple-200 border px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-widest">
                     Case: {request.caseType?.replace(/_/g, ' ') || 'General'}
                  </Badge>
               </div>
-           </div>
-           <div className="flex flex-col items-end gap-3 translate-y-2">
-              <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mr-1">Current Lifecycle Stage</p>
-              {getStatusBadge(currentStatus)}
+              {/* Status Row */}
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2 border-t border-gray-50">
+                 <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-gray-400">Current Lifecycle Stage</p>
+                 {getStatusBadge(currentStatus)}
+              </div>
            </div>
         </div>
 
@@ -376,11 +426,13 @@ export default function FinancialAidRequestDetails() {
                                </div>
                                <p className="text-gray-700 font-bold text-sm leading-relaxed mb-4">{status.statusDescription}</p>
                                {status.relatedDocument && (
-                                  <Button variant="outline" asChild className="rounded-xl h-8 text-[10px] font-black uppercase tracking-widest bg-white border-2">
-                                     <a href={status.relatedDocument} target="_blank" rel="noopener noreferrer">
-                                        <FileImage className="h-3 w-3 mr-2 text-indigo-500" />
-                                        Evidence #{index + 1}
-                                     </a>
+                                  <Button 
+                                    variant="outline" 
+                                    onClick={() => openViewer(status.relatedDocument)}
+                                    className="rounded-full h-8 px-4 text-[10px] font-black uppercase tracking-widest bg-white border-2"
+                                  >
+                                    <FileImage className="h-3 w-3 mr-2 text-indigo-500" />
+                                    Evidence #{index + 1}
                                   </Button>
                                )}
                             </div>
@@ -405,20 +457,21 @@ export default function FinancialAidRequestDetails() {
                     <CardTitle className="text-sm font-black uppercase tracking-widest text-gray-900">Evidence Vault</CardTitle>
                  </CardHeader>
                  <CardContent className="p-0">
-                    <div className="divide-y divide-gray-50">
-                       {/* Pay Slip */}
+                    <div className="divide-y divide-gray-50">                        {/* Pay Slip */}
                        {request.paySlipFile && (
                           <div className="p-6 hover:bg-gray-50/50 transition-colors">
                              <div className="flex items-center justify-between mb-3">
                                 <p className="text-[10px] font-black uppercase tracking-widest text-gray-400">Payroll Identity</p>
                                 <Badge className="bg-emerald-50 text-emerald-600 border-none px-2 py-0.5 text-[8px] font-black uppercase">Mandatory</Badge>
                              </div>
-                             <a href={request.paySlipFile} target="_blank" rel="noopener noreferrer" 
-                                className="flex items-center gap-3 p-4 bg-gray-900 text-white rounded-2xl group transition-all hover:scale-[1.02]">
+                             <button 
+                                onClick={() => openViewer(request.paySlipFile)}
+                                className="w-full flex items-center gap-3 p-4 bg-gray-900 text-white rounded-[2rem] group transition-all hover:scale-[1.02]"
+                             >
                                 <FileText className="h-5 w-5 text-blue-400" />
-                                <span className="text-xs font-black uppercase tracking-widest flex-1">View Latest Pay Slip</span>
-                                <Download className="h-4 w-4 text-slate-500 group-hover:text-white" />
-                             </a>
+                                <span className="text-xs font-black uppercase tracking-widest flex-1 text-left">View Latest Pay Slip</span>
+                                <Maximize2 className="h-4 w-4 text-slate-500 group-hover:text-white" />
+                             </button>
                           </div>
                        )}
 
@@ -426,20 +479,23 @@ export default function FinancialAidRequestDetails() {
                        {request.caseSpecificDocuments && request.caseSpecificDocuments.map((doc, idx) => (
                           <div key={idx} className="p-6 hover:bg-gray-50/50 transition-colors">
                              <div className="flex items-center justify-between mb-3">
-                                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 capitalize">{doc.category?.replace('_', ' ')}</p>
+                                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 capitalize">{doc.category?.replace(/_/g, ' ')}</p>
                                 {doc.isRequired && <Badge className="bg-indigo-50 text-indigo-600 border-none px-2 py-0.5 text-[8px] font-black uppercase">Strategic Doc</Badge>}
                              </div>
-                             <a href={doc.documentPath} target="_blank" rel="noopener noreferrer" 
-                                className="flex items-center gap-3 p-4 bg-white border-2 border-gray-100 rounded-2xl group transition-all hover:border-indigo-200">
+                             <button 
+                                onClick={() => openViewer(doc.documentPath)}
+                                className="w-full flex items-center gap-3 p-4 bg-white border-2 border-gray-100 rounded-[2rem] group transition-all hover:border-indigo-200"
+                             >
                                 <FileText className="h-5 w-5 text-indigo-600" />
-                                <span className="text-xs font-black uppercase tracking-widest flex-1 text-gray-900 truncate">Audit Reference {idx+1}</span>
-                                <Download className="h-4 w-4 text-gray-300 group-hover:text-indigo-600" />
-                             </a>
+                                <span className="text-xs font-black uppercase tracking-widest flex-1 text-gray-900 truncate text-left">Audit Reference {idx+1}</span>
+                                <Maximize2 className="h-4 w-4 text-gray-300 group-hover:text-indigo-600" />
+                             </button>
                           </div>
                        ))}
                     </div>
                  </CardContent>
               </Card>
+
 
               {/* Committee Consensus Hub */}
               <Card className="rounded-[2.5rem] border-none shadow-sm bg-indigo-50/30 overflow-hidden">
@@ -524,15 +580,38 @@ export default function FinancialAidRequestDetails() {
         </div>
 
         {/* History / Audit Log Section */}
-        <Card className="rounded-[3.5rem] border-none shadow-sm bg-white overflow-hidden">
-           <CardHeader className="p-10 border-b border-gray-50 flex flex-row items-center justify-between">
-              <div>
-                 <CardTitle className="text-xl font-black text-gray-900 uppercase tracking-tight">System Audit Log</CardTitle>
-                 <CardDescription className="text-xs font-bold uppercase tracking-widest text-gray-400">Complete immutable lifecycle history of this aid request</CardDescription>
-              </div>
+        <Card className="rounded-[2rem] sm:rounded-[3.5rem] border-none shadow-sm bg-white overflow-hidden">
+           <CardHeader className="p-6 sm:p-10 border-b border-gray-50">
+              <CardTitle className="text-lg sm:text-xl font-black text-gray-900 uppercase tracking-tight">System Audit Log</CardTitle>
+              <CardDescription className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-gray-400 mt-1">Immutable lifecycle history of this request</CardDescription>
            </CardHeader>
            <CardContent className="p-0">
-              <div className="overflow-x-auto">
+              {/* Mobile Card View */}
+              <div className="sm:hidden divide-y divide-gray-50">
+                 {(request.history || []).map((entry, idx) => (
+                    <div key={idx} className="p-5 space-y-3">
+                       <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                             <div className="w-8 h-8 rounded-xl bg-gray-100 flex items-center justify-center font-black text-[10px] text-gray-400 uppercase shrink-0">{entry.performedByName?.slice(0,1)}</div>
+                             <div className="min-w-0">
+                                <p className="font-black text-xs text-gray-900 uppercase tracking-tight truncate">{entry.performedByName}</p>
+                                <p className="text-[9px] font-bold text-indigo-600 uppercase tracking-widest">{entry.performedByRole?.replace('_', ' ')}</p>
+                             </div>
+                          </div>
+                          <p className="text-[9px] font-black text-gray-500 uppercase tracking-wider text-right shrink-0">{formatDate(entry.timestamp)}</p>
+                       </div>
+                       <p className="text-[10px] font-black text-gray-700 uppercase tracking-tight">{entry.action}</p>
+                       {entry.notes && <p className="text-[10px] text-gray-400 italic">"{entry.notes}"</p>}
+                       <div className="flex items-center gap-2 pt-1">
+                          <span className="text-[9px] font-black text-gray-300 line-through uppercase">{entry.statusBefore || 'None'}</span>
+                          <ChevronRight className="h-3 w-3 text-gray-200" />
+                          <Badge variant="outline" className="text-[9px] font-black uppercase bg-white border-gray-200">{entry.statusAfter}</Badge>
+                       </div>
+                    </div>
+                 ))}
+              </div>
+              {/* Desktop Table View */}
+              <div className="hidden sm:block overflow-x-auto">
                  <table className="w-full">
                     <thead>
                        <tr className="bg-gray-50/50">
@@ -704,6 +783,13 @@ export default function FinancialAidRequestDetails() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <DocumentViewerModal
+        open={viewerOpen}
+        onOpenChange={setViewerOpen}
+        documents={allDocuments}
+        initialIndex={currentIndex}
+      />
     </div>
   );
 }

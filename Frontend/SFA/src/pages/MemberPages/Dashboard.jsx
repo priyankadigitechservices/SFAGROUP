@@ -11,8 +11,8 @@ import {
   FaUserTie,
 } from "react-icons/fa";
 import { MdAnnouncement, MdPayments } from "react-icons/md";
-import { PiIdentificationBadge } from "react-icons/pi";
-import { Wallet, User, TrendingUp, Calendar, ChevronRight, ShieldCheck, Landmark, BadgeCheck, CreditCard, ArrowRight } from "lucide-react";
+import { PiIdentificationBadge, PiFingerprint } from "react-icons/pi";
+import { Wallet, User, TrendingUp, Calendar, ChevronRight, ShieldCheck, Landmark, BadgeCheck, CreditCard, ArrowRight, MapPin, Building, Building2, Briefcase, Eye, AlertCircle, XCircle, Clock, History, RefreshCw, Zap, Bell, ClipboardCheck } from "lucide-react";
 
 import { getDetailedJoinDuration } from "@/utils/dateUtils";
 import AnnouncementsPreview from "@/components/AnnouncementsPreview";
@@ -31,13 +31,7 @@ function Dashboard() {
   const user = useSelector((state) => state.user.data);
   const currentRole = useSelector((state) => state.auth.currentRole);
 
-  if (currentRole === "HQ Admin") return <Navigate to="/lobby-admin/dashboard" replace />;
-  if (currentRole === "Division Admin") return <Navigate to="/division-admin/dashboard" replace />;
-  if (currentRole === "Master Admin") return <Navigate to="/master-admin/dashboard" replace />;
-  if (currentRole === "zone-admin") return <Navigate to="/zone-admin/dashboard" replace />;
-  if (currentRole === "Collection Admin") return <Navigate to="/collection-admin/dashboard" replace />;
-  if (currentRole === "General Committee Member") return <Navigate to="/committee/dashboard" replace />;
-  if (currentRole === "Central Committee Member") return <Navigate to="/central-committee/dashboard" replace />;
+
 
   const queryClient = useQueryClient();
   const [showPayModal, setShowPayModal] = React.useState(false);
@@ -98,6 +92,15 @@ function Dashboard() {
       toast.error("Failed to load beneficiary collections");
     }
   }, [collectionsError]);
+
+  // Handle Redirects for Administrative Roles
+  if (currentRole === "HQ Admin") return <Navigate to="/lobby-admin/dashboard" replace />;
+  if (currentRole === "Division Admin") return <Navigate to="/division-admin/dashboard" replace />;
+  if (currentRole === "Master Admin") return <Navigate to="/master-admin/dashboard" replace />;
+  if (currentRole === "zone-admin") return <Navigate to="/zone-admin/dashboard" replace />;
+  if (currentRole === "Collection Admin") return <Navigate to="/collection-admin/dashboard" replace />;
+  if (currentRole === "General Committee Member") return <Navigate to="/committee/dashboard" replace />;
+  if (currentRole === "Central Committee Member") return <Navigate to="/central-committee/dashboard" replace />;
 
   // Show full page skeleton while user or collections are loading
   if (!user || formStatusLoading || collectionsLoading || walletLoading || coordinatorLoading) {
@@ -170,88 +173,90 @@ function Dashboard() {
     const currentStageInfo = stageConfig[normalizedStage] || stageConfig.HQ;
 
     return (
-      <div className="container w-full mx-auto p-4 flex items-center justify-center min-h-[80vh]">
-        <Card className={`max-w-2xl w-full rounded-2xl shadow-2xl border-none overflow-hidden ${
-          isRejected 
-            ? "bg-gradient-to-br from-red-50 via-rose-50 to-orange-50 dark:from-gray-800 dark:to-gray-900" 
-            : "bg-gradient-to-br from-yellow-50 via-orange-50 to-amber-50 dark:from-gray-800 dark:to-gray-900"
-        }`}>
-          <div className={`h-2 animate-pulse ${
-            isRejected 
-              ? "bg-gradient-to-r from-red-500 via-rose-500 to-orange-500" 
-              : "bg-gradient-to-r from-yellow-500 via-orange-500 to-amber-500"
-          }`}></div>
-          <CardContent className="p-8 md:p-12 text-center space-y-6">
+      <div className="container w-full mx-auto p-4 flex items-center justify-center min-h-[80vh] animate-fadeIn">
+        <Card className="max-w-2xl w-full rounded-sm shadow-xl border border-[#d0daea] overflow-hidden bg-white">
+          <div className="bg-[#1a3a6b] px-6 py-4 flex items-center justify-between">
+             <div className="flex items-center gap-3">
+                <div className="p-1.5 bg-white/10 rounded-sm">
+                   <ShieldCheck className="w-5 h-5 text-orange-400" />
+                </div>
+                <span className="text-white font-bold text-xs tracking-wider">{isRejected ? "Application: Rejected" : "Application: Under Review"}</span>
+             </div>
+             {!isRejected && (
+                <div className="flex items-center gap-2">
+                   <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></div>
+                   <span className="text-blue-200 text-[10px] font-black uppercase tracking-widest tracking-[0.1em]">Processing</span>
+                </div>
+             )}
+          </div>
+
+          <CardContent className="p-8 sm:p-12 text-center space-y-8">
             <div className="relative inline-block">
-              <div className={`absolute inset-0 rounded-full blur-2xl opacity-30 animate-pulse ${
-                isRejected ? "bg-red-400" : "bg-yellow-400"
-              }`}></div>
-              <div className={`relative p-8 rounded-full ${
-                isRejected 
-                  ? "bg-gradient-to-br from-red-100 to-rose-100 dark:from-red-900 dark:to-rose-900" 
-                  : "bg-gradient-to-br from-yellow-100 to-orange-100 dark:from-yellow-900 dark:to-orange-900"
-              }`}>
-                <FaCalendarAlt className={`text-6xl ${
-                  isRejected ? "text-red-600 dark:text-red-400" : "text-yellow-600 dark:text-yellow-400"
-                }`} />
+              <div className={`w-24 h-24 border ${isRejected ? "border-rose-200 bg-rose-50" : "border-amber-200 bg-amber-50"} rounded-sm flex items-center justify-center mx-auto shadow-sm relative`}>
+                <History className={`w-12 h-12 ${isRejected ? "text-rose-600" : "text-amber-600"}`} />
+                <div className={`absolute -bottom-2 -right-2 w-8 h-8 bg-white border ${isRejected ? "border-rose-200" : "border-amber-200"} rounded-full flex items-center justify-center shadow-sm`}>
+                   {isRejected ? <XCircle className="w-4 h-4 text-rose-500" /> : <Clock className="w-4 h-4 text-amber-500 animate-pulse" />}
+                </div>
               </div>
             </div>
             
             <div className="space-y-3">
-              <h1 className={`text-3xl md:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r ${
-                isRejected ? "from-red-600 to-rose-600" : "from-yellow-600 to-orange-600"
-              }`}>
-                {isRejected ? "Application Rejected" : "Application Submitted Successfully! 🎉"}
+              <h1 className="text-2xl sm:text-3xl font-black text-[#1a3a6b] tracking-tight">
+                {isRejected ? "Membership Rejected" : "Application Submitted"}
               </h1>
-              <p className="text-lg text-gray-700 dark:text-gray-300">
-                {isRejected 
-                  ? "We're sorry, but your SFA membership application was not approved." 
-                  : "Your SFA membership application has been received"}
+              <p className="text-[11px] text-slate-400 font-bold mt-2 leading-relaxed">
+                 {isRejected 
+                   ? "We couldn't verify your recent submission. Please check the details below." 
+                   : "Your membership application has been received and is being processed."}
               </p>
             </div>
 
-            <div className="bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm rounded-xl p-6 space-y-4">
+            <div className="bg-[#fafbfe] border border-[#d0daea] rounded-sm p-6 space-y-4">
               <div className="flex items-center justify-center gap-3">
-                <div className={`w-3 h-3 rounded-full animate-pulse ${isRejected ? "bg-red-500" : "bg-yellow-500"}`}></div>
-                <p className="text-xl font-semibold text-gray-800 dark:text-gray-200">
-                  {isRejected ? "Action Required" : (normalizedStage === "Completed" ? "Approved" : `Awaiting ${currentStageInfo.admin} Approval`)}
+                <p className="text-sm font-bold text-[#1a3a6b]">
+                  {isRejected ? "Reason for Rejection" : (normalizedStage === "Completed" ? "Application Approved" : `Waiting for ${currentStageInfo.admin}`)}
                 </p>
               </div>
               
-              <p className="text-gray-600 dark:text-gray-400">
+              <p className="text-[11px] text-slate-500 font-bold leading-relaxed">
                 {isRejected 
-                  ? currentForm?.rejectionNote || "Please contact the admin for more details regarding your rejection."
+                  ? currentForm?.rejectionNote || "Insufficient documentation. Please contact support for help."
                   : currentStageInfo.description}
               </p>
               
-              <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-                <p className="text-sm text-gray-500 dark:text-gray-400">
-                  {isRejected ? (
-                    <><strong>Note:</strong> <span>You may be eligible to re-apply after addressing the issues mentioned.</span></>
-                  ) : (
-                    <><strong>Note:</strong> This process typically takes 1-2 business days. Please check back later or contact the admin if you have any questions.</>
-                  )}
-                </p>
+              <div className="pt-4 border-t border-[#d0daea]">
+                 <p className="text-[9px] font-bold text-slate-400 flex items-center justify-center gap-2">
+                    <AlertCircle className="w-3.5 h-3.5" /> Approval usually takes 24-48 business hours.
+                 </p>
               </div>
             </div>
 
-            <div className="flex flex-col items-center gap-4">
-              <Badge className={`text-base px-6 py-2 ${
-                isRejected 
-                  ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300" 
-                  : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300"
-              }`}>
-                Status: {isRejected ? "Rejected" : (normalizedStage === "Completed" ? "Approved" : `Pending ${currentStageInfo.label}`)}
-              </Badge>
-
-              {isRejected && (
-                <button 
-                  onClick={() => window.location.href = "/member/sfa/form"}
-                  className="px-8 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold shadow-lg transition-all active:scale-95"
+            <div className="flex flex-col items-center gap-4 w-full">
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full pt-8 border-t border-slate-100">
+                <Link
+                  to={currentForm?._id ? `/member/form-details/${currentForm._id}` : "/member/my-applications"}
+                  className="w-full sm:w-auto h-11 px-8 rounded-sm bg-white border border-[#d0daea] text-[#1a3a6b] font-bold text-[10px] tracking-widest hover:bg-[#f0f4fa] transition-all flex items-center justify-center gap-2"
                 >
-                  Re-apply for Membership
-                </button>
-              )}
+                  <Eye className="w-3.5 h-3.5" /> View Application
+                </Link>
+
+                <Link
+                  to="/member/my-applications"
+                  className="w-full sm:w-auto h-11 px-8 rounded-sm bg-white border border-[#d0daea] text-[#1a3a6b] font-bold text-[10px] tracking-widest hover:bg-[#f0f4fa] transition-all flex items-center justify-center gap-2"
+                >
+                  <History className="w-3.5 h-3.5" /> Track Status
+                </Link>
+
+                {isRejected && (
+                  <button 
+                    onClick={() => window.location.href = "/member/sfa/form"}
+                    className="w-full sm:w-auto h-11 px-8 rounded-sm bg-rose-600 text-white font-black uppercase text-[10px] tracking-widest hover:bg-rose-700 transition-all flex items-center justify-center gap-2 shadow-md"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" /> Re-Apply for Membership
+                  </button>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -284,76 +289,102 @@ function Dashboard() {
 
 
   return (
-    <div className="container w-full mx-auto space-y-4 p-2 sm:p-4 min-h-screen bg-transparent">
+    <div className="container w-full mx-auto p-4 sm:p-6 space-y-8 animate-fadeIn max-w-[1400px]">
       
-  {/* Welcome Banner with Animation */}
-  <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-4 md:p-6 shadow-2xl animate-gradient">
-    <div className="absolute inset-0 bg-black/10"></div>
-    <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-
-      <div className="space-y-2">
-        {/* 👇 Reduced size on small screens: text-2xl instead of text-3xl */}
-        <h1 className="text-2xl md:text-4xl font-bold text-white drop-shadow-lg flex flex-wrap items-center gap-3">
-          Welcome back, {user?.name}! 🙏
-          {user?.isActive === false && (
-            <Badge className="bg-rose-500/20 text-rose-100 border-rose-500/50 backdrop-blur-sm animate-pulse text-[10px] uppercase tracking-widest px-3 border">
-              RESTRICTED
-            </Badge>
-          )}
-        </h1>
-
-<div className="grid grid-cols-2 gap-2">
-  <p className="text-blue-100 flex items-center gap-2">
-    <FaUserTie className="w-4 h-4" />
-    {user?.sfaId}
-  </p>
-
-  <p className="text-blue-100 flex items-center gap-2">
-    <FaUserTie className="w-4 h-4" />
-    {user?.hq?.name}
-  </p>
-
-  <p className="text-blue-100 flex items-center gap-2">
-    <PiIdentificationBadge className="w-4 h-4" />
-    {user?.membership?.formData?.cmsId}
-  </p>
-
-  <p className="text-blue-100 flex items-center gap-2">
-    <PiIdentificationBadge className="w-4 h-4" />
-    {user?.designation?.name}
-  </p>
-</div>
-
-      </div>
-
-      <div className="flex items-center gap-3 bg-white/20 backdrop-blur-sm rounded-xl p-4">
-        <Calendar className="w-8 h-8 text-white" />
-        <div>
-          <p className="text-xs text-blue-100">Member Since:</p><span className="text-xs text-blue-100">{doj}</span>
-          <p className="text-sm font-semibold text-white">{joinDuration}</p>
+      {/* Welcome Banner — Institutional Identity Style */}
+      <Card className="shadow-lg border-none overflow-hidden animate-in fade-in duration-500">
+        <div className="bg-[#1a3a6b] px-4 sm:px-6 py-2.5 flex flex-col items-center justify-center space-y-0.5">
+            <span className="text-blue-100 text-[9px] font-bold tracking-[0.2em] leading-none mb-1">{(user?.railway_zone?.name || "Standard Railway")} Affiliates</span>
+            <div className="flex items-center gap-2">
+              <div className="w-1 h-3 bg-orange-400 rounded-full"></div>
+              <span className="text-white font-black text-xs tracking-tight leading-none">Member Identity Record</span>
+            </div>
         </div>
-      </div>
+        <CardContent className="p-0">
+          <div className="flex flex-col md:flex-row items-stretch">
+            {/* Avatar Section */}
+            <div className="bg-[#f0f4fa] border-b md:border-b-0 md:border-r border-[#d0daea] p-6 flex flex-col items-center justify-center gap-2.5 min-w-[180px]">
+              <div className="relative">
+                <Avatar className="h-24 w-24 sm:h-28 sm:w-28 ring-4 ring-white shadow-md rounded-none">
+                  <AvatarImage src={user?.avatar} alt={user?.name} className="object-cover" />
+                  <AvatarFallback className="bg-[#1a3a6b] text-white font-black text-2xl rounded-none">
+                    {user?.name?.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-emerald-500 border-4 border-[#f0f4fa] rounded-full"></div>
+              </div>
+               <div className="text-center">
+                <p className="text-[9px] font-bold text-[#1a3a6b]/50 mb-0.5 leading-none">SFA ID</p>
+                <p className="text-xs font-black text-[#1a3a6b] font-mono tracking-wider">{user?.sfaId || 'Pending'}</p>
+              </div>
+            </div>
 
-    </div>
-  </div>
+            {/* Identity Details */}
+            <div className="flex-1 flex flex-col">
+              {/* Header Info */}
+              <div className="px-6 py-4 border-b border-[#e8edf5] bg-white">
+                <div className="flex flex-col sm:flex-row sm:items-baseline gap-2 mb-3">
+                  <h2 className="text-xl sm:text-2xl font-black text-[#1a3a6b] tracking-tight leading-none">{user?.name}</h2>
+                  <span className="text-[10px] sm:text-xs font-bold text-orange-600 bg-orange-50 border border-orange-100 px-2 py-0.5 rounded-sm tracking-widest w-fit">
+                    {user?.designation?.name || "Member"}
+                  </span>
+                </div>
+                 <div className="flex flex-wrap gap-x-8 gap-y-3">
+                    <div className="flex flex-col">
+                       <span className="text-[9px] font-bold text-gray-400 mb-0.5">Department</span>
+                       <span className="text-[11px] font-bold text-gray-800 tracking-tight">{user?.department?.name || user?.department || "ELECTRICAL"}</span>
+                    </div>
+                    <div className="flex flex-col">
+                       <span className="text-[9px] font-bold text-gray-400 mb-0.5">Division</span>
+                       <span className="text-[11px] font-bold text-gray-800 tracking-tight">{user?.division?.name || "—"}</span>
+                    </div>
+                    <div className="flex flex-col">
+                       <span className="text-[9px] font-bold text-gray-400 mb-0.5">Railway Zone</span>
+                       <span className="text-[11px] font-bold text-gray-800 tracking-tight">{user?.railway_zone?.name || "NORTHERN RAILWAY"}</span>
+                    </div>
+                 </div>
+              </div>
+
+              {/* Identity Grid */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-[#e8edf5]">
+                <DashBannerField label="HRMS ID" value={user?.membership?.formData?.hrmsId} icon={<PiFingerprint className="h-4 w-4" />} />
+                <DashBannerField label="CMS ID" value={user?.membership?.formData?.cmsId} icon={<PiIdentificationBadge className="h-4 w-4" />} />
+                <DashBannerField label="HQ Lobby / Location" value={user?.hq?.name} icon={<Building className="h-4 w-4" />} />
+                <DashBannerField label="Date of Joining" value={doj} icon={<Calendar className="h-4 w-4" />} />
+              </div>
+            </div>
+
+            {/* Duration/Status Panel */}
+            <div className="bg-[#fafbfe] md:border-l border-[#e8edf5] p-5 flex flex-col justify-center items-center md:items-end min-w-[170px] gap-2">
+               <div className="text-center md:text-right">
+                  <p className="text-[9px] font-bold text-gray-400 mb-1">Membership Duration</p>
+                  <p className="text-xs font-black text-[#1a3a6b]">{joinDuration || 'Recent'}</p>
+               </div>
+               <div className="mt-2 text-center md:text-right">
+                 <p className="text-[9px] font-bold text-gray-400 mb-1">Status</p>
+                 <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] font-bold border-none px-3 py-1 rounded-sm shadow-sm transition-colors">
+                   {user?.membershipStatus?.toLowerCase() === 'approved' ? 'Active' : (user?.membershipStatus || 'Pending')}
+                 </Badge>
+               </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
 
 
       {/* Announcements and Collections Grid */}
       <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
         {/* Announcements Section */}
         <section className="w-full animate-slideUp" style={{ animationDelay: "0.1s" }}>
-          <Card className="rounded-2xl shadow-xl border-none bg-white dark:bg-gray-900 overflow-hidden hover:shadow-2xl transition-all duration-500 hover:scale-[1.01] h-full shadow-primary/5">
-            <CardHeader className="pb-3 border-b border-gray-200/50 dark:border-gray-700/50">
-              <CardTitle className="flex items-center gap-3 text-xl font-bold">
-                <div className="p-2 bg-blue-600 rounded-lg">
-                  <MdAnnouncement className="text-xl text-white" />
-                </div>
-                <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                  Latest Announcements
-                </span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 max-h-[350px] overflow-y-auto custom-scrollbar">
+          <Card className="border border-[#d0daea] shadow-sm rounded-none bg-white h-full flex flex-col">
+            <div className="flex items-center justify-between px-4 py-2.5 bg-[#f0f4fa] border-b border-[#d0daea]">
+               <div className="flex items-center gap-2">
+                <span className="text-orange-500"><MdAnnouncement className="h-4 w-4" /></span>
+                <span className="text-[#1a3a6b] font-bold text-xs">Latest Announcements</span>
+              </div>
+            </div>
+            <CardContent className="p-0 flex-1 overflow-y-auto custom-scrollbar max-h-[350px]">
               <AnnouncementsPreview limit={10} />
             </CardContent>
           </Card>
@@ -390,39 +421,38 @@ function Dashboard() {
             {!isBeneficiaryListView ? (
               <Card 
                 onClick={() => setIsBeneficiaryListView(true)}
-                className="rounded-2xl shadow-xl border-none bg-white dark:bg-gray-800 overflow-hidden hover:shadow-2xl transition-all duration-500 hover:scale-[1.02] cursor-pointer group h-full relative"
+                className="border border-[#d0daea] shadow-sm rounded-none bg-white cursor-pointer group h-full flex flex-col relative"
               >
-                <div className="h-1.5 bg-gradient-to-r from-purple-500 via-pink-500 to-rose-500"></div>
-                <CardContent className="p-6 flex flex-col items-center justify-center text-center h-full space-y-4">
-                  <div className="relative">
-                    <div className="absolute inset-0 bg-purple-400 rounded-2xl blur-2xl opacity-20 group-hover:opacity-40 transition-opacity"></div>
-                    <div className="relative p-4 bg-gradient-to-br from-purple-100 to-pink-100 dark:from-purple-900/40 dark:to-pink-900/40 rounded-3xl group-hover:scale-110 transition-transform duration-500 shadow-inner">
-                      <Wallet className="w-10 h-10 text-purple-600 dark:text-purple-400" />
-                    </div>
+                <div className="flex items-center justify-between px-4 py-2.5 bg-[#f0f4fa] border-b border-[#d0daea]">
+                   <div className="flex items-center gap-2">
+                    <span className="text-orange-500"><Wallet className="h-4 w-4" /></span>
+                    <span className="text-[#1a3a6b] font-bold text-xs">Welfare Contributions</span>
                   </div>
-                  
-                  <div className="space-y-2">
-                    <h3 className="text-xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent uppercase tracking-tight">
-                      Beneficiary Collections
+                </div>
+                
+                <CardContent className="p-6 flex flex-col items-center justify-center text-center flex-1 space-y-4">
+                  <div className="space-y-1">
+                    <h3 className="text-xl font-black text-[#1a3a6b] tracking-tight group-hover:text-amber-600 transition-colors">
+                      Beneficiary Cases
                     </h3>
-                    <p className="text-gray-500 dark:text-gray-400 font-medium">
-                      Manage contributions for active cases
+                    <p className="text-[#6b7a99] text-xs font-bold">
+                      Ongoing welfare support
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 w-full pt-4 border-t border-gray-100 dark:border-gray-700/50">
-                    <div className="flex flex-col items-center p-3 rounded-2xl bg-purple-50/50 dark:bg-purple-900/20 border border-purple-100 dark:border-purple-800/50">
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Beneficiaries</span>
-                      <span className="text-xl font-black text-purple-700 dark:text-purple-300">{collections.length}</span>
+                  <div className="grid grid-cols-2 gap-px bg-[#d0daea] w-full pt-4 mt-auto">
+                    <div className="flex flex-col items-center p-3 bg-white">
+                      <span className="text-[9px] font-black text-[#6b7a99] uppercase tracking-widest mb-1">Beneficiaries</span>
+                      <span className="text-xl font-black text-[#1a3a6b]">{collections.length}</span>
                     </div>
-                    <div className="flex flex-col items-center p-3 rounded-2xl bg-pink-50/50 dark:bg-pink-900/20 border border-pink-100 dark:border-pink-800/50">
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Per Member Share</span>
-                      <span className="text-xl font-black text-pink-700 dark:text-pink-300">₹{((collections || []).reduce((acc, c) => acc + (c.contributionPerMember || 0), 0)).toLocaleString()}</span>
+                    <div className="flex flex-col items-center p-3 bg-white">
+                      <span className="text-[9px] font-black text-[#6b7a99] uppercase tracking-widest mb-1">Share Info</span>
+                      <span className="text-xl font-black text-amber-600">₹{((collections || []).reduce((acc, c) => acc + (c.contributionPerMember || 0), 0)).toLocaleString()}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 text-purple-600 font-bold text-sm pt-2 group-hover:translate-x-1 transition-transform">
-                    View All Collections <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                  <div className="flex items-center gap-2 text-amber-600 font-bold text-[10px] pt-2 group-hover:translate-x-1 transition-transform">
+                    View Complete List <span className="text-lg leading-none">→</span>
                   </div>
                 </CardContent>
               </Card>
@@ -444,7 +474,7 @@ function Dashboard() {
                           <Wallet className="text-white" />
                         </div>
                         <span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-                          Beneficiary Collections
+                          Welfare Contributions
                         </span>
                       </CardTitle>
                       <div className="flex flex-col items-end">
@@ -549,7 +579,7 @@ function Dashboard() {
                     <Wallet className="text-white" />
                   </div>
                   <span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-                    Beneficiary Collections
+                    Welfare Contributions
                   </span>
                 </CardTitle>
               </CardHeader>
@@ -573,7 +603,7 @@ function Dashboard() {
           <CardContent className="p-6 flex flex-col justify-between h-full min-h-[220px]">
             <div className="flex justify-between items-start">
               <div className="space-y-1">
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Available Balance</p>
+                <p className="text-[10px] font-bold text-gray-400">Available Balance</p>
                 <h3 className="text-3xl font-black text-gray-900 dark:text-white">₹{wallet?.balance?.toLocaleString() || 0}</h3>
               </div>
               <div className="p-3 bg-emerald-50 dark:bg-emerald-900/30 rounded-2xl text-emerald-600">
@@ -584,7 +614,7 @@ function Dashboard() {
             <div className="space-y-4">
                <div className="flex items-center gap-2 text-xs font-bold text-gray-500">
                   <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                  Automatic Deduction: <span className={wallet?.autoDeduct ? "text-emerald-600" : "text-amber-600"}>{wallet?.autoDeduct ? "ENABLED" : "DISABLED"}</span>
+                  Automatic Deduction: <span className={wallet?.autoDeduct ? "text-emerald-600" : "text-amber-600"}>{wallet?.autoDeduct ? "Enabled" : "Disabled"}</span>
                </div>
                <Link to="/member/wallet" className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-900/50 rounded-2xl group/link hover:bg-emerald-50 transition-all border border-transparent hover:border-emerald-100">
                   <span className="text-xs font-black text-gray-700 dark:text-gray-300 uppercase tracking-wider">Wallet Ledger</span>
@@ -600,7 +630,7 @@ function Dashboard() {
           <CardContent className="p-6 flex flex-col justify-between h-full min-h-[220px]">
              <div className="flex justify-between items-start">
                 <div className="space-y-1 flex-1 min-w-0">
-                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Assigned Coordinator</p>
+                  <p className="text-[10px] font-bold text-gray-400">Assigned Coordinator</p>
                   <h3 className="text-xl font-black text-gray-900 dark:text-white truncate pr-2">{currentCoordinator?.coordinator?.name || "Not Assigned"}</h3>
                 </div>
                 <div className="p-3 bg-indigo-50 dark:bg-indigo-900/30 rounded-2xl text-indigo-600 shrink-0">
@@ -616,7 +646,7 @@ function Dashboard() {
                           <CreditCard className="w-4 h-4" />
                        </div>
                        <div className="min-w-0">
-                          <p className="text-[10px] font-black text-gray-400 uppercase leading-none mb-1">UPI Info</p>
+                          <p className="text-[10px] font-bold text-gray-400 leading-none mb-1">UPI Info</p>
                           <p className="text-sm font-bold text-gray-700 dark:text-gray-200 truncate">{currentCoordinator?.paymentDetails?.upiId || "View Details"}</p>
                        </div>
                     </div>
@@ -640,7 +670,7 @@ function Dashboard() {
           <CardContent className="p-6 flex flex-col justify-between h-full min-h-[220px]">
             <div className="flex justify-between items-start">
                <div className="space-y-1">
-                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Payments</p>
+                  <p className="text-[10px] font-bold text-gray-400">Payments</p>
                   <h3 className="text-xl font-black text-gray-900 dark:text-white">Fee Module</h3>
                </div>
                <div className="p-3 bg-yellow-50 dark:bg-yellow-900/30 rounded-2xl text-yellow-600">
@@ -650,8 +680,8 @@ function Dashboard() {
             
             <div className="space-y-4">
               <div className="p-6 bg-yellow-50/50 dark:bg-yellow-900/10 rounded-2xl text-center">
-                  <p className="text-xs font-bold text-yellow-700 dark:text-yellow-500 uppercase tracking-widest">System Update Pending</p>
-                  <Badge className="mt-2 bg-yellow-100 text-yellow-700 border-none">COMING SOON</Badge>
+                  <p className="text-xs font-bold text-yellow-700 dark:text-yellow-500">System update pending</p>
+                  <Badge className="mt-2 bg-yellow-100 text-yellow-700 border-none">Coming Soon</Badge>
               </div>
             </div>
           </CardContent>
@@ -660,17 +690,9 @@ function Dashboard() {
       </div>
 
       {/* Activity Overview Card */}
-      <Card className="rounded-[2.5rem] shadow-xl border-none bg-white dark:bg-gray-800 overflow-hidden hover:shadow-2xl transition-all duration-500 animate-slideUp" style={{ animationDelay: "0.6s" }}>
+      <Card className="rounded-3xl shadow-2xl shadow-slate-200/50 border border-slate-50 overflow-hidden animate-slideUp" style={{ animationDelay: "0.6s" }}>
           <div className="h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
-          <CardHeader className="pb-3 p-8">
-            <CardTitle className="flex items-center gap-2 text-xl font-black tracking-tight text-gray-900 dark:text-white uppercase tracking-tighter">
-              <div className="p-3 bg-indigo-50 dark:bg-indigo-900 rounded-2xl text-indigo-600">
-                <TrendingUp className="w-6 h-6" />
-              </div>
-              Financial Pulse
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-8 pt-2 flex items-center justify-center min-h-[300px]">
+          <CardContent className="p-4 sm:p-6">
             <PaymentsChart />
           </CardContent>
       </Card>
@@ -837,5 +859,17 @@ function Dashboard() {
     </div>
   );
 }
+
+const DashBannerField = ({ label, value, icon }) => (
+  <div className="px-6 py-4 flex flex-col justify-center">
+    <div className="flex items-center gap-1.5 mb-1.5 text-[#1a3a6b]">
+      <span className="opacity-40">{icon}</span>
+      <span className="text-[9px] font-black uppercase tracking-[0.2em] leading-none">{label}</span>
+    </div>
+    <span className="text-[12px] font-black text-[#1a2b4a] uppercase tracking-tight truncate">
+      {value || "—"}
+    </span>
+  </div>
+);
 
 export default Dashboard;

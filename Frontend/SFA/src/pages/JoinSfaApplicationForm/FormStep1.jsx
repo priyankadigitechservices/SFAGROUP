@@ -1,5 +1,8 @@
+import React from "react";
 import { useSelector } from "react-redux";
 import { useFormContext, Controller, useWatch } from "react-hook-form";
+import { cn } from "@/lib/utils";
+import axiosInstance from "@/services/api/api";
 import { User, Camera, Upload } from "lucide-react";
 import {
   CardHeader,
@@ -18,9 +21,19 @@ import {
 } from "@/components/ui/select";
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
-const EMPLOYEE_STATUS = ["Working", "Absent", "Private Sick", "Railway Sick"];
+const SERVICE_STATUSES = [
+  { value: "Working", label: "Working" },
+  { value: "Railway Sick", label: "Railway Sick" },
+  { value: "Private Sick", label: "Private Sick" },
+  { value: "Absent", label: "Absent" },
+];
 
-export default function FormStep1({ hasExistingSfaId = false }) {
+export default function FormStep1({ hasExistingSfaId = false, statusRules = {
+  allowActiveJoin: true,
+  allowSickJoin: true,
+  allowSuspendedJoin: true,
+  allowLeaveJoin: true
+} }) {
   const {
     register,
     control,
@@ -28,24 +41,52 @@ export default function FormStep1({ hasExistingSfaId = false }) {
     formState: { errors },
   } = useFormContext();
 
-  // Watch the currentStatus field for reactive updates
-  const currentStatus = useWatch({
+  // Watch the serviceStatus field for reactive updates
+  const serviceStatusValue = useWatch({
     control,
-    name: "currentStatus",
+    name: "currentStatus", // Keeping internal name to avoid breaking downstream submission logic for now, but labeling as Service Status
   });
 
-  const  user  = useSelector((state) => state.user.data);
+  const user = useSelector((state) => state.user.data);
+
+
+  const calculateDetailedAge = (dob) => {
+    if (!dob) return null;
+    const today = new Date();
+    const birth = new Date(dob);
+    let years = today.getFullYear() - birth.getFullYear();
+    let months = today.getMonth() - birth.getMonth();
+    let days = today.getDate() - birth.getDate();
+
+    if (days < 0) {
+      months--;
+      const lastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+      days += lastMonth.getDate();
+    }
+    if (months < 0) {
+      years--;
+      months += 12;
+    }
+
+    const yLabel = years === 1 ? "Year" : "Years";
+    const mLabel = months === 1 ? "Month" : "Months";
+    const dLabel = days === 1 ? "Day" : "Days";
+
+    return `${years} ${yLabel}, ${months} ${mLabel}, ${days} ${dLabel}`;
+  };
+
   const dob = new Date(user?.dob).toLocaleString("en-IN", {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
+  const detailedAge = calculateDetailedAge(user?.dob);
 
   return (
     <>
       <CardHeader>
         <CardTitle className="text-2xl font-semibold">
-          Step 1: Personal Details
+          Step 1: Basic Info
         </CardTitle>
         <CardDescription className="text-md">
           Please provide your personal information
@@ -56,12 +97,12 @@ export default function FormStep1({ hasExistingSfaId = false }) {
       <CardContent className="space-y-6">
         {/* Profile Photo Upload */}
         <div className="flex flex-col items-center justify-center space-y-4 pb-4 border-b border-dashed border-gray-200">
-          <Label className="text-center font-bold text-gray-700 uppercase tracking-widest text-[10px]">Professional Profile Photo</Label>
+          <Label className="text-center font-bold text-gray-700 uppercase tracking-widest text-[10px]">Profile Photo (Optional)</Label>
           <div className="relative group">
             <Controller
               name="profilePhoto"
               control={control}
-              rules={{ required: !hasExistingSfaId && "Profile photo is required" }}
+              rules={{ required: false }}
               render={({ field: { value, onChange, ...field } }) => (
                 <div className="relative">
                   <div className="w-32 h-32 rounded-2xl bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center overflow-hidden hover:border-blue-400 transition-all group shadow-sm">
@@ -237,9 +278,9 @@ export default function FormStep1({ hasExistingSfaId = false }) {
           {/* DOB */}
           <div className="space-y-2">
             <Label htmlFor="dateOfBirth">
-              Date of Birth (DDMMYY) <span className="text-red-500">*</span>
+              Date of Birth <span className="text-blue-600 font-bold text-[9px] uppercase ml-2 bg-blue-50 px-2 py-0.5 rounded-full">Age: {detailedAge}</span> <span className="text-red-500">*</span>
             </Label>
-            <Input id="dateOfBirth" value={dob} disabled/>
+            <Input id="dateOfBirth" value={dob} disabled className="bg-gray-50 border-gray-200 font-medium"/>
             {errors.dateOfBirth && (
               <p className="text-sm text-red-500">
                 {errors.dateOfBirth.message}
@@ -294,7 +335,7 @@ export default function FormStep1({ hasExistingSfaId = false }) {
                 e.target.value = value.slice(0, 10);
               }}
               maxLength={10}
-              placeholder="e.g., 9876543210"
+              placeholder="10-digit mobile number"
             />
             {errors.whatsappNumber && (
               <p className="text-sm text-red-500">{errors.whatsappNumber.message}</p>
@@ -392,15 +433,30 @@ export default function FormStep1({ hasExistingSfaId = false }) {
             )}
           </div>
 
-          {/* Current Status */}
+          {/* Service Status */}
           <div className="space-y-2">
             <Label htmlFor="currentStatus">
-              Current Status <span className="text-red-500">*</span>
+              Work Status <span className="text-red-500">*</span>
             </Label>
             <Controller
               name="currentStatus"
               control={control}
-              rules={{ required: "Current status is required" }}
+              rules={{ 
+                required: "Service status is required",
+                validate: (value) => {
+                  if (!value) return true;
+                  const mapping = {
+                    "Working": statusRules.allowActiveJoin,
+                    "Railway Sick": statusRules.allowSickJoin,
+                    "Private Sick": statusRules.allowSuspendedJoin,
+                    "Absent": statusRules.allowLeaveJoin
+                  };
+                  if (mapping[value] === false) {
+                    return `Users with "${SERVICE_STATUSES.find(s => s.value === value)?.label}" status are currently restricted from joining in your division.`;
+                  }
+                  return true;
+                }
+              }}
               render={({ field }) => (
                 <Select 
                   onValueChange={field.onChange} 
@@ -409,14 +465,35 @@ export default function FormStep1({ hasExistingSfaId = false }) {
                 >
                   <SelectTrigger 
                     id="currentStatus"
-                    className={hasExistingSfaId ? "cursor-not-allowed opacity-60" : ""}
+                    className={cn(
+                        "transition-all duration-300",
+                        hasExistingSfaId && "cursor-not-allowed opacity-60",
+                        errors.currentStatus && "border-rose-500 bg-rose-50/10"
+                    )}
                   >
-                    <SelectValue placeholder="-- Select Current Status --" />
+                    <SelectValue placeholder="-- Select Work Status --" />
                   </SelectTrigger>
                   <SelectContent>
-                    {EMPLOYEE_STATUS.map((status) => (
-                      <SelectItem key={status} value={status}>
-                        {status}
+                    {SERVICE_STATUSES.map((status) => (
+                      <SelectItem 
+                        key={status.value} 
+                        value={status.value}
+                        disabled={
+                            (status.value === "Working" && !statusRules.allowActiveJoin) ||
+                            (status.value === "Railway Sick" && !statusRules.allowSickJoin) ||
+                            (status.value === "Private Sick" && !statusRules.allowSuspendedJoin) ||
+                            (status.value === "Absent" && !statusRules.allowLeaveJoin)
+                        }
+                      >
+                        <div className="flex items-center justify-between w-full gap-2">
+                            <span>{status.label}</span>
+                            {((status.value === "Working" && !statusRules.allowActiveJoin) ||
+                              (status.value === "Railway Sick" && !statusRules.allowSickJoin) ||
+                              (status.value === "Private Sick" && !statusRules.allowSuspendedJoin) ||
+                              (status.value === "Absent" && !statusRules.allowLeaveJoin)) && (
+                                <span className="text-[8px] font-black text-rose-500 uppercase tracking-tighter">Restricted</span>
+                              )}
+                        </div>
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -424,7 +501,7 @@ export default function FormStep1({ hasExistingSfaId = false }) {
               )}
             />
             {errors.currentStatus && (
-              <p className="text-sm text-red-500">
+              <p className="text-[10px] font-bold text-rose-600 uppercase tracking-tight italic mt-1 animate-in fade-in slide-in-from-top-1">
                 {errors.currentStatus.message}
               </p>
             )}

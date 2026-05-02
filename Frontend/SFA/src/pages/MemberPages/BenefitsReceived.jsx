@@ -56,155 +56,222 @@ export default function BenefitsReceivedPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto p-6 space-y-8 pb-20 animate-in fade-in duration-500">
+    <div className="max-w-7xl mx-auto p-2 sm:p-4 space-y-4 pb-20 animate-in fade-in duration-500">
       <style>{`
-        @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes slideUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
       `}</style>
 
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6" style={{ animation: "slideUp 0.6s ease-out both" }}>
-        <div className="space-y-2">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 bg-emerald-600 rounded-[1.25rem] flex items-center justify-center shadow-xl shadow-emerald-200/50 dark:shadow-none">
-              <Gift className="w-7 h-7 text-white" />
-            </div>
-            <div>
-              <h1 className="text-4xl font-black text-slate-900 dark:text-white tracking-tight">Benefits History</h1>
-              <p className="text-slate-500 font-bold uppercase tracking-[0.2em] text-[10px] mt-1 opacity-70">Official Ledger of Financial Assistance Received</p>
+      {/* Header Section — Institutional Style */}
+      <div className="bg-[#1a3a6b] rounded-sm shadow-md border-b-4 border-orange-500 overflow-hidden relative p-4 px-6 mb-2" style={{ animation: "slideUp 0.6s ease-out both" }}>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-3">
+            <span className="text-orange-400 font-bold text-[9px] tracking-widest flex items-center gap-2">
+              <div className="w-1.5 h-1.5 bg-orange-400 rounded-full"></div>
+              Benefits Overview
+            </span>
+            <div className="flex items-center gap-4">
+              <div>
+                <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-none">Received Benefits</h1>
+                <p className="text-blue-200 font-bold tracking-wider text-[9px] mt-1.5 opacity-70 leading-none">A record of help received from the community</p>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input 
-              type="text" 
-              placeholder="Search history..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-11 pr-5 py-3.5 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-sm font-bold shadow-sm focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all w-80"
-            />
+          <div className="flex items-center">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6b7a99]" />
+              <input 
+                type="text" 
+                placeholder="Search history..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-9 pr-4 py-2 bg-white border-2 border-[#1a3a6b] text-[#1a2b4a] rounded-sm text-[11px] font-black uppercase tracking-widest shadow-sm focus:outline-none focus:ring-0 focus:border-orange-500 transition-all w-64 md:w-80 placeholder:text-[#8ba3c7] placeholder:normal-case placeholder:font-medium placeholder:tracking-normal"
+              />
+            </div>
           </div>
         </div>
       </div>
 
       {/* Stats Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6" style={{ animation: "slideUp 0.7s ease-out both" }}>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0 border border-[#d0daea] rounded-sm overflow-hidden bg-white shadow-sm" style={{ animation: "slideUp 0.7s ease-out both" }}>
         {[
-          { label: "Total Aid Received", value: fmt(benefits.reduce((acc, b) => acc + (b.amount || 0), 0)), icon: TrendingUp, color: "emerald" },
-          { label: "Total Benefit Cases", value: benefits.length, icon: FileText, color: "blue" },
-          { label: "Participating Donors", value: benefits.reduce((acc, b) => acc + (b.participatingMembersCount || 0), 0).toLocaleString(), icon: Users, color: "purple" }
+          { label: "Total Help Received", value: fmt(benefits.reduce((acc, b) => acc + (b.amount || 0), 0)), icon: TrendingUp, color: "text-emerald-600 bg-emerald-50" },
+          { label: "Cases Supported", value: benefits.length, icon: FileText, color: "text-blue-600 bg-blue-50" },
+          { label: "Supporting Members", value: benefits.reduce((acc, b) => acc + (b.participatingMembersCount || 0), 0).toLocaleString(), icon: Users, color: "text-purple-600 bg-purple-50" }
         ].map((stat, i) => (
-          <div key={i} className="bg-white dark:bg-slate-900 p-8 rounded-[2rem] border border-slate-50 dark:border-slate-800 shadow-sm hover:shadow-xl hover:translate-y-[-4px] transition-all duration-300">
-             <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center mb-5", {
-               'bg-emerald-50 text-emerald-600': stat.color === 'emerald',
-               'bg-blue-50 text-blue-600': stat.color === 'blue',
-               'bg-purple-50 text-purple-600': stat.color === 'purple'
-             })}>
-                <stat.icon className="w-6 h-6" />
-             </div>
-             <p className="text-[10px] uppercase font-black text-slate-400 tracking-widest mb-1.5">{stat.label}</p>
-             <h4 className="text-3xl font-black text-slate-900 dark:text-white">{stat.value}</h4>
+          <div key={i} className="p-3 sm:px-5 sm:py-4 border-b sm:border-b-0 sm:border-r border-[#d0daea] last:border-0 hover:bg-[#fafbfe] transition-colors">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[9px] font-bold text-[#6b7a99] tracking-widest mb-1">{stat.label}</p>
+                <h4 className="text-xl sm:text-2xl font-black text-[#1a2b4a] tracking-tight truncate leading-none">{stat.value}</h4>
+              </div>
+              <div className={`p-2 rounded-sm ${stat.color} border border-current/20 shrink-0`}>
+                <stat.icon className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+            </div>
           </div>
         ))}
       </div>
 
       {benefits.length === 0 ? (
-        <div className="bg-slate-50/50 dark:bg-slate-900/50 border-2 border-dashed border-slate-200 dark:border-slate-800 p-24 rounded-[3rem] text-center" style={{ animation: "slideUp 0.8s ease-out both" }}>
-          <div className="w-24 h-24 bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-xl flex items-center justify-center mx-auto mb-8">
-            <AlertCircle className="w-12 h-12 text-slate-200" />
+        <div className="bg-white border border-[#d0daea] p-12 sm:p-24 rounded-sm text-center shadow-sm" style={{ animation: "slideUp 0.8s ease-out both" }}>
+          <div className="w-16 h-16 sm:w-24 sm:h-24 bg-[#f0f4fa] border border-[#d0daea] rounded-full shadow-inner flex items-center justify-center mx-auto mb-6 sm:mb-8">
+            <AlertCircle className="w-8 h-8 sm:w-12 sm:h-12 text-[#1a3a6b]" />
           </div>
-          <h3 className="text-2xl font-black text-slate-900 dark:text-white">No Benefits Recorded</h3>
-          <p className="text-slate-500 mt-3 max-w-sm mx-auto font-medium">You haven't received any financial assistance benefits recorded in the digital ledger yet.</p>
+          <h3 className="text-xl sm:text-2xl font-black text-[#1a2b4a] tracking-tight">No help history found</h3>
+          <p className="text-sm text-[#6b7a99] mt-2 sm:mt-3 max-w-sm mx-auto font-bold tracking-wider">You haven't received any help from the community yet.</p>
         </div>
       ) : (
-        <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-2xl shadow-slate-200/40 dark:shadow-none overflow-hidden" style={{ animation: "slideUp 0.8s ease-out both" }}>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="bg-slate-900 dark:bg-slate-950">
-                  <th className="px-6 py-5 text-[10px] font-black uppercase text-slate-400 tracking-widest first:pl-10">SL.No</th>
-                  <th className="px-6 py-5 text-[10px] font-black uppercase text-slate-400 tracking-widest">Month/Year</th>
-                  <th className="px-6 py-5 text-[10px] font-black uppercase text-slate-400 tracking-widest text-center">Case Type</th>
-                  <th className="px-6 py-5 text-[10px] font-black uppercase text-slate-400 tracking-widest">Reason/Description</th>
-                  <th className="px-6 py-5 text-[10px] font-black uppercase text-slate-400 tracking-widest"><div className="flex items-center gap-1"><MapPin className="w-3 h-3"/> Origin</div></th>
-                  <th className="px-6 py-5 text-[10px] font-black uppercase text-slate-400 tracking-widest text-right">Total Aid</th>
-                  <th className="px-6 py-5 text-[10px] font-black uppercase text-slate-400 tracking-widest text-center">Per Member</th>
-                  <th className="px-6 py-5 text-[10px] font-black uppercase text-slate-400 tracking-widest text-center">Contributors</th>
-                  <th className="px-6 py-5 text-[10px] font-black uppercase text-slate-400 tracking-widest last:pr-10">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
-                {filteredBenefits.map((benefit, idx) => (
-                  <tr key={benefit._id} className="hover:bg-emerald-50/30 dark:hover:bg-emerald-900/5 transition-colors group">
-                    <td className="px-6 py-6 first:pl-10">
-                      <span className="text-xs font-black text-slate-400">#{(idx + 1).toString().padStart(2, '0')}</span>
-                    </td>
-                    <td className="px-6 py-6 font-black text-slate-900 dark:text-white text-sm">
-                      {benefit.createdAt ? new Date(benefit.createdAt).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) : "—"}
-                    </td>
-                    <td className="px-6 py-6 text-center">
-                      <Badge variant="outline" className={cn("text-[9px] font-black uppercase tracking-widest px-3 border-none shadow-sm", {
-                        "bg-rose-50 text-rose-600": benefit.caseType === "death" || benefit.collectionType === "special",
-                        "bg-blue-50 text-blue-600": benefit.caseType !== "death" && benefit.collectionType !== "special"
-                      })}>
-                        {benefit.caseType || benefit.collectionType}
-                      </Badge>
-                    </td>
-                    <td className="px-6 py-6">
-                      <p className="text-sm font-bold text-slate-800 dark:text-slate-200 line-clamp-1 max-w-[200px]">{benefit.reason}</p>
-                    </td>
-                    <td className="px-6 py-6">
-                      <span className="text-[10px] font-black text-slate-400 uppercase tracking-tight">
-                        {benefit.division?.name || "Global Collection"}
-                      </span>
-                    </td>
-                    <td className="px-6 py-6 text-right font-black text-emerald-600 dark:text-emerald-400 text-base">
-                      {fmt(benefit.amount)}
-                    </td>
-                    <td className="px-6 py-6 text-center font-bold text-slate-500 text-sm">
-                      ₹{benefit.contributionPerMember}
-                    </td>
-                    <td className="px-6 py-6 text-center">
-                       <span className="inline-flex items-center gap-1 font-black text-slate-800 dark:text-white text-sm">
-                         <Users className="w-3.5 h-3.5 text-slate-300" /> {benefit.participatingMembersCount}
-                       </span>
-                    </td>
-                    <td className="px-6 py-6 last:pr-10">
-                      <div className="flex items-center gap-2">
-                        {benefit.status === 'completed' ? (
-                          <span className="flex items-center gap-1.5 text-[9px] font-black text-emerald-600 uppercase tracking-widest">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Received
-                          </span>
-                        ) : (
-                          <span className="flex items-center gap-1.5 text-[9px] font-black text-amber-500 uppercase tracking-widest animate-pulse">
-                            <Clock className="w-3.5 h-3.5" /> Processing
-                          </span>
-                        )}
+        <div style={{ animation: "slideUp 0.8s ease-out both" }}>
+          {/* Mobile Card View */}
+          <div className="sm:hidden space-y-4">
+            {filteredBenefits.map((benefit, idx) => (
+              <div key={benefit._id} className="bg-white rounded-sm p-4 border border-[#d0daea] shadow-sm space-y-3 relative overflow-hidden flex flex-col">
+                <div className={`absolute left-0 top-0 bottom-0 w-1 ${benefit.caseType === 'death' ? 'bg-red-500' : 'bg-blue-500'}`} />
+                <div className="flex justify-between items-start pl-2">
+                   <div>
+                     <p className="text-[9px] font-black text-[#6b7a99] uppercase tracking-widest">
+                       {benefit.createdAt ? new Date(benefit.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : "—"}
+                     </p>
+                     <h3 className="font-black text-[#1a2b4a] mt-0.5 uppercase text-sm leading-tight">{benefit.reason || "Aid Disbursement"}</h3>
+                   </div>
+                   <div className="text-right shrink-0 ml-2">
+                     <p className="text-base font-black text-emerald-600">₹{benefit.amount?.toLocaleString()}</p>
+                     <span className={cn("text-[8px] font-black uppercase tracking-widest inline-block px-1.5 py-0.5 rounded-sm outline outline-1 outline-offset-1 mt-1.5", {
+                        "bg-red-50 text-red-600 outline-red-200": benefit.caseType === "death" || benefit.collectionType === "special",
+                        "bg-blue-50 text-blue-600 outline-blue-200": benefit.caseType !== "death" && benefit.collectionType !== "special"
+                     })}>
+                       {benefit.caseType.charAt(0).toUpperCase() + benefit.caseType.slice(1) || benefit.collectionType.charAt(0).toUpperCase() + benefit.collectionType.slice(1)}
+                     </span>
+                   </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 py-2 border-y border-[#eff2f8] pl-2">
+                   <div>
+                      <p className="text-[8px] font-black text-[#6b7a99] uppercase tracking-widest">Origin</p>
+                      <p className="text-[10px] font-bold text-[#1a2b4a] mt-0.5 truncate">
+                        {benefit.division?.name || "Global"}
+                      </p>
+                   </div>
+                   <div className="text-right">
+                      <p className="text-[8px] font-black text-[#6b7a99] uppercase tracking-widest">Contributors</p>
+                      <div className="flex items-center justify-end gap-1 mt-0.5">
+                        <Users className="w-3 h-3 text-[#6b7a99]" />
+                        <span className="text-[10px] font-black text-[#1a2b4a]">{benefit.participatingMembersCount}</span>
                       </div>
-                    </td>
+                   </div>
+                </div>
+
+                <div className="flex justify-between items-center pl-2">
+                   <div className="flex items-center gap-1.5">
+                      {benefit.status === 'completed' ? (
+                        <span className="flex items-center gap-1 text-[8px] font-black text-emerald-600 bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded-sm uppercase tracking-widest">
+                          <CheckCircle2 className="w-2.5 h-2.5" /> Received
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-1 text-[8px] font-black text-amber-600 bg-amber-50 border border-amber-100 px-1.5 py-0.5 rounded-sm uppercase tracking-widest animate-pulse">
+                          <Clock className="w-2.5 h-2.5" /> Processing
+                        </span>
+                      )}
+                   </div>
+                   <p className="text-[9px] font-black text-[#6b7a99] uppercase tracking-wider">Per Member: <span className="text-[#1a2b4a]">₹{benefit.contributionPerMember}</span></p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden sm:block bg-white rounded-sm border border-[#d0daea] shadow-sm overflow-hidden">
+            <div className="px-5 py-2.5 bg-[#f0f4fa] border-b border-[#d0daea] flex items-center gap-2">
+               <span className="text-orange-500"><FileText className="w-3.5 h-3.5"/></span>
+               <span className="text-[#1a3a6b] font-bold text-[9px] tracking-widest">Benefit Details</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="bg-white border-b border-[#d0daea]">
+                    <th className="px-4 py-3 text-[9px] font-bold text-[#6b7a99] tracking-widest first:pl-6 bg-[#fafbfe]">No.</th>
+                    <th className="px-4 py-3 text-[9px] font-bold text-[#6b7a99] tracking-widest bg-[#fafbfe]">Month/Year</th>
+                    <th className="px-4 py-3 text-[9px] font-bold text-[#6b7a99] tracking-widest center bg-[#fafbfe]">Type</th>
+                    <th className="px-4 py-3 text-[9px] font-bold text-[#6b7a99] tracking-widest bg-[#fafbfe]">Description</th>
+                    <th className="px-4 py-3 text-[9px] font-bold text-[#6b7a99] tracking-widest bg-[#fafbfe]"><div className="flex items-center gap-1"><MapPin className="w-3 h-3"/> Location</div></th>
+                    <th className="px-4 py-3 text-[9px] font-bold text-[#6b7a99] tracking-widest text-right bg-[#fafbfe]">Amount</th>
+                    <th className="px-4 py-3 text-[9px] font-bold text-[#6b7a99] tracking-widest text-center bg-[#fafbfe]">Per Member</th>
+                    <th className="px-4 py-3 text-[9px] font-bold text-[#6b7a99] tracking-widest text-center bg-[#fafbfe]">Members</th>
+                    <th className="px-4 py-3 text-[9px] font-bold text-[#6b7a99] tracking-widest last:pr-6 bg-[#fafbfe]">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-[#d0daea]">
+                  {filteredBenefits.map((benefit, idx) => (
+                    <tr key={benefit._id} className="hover:bg-[#fafbfe] transition-colors group">
+                      <td className="px-4 py-3 first:pl-6">
+                        <span className="text-[10px] font-black text-[#6b7a99] font-mono">#{(idx + 1).toString().padStart(2, '0')}</span>
+                      </td>
+                      <td className="px-4 py-3 font-bold text-[#1a2b4a] text-[11px] tracking-wider">
+                        {benefit.createdAt ? new Date(benefit.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : "—"}
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <Badge variant="outline" className={cn("text-[9px] font-bold tracking-widest px-2 py-0.5 rounded-sm border-none shadow-none", {
+                          "bg-red-50 text-red-600 outline outline-1 outline-red-200": benefit.caseType === "death" || benefit.collectionType === "special",
+                          "bg-blue-50 text-blue-600 outline outline-1 outline-blue-200": benefit.caseType !== "death" && benefit.collectionType !== "special"
+                        })}>
+                          {benefit.caseType || benefit.collectionType}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="text-xs font-bold text-[#1a2b4a] line-clamp-1 max-w-[200px]">{benefit.reason}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-[9px] font-bold text-[#6b7a99] tracking-widest bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-sm">
+                          {benefit.division?.name || "Global"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right font-black text-emerald-600 text-[13px]">
+                        {fmt(benefit.amount)}
+                      </td>
+                      <td className="px-4 py-3 text-center font-bold text-[#6b7a99] text-xs">
+                        ₹{benefit.contributionPerMember}
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <span className="inline-flex items-center gap-1 font-black text-[#1a2b4a] text-xs">
+                          <Users className="w-3 h-3 text-[#6b7a99]" /> {benefit.participatingMembersCount}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 last:pr-6">
+                        <div className="flex items-center gap-2">
+                          {benefit.status === 'completed' ? (
+                            <span className="flex items-center gap-1 text-[9px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-sm tracking-widest">
+                              <CheckCircle2 className="w-3 h-3" /> Received
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-1 text-[9px] font-bold text-amber-600 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded-sm tracking-widest animate-pulse">
+                              <Clock className="w-3 h-3" /> Processing
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
 
       {/* Audit Disclaimer */}
-      <div className="p-8 bg-slate-900/5 border border-slate-100 dark:border-slate-800 rounded-[2.5rem] flex flex-col md:flex-row items-center justify-between gap-6" style={{ animation: "slideUp 0.9s ease-out both" }}>
+      <div className="p-4 px-6 bg-[#fafbfe] border border-[#d0daea] rounded-sm flex flex-col md:flex-row items-center justify-between gap-6" style={{ animation: "slideUp 0.9s ease-out both" }}>
         <div className="flex items-center gap-4">
-           <div className="w-10 h-10 bg-white dark:bg-slate-900 rounded-xl flex items-center justify-center shadow-md">
-             <AlertCircle className="w-5 h-5 text-emerald-500" />
+           <div className="w-8 h-8 border border-[#d0daea] bg-white rounded-sm flex items-center justify-center shadow-sm shrink-0">
+             <AlertCircle className="w-4 h-4 text-orange-500" />
            </div>
            <div>
-             <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Audit Policy 2026</p>
-             <p className="text-xs text-slate-500 mt-0.5 font-medium">All benefit disbursements are recorded in real-time. For discrepancy queries, contact Headquarters.</p>
+             <p className="text-[9px] font-bold text-[#1a3a6b] tracking-widest leading-none">Support Policy</p>
+             <p className="text-[10px] text-[#6b7a99] mt-1.5 font-medium tracking-wider leading-tight">All help received is recorded here. For any questions, please contact support.</p>
            </div>
         </div>
-        <button className="px-6 py-3 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-[10px] font-black uppercase tracking-widest rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 hover:bg-slate-50 transition-colors">
-          Download Benefit Statement
+        <button className="px-4 py-2 bg-white text-[#1a3a6b] text-[9px] font-bold tracking-widest rounded-sm border-2 border-[#1a3a6b] hover:bg-[#1a3a6b] hover:text-white transition-colors h-fit whitespace-nowrap">
+          Download Statement
         </button>
       </div>
     </div>

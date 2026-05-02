@@ -158,8 +158,8 @@ app.use(error);
 // START SERVER
 // ===================================================
 if (process.env.NODE_ENV !== "test") {
-  server.listen(process.env.PORT || 4000, () => {
-    logger.info(`🚀 Server started on port: ${process.env.PORT}`);
+  server.listen(process.env.PORT || 3000, "0.0.0.0", () => {
+    logger.info(`🚀 Server started on port: ${process.env.PORT || 3000}`);
   });
 
   // DB CONNECT WITH LOGGING

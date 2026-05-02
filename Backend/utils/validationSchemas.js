@@ -24,6 +24,7 @@ const registerSchema = Joi.object({
   }),
   department: Joi.string().optional(),
   subDepartment: Joi.string().optional(),
+  serviceStatus: Joi.string().optional().allow('Working', 'Railway Sick', 'Private Sick', 'Absent'),
 });
 
 const loginSchema = Joi.object({

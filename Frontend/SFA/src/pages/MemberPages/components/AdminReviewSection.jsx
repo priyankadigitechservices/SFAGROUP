@@ -189,12 +189,20 @@ export default function AdminReviewSection({
                       </div>
                     </div>
                     
-                    {form.approvalFlow?.[currentRoleInfo?.key]?.note && (
-                      <div>
-                        <Label className="text-sm font-medium text-gray-600">Note</Label>
-                        <p className="mt-1 p-3 bg-white rounded border text-gray-800">
-                          {form.approvalFlow[currentRoleInfo.key].note}
-                        </p>
+                    {(form.approvalFlow?.hqAdmin?.note || form.approvalFlow?.divisionAdmin?.note || form.rejectionNote) && (
+                      <div className="pt-4 border-t border-gray-200">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-2 block">All Administrative Remarks</Label>
+                        <div className="space-y-2">
+                          {form.rejectionNote && form.rejectionNote !== form.approvalFlow?.[currentRoleInfo?.key]?.note && (
+                            <p className="p-3 bg-white border border-gray-200 rounded-xl text-gray-800 text-sm font-medium"><span className="text-[10px] uppercase font-black text-gray-400 mr-2 block mb-1">Reason:</span>{form.rejectionNote}</p>
+                          )}
+                          {form.approvalFlow?.hqAdmin?.note && (
+                            <p className="p-3 bg-indigo-50/50 border border-indigo-100 rounded-xl text-indigo-900 text-sm font-medium"><span className="text-[10px] uppercase font-black text-indigo-400 mr-2 block mb-1">HQ Admin:</span>{form.approvalFlow.hqAdmin.note}</p>
+                          )}
+                          {form.approvalFlow?.divisionAdmin?.note && (
+                            <p className="p-3 bg-blue-50/50 border border-blue-100 rounded-xl text-blue-900 text-sm font-medium"><span className="text-[10px] uppercase font-black text-blue-400 mr-2 block mb-1">Division Admin:</span>{form.approvalFlow.divisionAdmin.note}</p>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -203,6 +211,24 @@ export default function AdminReviewSection({
             ) : (
               // Editable form for pending decisions
               <div className="space-y-6">
+                
+                {/* Cross-Role Remarks for Reviewer */}
+                {(form.approvalFlow?.hqAdmin?.note || form.approvalFlow?.divisionAdmin?.note || form.rejectionNote) && (
+                  <div className="p-5 border-2 border-slate-200 bg-slate-50 rounded-2xl">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3 block">Previous Administrative Remarks</Label>
+                    <div className="space-y-2">
+                      {form.rejectionNote && (
+                        <p className="p-3 bg-white border border-slate-200 rounded-xl text-slate-800 text-sm font-medium"><span className="text-[10px] uppercase font-black text-slate-400 mr-2 block mb-1">Reason:</span>{form.rejectionNote}</p>
+                      )}
+                      {form.approvalFlow?.hqAdmin?.note && (
+                        <p className="p-3 bg-indigo-50/50 border border-indigo-100 rounded-xl text-indigo-900 text-sm font-medium"><span className="text-[10px] uppercase font-black text-indigo-400 mr-2 block mb-1">HQ Admin:</span>{form.approvalFlow.hqAdmin.note}</p>
+                      )}
+                      {form.approvalFlow?.divisionAdmin?.note && (
+                        <p className="p-3 bg-blue-50/50 border border-blue-100 rounded-xl text-blue-900 text-sm font-medium"><span className="text-[10px] uppercase font-black text-blue-400 mr-2 block mb-1">Division Admin:</span>{form.approvalFlow.divisionAdmin.note}</p>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {/* Legacy Check Button - Only for Division Admin */}
                 {role === "Division Admin" && !bypassSuccessful && (
                   <div className="p-4 bg-blue-50 border-2 border-blue-200 rounded-lg">
@@ -288,12 +314,126 @@ export default function AdminReviewSection({
               </div>
             )
           ) : role === "Member" ? (
-            <div className="p-6 border-2 border-blue-200 rounded-lg bg-blue-50 text-blue-800">
-              <p className="flex items-center gap-2 text-lg">
-                <Clock className="h-5 w-5" />
-                Your application is under review. You'll be notified when an admin updates the status.
-              </p>
-            </div>
+            (() => {
+              const status = form.formStatus;
+              if (status === "approved") {
+                return (
+                  <div className="p-6 border-2 border-emerald-200 rounded-2xl bg-emerald-50 flex items-start gap-4 flex-col">
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-xl bg-emerald-500 flex items-center justify-center shrink-0">
+                        <CheckCircle2 className="h-6 w-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="font-black text-emerald-900 text-base uppercase tracking-widest mb-1">Membership Approved 🎉</p>
+                        <p className="text-emerald-700 text-sm font-semibold">
+                          Your application has been fully approved. Your SFA membership is now active.
+                          {form.userId?.sfaId && (
+                            <span className="ml-2 inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 px-3 py-0.5 rounded-full text-xs font-black uppercase tracking-widest border border-emerald-200">
+                              SFA ID: {form.userId.sfaId}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                    {(form.approvalFlow?.hqAdmin?.note || form.approvalFlow?.divisionAdmin?.note) && (
+                      <div className="w-full bg-white border border-emerald-100 rounded-xl p-3 mt-2 space-y-2">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-emerald-400 mb-1">Administrative Remarks</p>
+                        {form.approvalFlow?.hqAdmin?.note && <p className="text-emerald-800 text-sm font-semibold"><span className="text-[10px] uppercase text-emerald-500 mr-2">HQ Admin:</span>{form.approvalFlow.hqAdmin.note}</p>}
+                        {form.approvalFlow?.divisionAdmin?.note && <p className="text-emerald-800 text-sm font-semibold"><span className="text-[10px] uppercase text-emerald-500 mr-2">Division Admin:</span>{form.approvalFlow.divisionAdmin.note}</p>}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+              if (status === "rejected") {
+                return (
+                  <div className="p-6 border-2 border-rose-200 rounded-2xl bg-rose-50 flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-rose-500 flex items-center justify-center shrink-0">
+                      <XCircle className="h-6 w-6 text-white" />
+                    </div>
+                    <div>
+                      <p className="font-black text-rose-900 text-base uppercase tracking-widest mb-1">Application Rejected</p>
+                      <p className="text-rose-700 text-sm font-semibold mb-2">
+                        Your application was not approved at this time.
+                      </p>
+                      {(form.rejectionNote || form.approvalFlow?.hqAdmin?.note || form.approvalFlow?.divisionAdmin?.note) && (
+                        <div className="bg-white border border-rose-100 rounded-xl p-3 mt-2 space-y-2">
+                          <p className="text-[10px] font-black uppercase tracking-widest text-rose-400 mb-1">Administrative Remarks</p>
+                          {form.rejectionNote && <p className="text-rose-800 text-sm font-semibold"><span className="text-xs uppercase text-rose-400 mr-2">Reason:</span>{form.rejectionNote}</p>}
+                          {form.approvalFlow?.hqAdmin?.note && <p className="text-rose-800 text-sm font-semibold"><span className="text-xs uppercase text-rose-400 mr-2">HQ Admin:</span>{form.approvalFlow.hqAdmin.note}</p>}
+                          {form.approvalFlow?.divisionAdmin?.note && <p className="text-rose-800 text-sm font-semibold"><span className="text-xs uppercase text-rose-400 mr-2">Division Admin:</span>{form.approvalFlow.divisionAdmin.note}</p>}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              }
+              if (status === "withdrawn") {
+                return (
+                  <div className="p-6 border-2 border-gray-200 rounded-2xl bg-gray-50 flex items-start gap-4">
+                    <AlertCircle className="h-6 w-6 text-gray-500 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-black text-gray-800 uppercase tracking-widest mb-1">Application Withdrawn</p>
+                      <p className="text-gray-600 text-sm">You withdrew this application.</p>
+                    </div>
+                  </div>
+                );
+              }
+              // Default: pending / under review
+              
+              const isManualApproved = form.userId?.sfaId && status === "pending";
+              if (isManualApproved) {
+                return (
+                  <div className="p-6 border-2 border-emerald-200 rounded-2xl bg-emerald-50 flex flex-col gap-4">
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-xl bg-emerald-500 flex items-center justify-center shrink-0">
+                        <CheckCircle2 className="h-6 w-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="font-black text-emerald-900 text-base uppercase tracking-widest mb-1">Membership Active 🎉</p>
+                        <p className="text-emerald-700 text-sm font-semibold">
+                          Your SFA ID has been generated and your membership is active.
+                          <span className="ml-2 inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 px-3 py-0.5 rounded-full text-xs font-black uppercase tracking-widest border border-emerald-200">
+                            SFA ID: {form.userId.sfaId}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                    {/* Display remarks if any exist */}
+                    {(form.approvalFlow?.hqAdmin?.note || form.approvalFlow?.divisionAdmin?.note) && (
+                      <div className="bg-white border border-emerald-100 rounded-xl p-3">
+                        <p className="text-[10px] font-black uppercase tracking-widest text-emerald-400 mb-1">Administrative Remarks</p>
+                        <div className="space-y-1">
+                          {form.approvalFlow?.hqAdmin?.note && <p className="text-emerald-800 text-sm font-semibold"><span className="text-[10px] uppercase text-emerald-500 mr-2">HQ Admin:</span>{form.approvalFlow.hqAdmin.note}</p>}
+                          {form.approvalFlow?.divisionAdmin?.note && <p className="text-emerald-800 text-sm font-semibold"><span className="text-[10px] uppercase text-emerald-500 mr-2">Division Admin:</span>{form.approvalFlow.divisionAdmin.note}</p>}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              return (
+                <div className="p-6 border-2 border-blue-200 rounded-lg bg-blue-50 text-blue-800 space-y-4">
+                  <p className="flex items-center gap-2 text-lg">
+                    <Clock className="h-5 w-5" />
+                    Your application is under review. You'll be notified when an admin updates the status.
+                  </p>
+                  
+                  {/* Also show remarks while in pending state if admins have added notes */}
+                  {(form.approvalFlow?.hqAdmin?.note || form.approvalFlow?.divisionAdmin?.note) && (
+                    <div className="bg-white border border-blue-100 rounded-xl p-4">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-blue-400 mb-2">Administrative Remarks</p>
+                      <div className="space-y-2">
+                        {form.approvalFlow?.hqAdmin?.note && <p className="text-blue-800 text-sm font-semibold"><span className="text-[10px] uppercase text-blue-500 mr-2">HQ Admin:</span>{form.approvalFlow.hqAdmin.note}</p>}
+                        {form.approvalFlow?.divisionAdmin?.note && <p className="text-blue-800 text-sm font-semibold"><span className="text-[10px] uppercase text-blue-500 mr-2">Division Admin:</span>{form.approvalFlow.divisionAdmin.note}</p>}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()
+
           ) : (
             <div className="p-6 border-2 border-gray-200 rounded-lg bg-gray-50 text-gray-700">
               Only respective admin roles can update this form.

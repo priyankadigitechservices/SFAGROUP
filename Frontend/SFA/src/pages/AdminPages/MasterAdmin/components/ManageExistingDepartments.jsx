@@ -55,7 +55,7 @@ export default function ManageExistingDepartments() {
     queryKey: ["allDepartments"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-all-departments");
-      return res.data;
+      return Array.isArray(res.data) ? res.data : (res.data.data || []);
     },
   });
 

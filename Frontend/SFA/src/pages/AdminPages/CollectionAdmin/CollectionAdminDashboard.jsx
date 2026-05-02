@@ -2,432 +2,317 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
   Users,
   Wallet,
-  CheckCircle,
-  Clock,
-  ArrowUpRight,
   ArrowRight,
-  ShieldCheck,
-  CreditCard,
   TrendingUp,
-  TrendingDown,
   History,
-  Send,
+  CreditCard,
+  ShieldCheck,
+  Clock,
+  AlertTriangle,
+  Loader2,
+  LayoutGrid,
+  Activity,
+  ArrowUpRight,
+  Target,
+  ChevronRight,
+  Shield,
+  FileText,
+  Bell,
+  RefreshCw,
+  MoreVertical,
+  Settings,
+  Lock,
+  ArrowRightCircle,
   Calendar,
-  Contact,
-  Building2,
-  MapPin,
-  IdCard,
-  AlertTriangle
+  User,
+  Building,
+  Landmark,
+  BadgeCheck,
+  Fingerprint,
+  CheckCircle,
+  ShieldAlert
 } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+
+// ─── Sub Components ──────────────────────────────────────────
+
+function DashBannerField({ label, value, icon }) {
+  return (
+    <div className="px-10 py-6 flex items-start gap-5 transition-colors hover:bg-slate-50/50 group">
+      <div className="p-3 bg-white rounded-sm text-orange-500 shadow-lg border border-slate-100/50 transition-transform group-hover:scale-110">
+        {icon}
+      </div>
+      <div className="space-y-1">
+        <p className="text-[9px] font-bold text-slate-400 tracking-wider leading-none">{label}</p>
+        <p className="text-[11px] font-black text-[#1a3a6b] tracking-tight leading-none pt-1 break-all">{value || "—"}</p>
+      </div>
+    </div>
+  );
+}
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { useEffect, useState } from "react";
 import { 
   getCoordinatorWallet, 
-  getPendingManualPayments,
   getCoordinatorDashboardStats 
 } from "@/services/api/wallet.api.jsx";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import CoordinatorReportsModal from "./components/CoordinatorReportsModal";
+import { cn } from "@/lib/utils";
+import AnnouncementsPreview from "@/components/AnnouncementsPreview";
 import SendNotificationModal from "./components/SendNotificationModal";
+import StatsGrid from "@/components/profile/StatsGrid";
+import CoordinatorReportsModal from "./components/CoordinatorReportsModal";
 
 const fmt = (n) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n || 0);
 
 const fmtDate = (d) =>
-  d ? new Date(d).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+  d ? new Date(d).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase() : "—";
 
 export default function CollectionAdminDashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [isBroadcastModalOpen, setIsBroadcastModalOpen] = useState(false);
+  const [isReportsModalOpen, setIsReportsModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [isRefetching, setIsRefetching] = useState(false);
   const [data, setData] = useState({
     wallet: null,
     memberWallets: [],
     recentTransactions: [],
-    pendingCount: 0,
-    stats: null
+    stats: null,
+    user: null
   });
-  const [reportsOpen, setReportsOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(searchParams.get("action") === "broadcast");
 
-  // Keep URL clean
-  useEffect(() => {
-    if (searchParams.get("action") === "broadcast") {
-       setNotifOpen(true);
-       searchParams.delete("action");
-       setSearchParams(searchParams, { replace: true });
+  const fetchData = async () => {
+    setIsRefetching(true);
+    try {
+      const [walletRes, statsRes] = await Promise.all([
+        getCoordinatorWallet(),
+        getCoordinatorDashboardStats()
+      ]);
+      
+      setData({
+        wallet: walletRes?.data?.wallet,
+        memberWallets: walletRes?.data?.memberWallets || [],
+        recentTransactions: walletRes?.data?.recentTransactions || [],
+        stats: statsRes?.data,
+        user: statsRes?.data?.user
+      });
+    } catch (err) {
+      console.error("Dashboard error:", err);
+    } finally {
+      setLoading(false);
+      setIsRefetching(false);
     }
-  }, [searchParams, setSearchParams]);
+  };
+
+  const { user } = data;
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [walletRes, statsRes] = await Promise.all([
-          getCoordinatorWallet(),
-          getCoordinatorDashboardStats()
-        ]);
-        
-        setData({
-          wallet: walletRes?.data?.wallet,
-          memberWallets: walletRes?.data?.memberWallets || [],
-          recentTransactions: walletRes?.data?.recentTransactions || [],
-          stats: statsRes?.data,
-          pendingCount: statsRes?.data?.pendingPayments || 0,
-        });
-      } catch (err) {
-        console.error("Dashboard error:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchData();
   }, []);
 
-  const stats = [
-    {
-      title: "Total Assigned Members",
-      value: data.stats?.totalMembers || 0,
-      icon: Users,
-      description: "Members in your responsibility",
-      color: "text-purple-600",
-      bg: "bg-purple-50"
-    },
-    {
-      title: "Wallet Balance",
-      value: fmt(data.stats?.walletBalance),
-      icon: Wallet,
-      description: "Internal coordinator balance",
-      color: "text-blue-600",
-      bg: "bg-blue-50"
-    },
-    {
-      title: "Active Collection",
-      value: data.stats?.activeCollection ? "Yes" : "None",
-      icon: TrendingUp,
-      status: data.stats?.activeCollection?.title || "No Active Pool",
-      description: "Current division collection",
-      color: "text-emerald-600",
-      bg: "bg-emerald-50",
-      link: "/collection-admin/collections"
-    },
-    {
-      title: "Pending Verifications",
-      value: data.stats?.pendingPayments || 0,
-      icon: Clock,
-      description: "Direct payment proofs",
-      color: "text-amber-600",
-      bg: "bg-amber-50",
-      link: "/collection-admin/coordinator-wallet?tab=pending"
-    },
-    {
-      title: "Recharge Requests",
-      value: data.stats?.pendingRecharges || 0,
-      icon: CreditCard,
-      description: "Wallet recharge proofs",
-      color: "text-indigo-600",
-      bg: "bg-indigo-50",
-      link: "/collection-admin/coordinator-wallet?tab=pending"
-    },
-    {
-      title: "Due Members",
-      value: data.stats?.dueMembersCount || 0,
-      icon: AlertTriangle,
-      description: "Members with low/due balance",
-      color: "text-rose-600",
-      bg: "bg-rose-50",
-      link: "/collection-admin/assigned-members"
-    },
+  useEffect(() => {
+    if (searchParams.get("action") === "broadcast") {
+      setIsBroadcastModalOpen(true);
+    }
+  }, [searchParams]);
+
+  const metricStats = [
+    { title: "Total Members", value: data.stats?.totalMembers || 0, icon: Users, description: "Active members assigned to you", color: "text-[#1a3a6b]", bg: "bg-blue-50" },
+    { title: "Wallet Balance", value: fmt(data.stats?.walletBalance), icon: Wallet, description: "Available balance in your wallet", color: "text-orange-500", bg: "bg-orange-50" },
+    { title: "Active Collections", value: data.stats?.activeCollection?.title ? "Active" : "None", icon: Target, status: data.stats?.activeCollection?.title || "No Active Collection", description: "Current payment collection", color: "text-emerald-600", bg: "bg-emerald-50" },
+    { title: "Pending Payments", value: data.stats?.pendingPayments || 0, icon: Clock, description: "Pending payment approvals", color: "text-orange-500", bg: "bg-orange-50" },
+    { title: "Pending Deposits", value: data.stats?.pendingRecharges || 0, icon: TrendingUp, description: "Recent deposits pending", color: "text-[#1a3a6b]", bg: "bg-blue-50" },
+    { title: "Members Due", value: data.stats?.dueMembersCount || 0, icon: AlertTriangle, description: "Members with pending dues", color: "text-rose-600", bg: "bg-rose-50" },
   ];
 
   if (loading) {
     return (
-      <div className="p-6 space-y-6">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {[...Array(4)].map((_, i) => <Skeleton key={i} height={120} borderRadius="1rem" />)}
-        </div>
-        <div className="grid gap-6 md:grid-cols-2">
-           <Skeleton height={400} borderRadius="1rem" />
-           <Skeleton height={400} borderRadius="1rem" />
-        </div>
-      </div>
+       <div className="min-h-screen bg-[#FDFDFF] p-6 flex flex-col items-center justify-center font-bold text-[#1a3a6b] tracking-wider gap-6 animate-pulse">
+          <Loader2 className="w-12 h-12 animate-spin text-orange-500" strokeWidth={2} />
+          Loading your dashboard...
+       </div>
     );
   }
 
   return (
-    <main className="flex-1 p-4 md:p-6 bg-gray-50/30 dark:bg-background">
-      <div className="max-w-[1600px] mx-auto space-y-8 animate-in fade-in duration-700">
-        
-        {/* Header Section */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-           <div>
-              <h1 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">Coordinator Dashboard</h1>
-              <p className="text-gray-500 font-medium mt-1">Manage your collections and verify member payments</p>
-           </div>
-            <div className="flex items-center gap-3">
-                <Button 
-                  onClick={() => setNotifOpen(true)}
-                  className="rounded-full px-6 font-bold bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-200"
-                >
-                  <Send className="w-4 h-4 mr-2" />
-                  Send Announcement
-                </Button>
-               <Button onClick={() => setReportsOpen(true)} variant="outline" className="rounded-2xl border-blue-100 bg-blue-50 text-blue-600 hover:bg-blue-100">
-                  <TrendingUp className="h-4 w-4 mr-2" />
-                  Performance
-               </Button>
-               <Button asChild className="rounded-2xl bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-100">
-                 <Link to="/collection-admin/coordinator-wallet?tab=pending">
-                    Verify Payments ({data.pendingCount})
-                 </Link>
+    <>
+      <main className="min-h-screen bg-[#FDFDFF] p-4 lg:p-8 w-full pb-20 animate-in fade-in duration-700">
+        <div className="max-w-[1700px] mx-auto space-y-8">
+          
+          {/* Dashboard Header */}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-slate-100 pb-8">
+            <div className="flex items-center gap-6">
+              <div className="w-1.5 h-12 bg-[#1a3a6b] rounded-full hidden md:block"></div>
+              <div>
+                <h1 className="text-3xl font-black text-[#1a3a6b] tracking-tighter leading-none mb-2">
+                  Team <span className="text-orange-500">Overview</span>
+                </h1>
+                <p className="text-[11px] font-bold text-slate-400 flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-orange-500" /> Welcome back, {user?.name}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Dashboard Statistics Grid */}
+          <StatsGrid stats={metricStats} columns={6} />
+
+          <div className="grid gap-8 lg:grid-cols-12">
+            
+            {/* Recent Activity */}
+            <div className="lg:col-span-8 flex flex-col gap-8">
+               <Card className="border border-[#e8edf5] shadow-sm rounded-sm bg-white overflow-hidden flex flex-col group relative">
+                 <CardHeader className="p-6 border-b border-[#e8edf5] flex flex-col md:flex-row items-start md:items-center justify-between bg-slate-50/30 relative z-10">
+                   <div className="space-y-1">
+                     <CardTitle className="text-xl font-black text-[#1a3a6b] uppercase tracking-tight leading-none">Recent Transactions</CardTitle>
+                     <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 mt-1">Recent transactions and wallet history</p>
+                   </div>
+                   <Button variant="outline" asChild className="h-10 px-6 rounded-sm bg-white border border-[#e8edf5] text-[#1a3a6b] font-black text-[9px] uppercase tracking-[0.1em] hover:bg-[#1a3a6b] hover:text-white transition-all shadow-sm mt-4 md:mt-0">
+                     <Link to="/collection-admin/coordinator-wallet?tab=overview" className="flex items-center gap-2">View History <ArrowUpRight className="w-4 h-4 text-orange-500" /></Link>
+                   </Button>
+                 </CardHeader>
+                 <CardContent className="p-6 relative z-10">
+                    <div className="grid gap-4">
+                       {data.recentTransactions.length === 0 ? (
+                         <div className="py-24 flex flex-col items-center justify-center gap-6 opacity-30">
+                            <Activity className="w-12 h-12 text-[#1a3a6b]" strokeWidth={1} />
+                            <p className="text-[10px] font-black uppercase tracking-[0.5em] italic">No Transactions Found</p>
+                         </div>
+                       ) : (
+                         <div className="grid gap-4">
+                            {data.recentTransactions.slice(0, 8).map((tx) => (
+                              <div key={tx._id} className="flex items-center justify-between p-5 bg-slate-50/50 hover:bg-slate-50 border border-[#e8edf5] rounded-sm transition-all group/tx">
+                                 <div className="flex items-center gap-6">
+                                    <div className={cn(
+                                      "w-12 h-12 rounded-sm flex items-center justify-center border border-[#e8edf5] bg-white shadow-sm",
+                                      tx.direction === 'credit' ? 'text-emerald-600' : 'text-rose-500'
+                                    )}>
+                                       {tx.direction === 'credit' ? <ArrowUpRight className="w-5 h-5" /> : <TrendingUp className="w-5 h-5 rotate-180" />}
+                                    </div>
+                                    <div className="space-y-2">
+                                       <p className="font-black text-[#1a3a6b] uppercase text-sm tracking-tight leading-none group-hover/tx:text-orange-500 transition-colors">{tx.type.replace(/_/g, ' ')}</p>
+                                       <div className="flex items-center gap-2">
+                                          <Clock className="w-3 h-3 text-slate-300" />
+                                          <p className="text-[9px] font-black text-slate-300 uppercase tracking-widest tabular-nums leading-none">{fmtDate(tx.createdAt)}</p>
+                                       </div>
+                                    </div>
+                                 </div>
+                                 <div className="text-right space-y-2">
+                                    <p className={cn("text-lg font-black tabular-nums leading-none", tx.direction === 'credit' ? 'text-emerald-600' : 'text-rose-500')}>
+                                       {tx.direction === 'credit' ? '+' : '-'} {fmt(tx.amount)}
+                                    </p>
+                                    <p className="text-[8px] font-black text-slate-300 uppercase tracking-widest">{tx.refId?.slice(-12).toUpperCase() || 'EXTERNAL_ID'}</p>
+                                 </div>
+                              </div>
+                            ))}
+                         </div>
+                       )}
+                    </div>
+                 </CardContent>
+               </Card>
+               <Button onClick={() => setIsReportsModalOpen(true)} variant="outline" className="w-full h-12 rounded-sm font-black text-[10px] uppercase tracking-widest text-slate-400 hover:text-[#1a3a6b] hover:bg-slate-50 border-[#e8edf5]">
+                  View Performance Report <ChevronRight className="ml-2 w-3 h-3" />
                </Button>
             </div>
-         </div>
 
-         {/* Coordinator Profile Section */}
-         <Card className="border-none shadow-sm rounded-[2.5rem] bg-white dark:bg-gray-900 overflow-hidden">
-            <CardHeader className="p-8 border-b border-gray-50 dark:border-gray-800/50 flex flex-row items-center justify-between">
-               <div>
-                  <CardTitle className="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2">
-                     <IdCard className="w-5 h-5 text-blue-600" />
-                     Coordinator Profile
-                  </CardTitle>
-                  <CardDescription className="text-xs font-bold uppercase tracking-widest text-gray-400 mt-1">Your official SFA identity & assignment details</CardDescription>
-               </div>
-               <Badge className="rounded-xl px-4 py-1.5 bg-emerald-50 text-emerald-600 border-none font-black text-[10px] uppercase">Active Status</Badge>
-            </CardHeader>
-            <CardContent className="p-8">
-               <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-                  <div className="flex items-start gap-4">
-                     <div className="p-3 bg-blue-50 text-blue-600 rounded-2xl">
-                        <Users className="w-5 h-5" />
+            {/* Actions & Notifications */}
+            <div className="lg:col-span-4 flex flex-col gap-8">
+               <AnnouncementsPreview limit={2} isAdmin={true} />
+               
+               <Card className="border border-[#e8edf5] shadow-sm rounded-sm bg-white overflow-hidden group">
+                  <CardHeader className="p-6 border-b border-[#e8edf5] flex flex-row items-center justify-between bg-slate-50/30">
+                     <CardTitle className="text-xl font-black text-[#1a3a6b] uppercase tracking-tight leading-none">Quick Actions</CardTitle>
+                     <Settings className="w-4 h-4 text-slate-400" />
+                  </CardHeader>
+                  <CardContent className="p-4">
+                     <div className="grid grid-cols-2 gap-3">
+                        {[
+                          { label: "My Wallet", icon: CreditCard, link: "/collection-admin/coordinator-wallet?tab=overview", color: "text-[#1a3a6b]" },
+                          { label: "History", icon: History, link: "/collection-admin/coordinator-wallet?tab=history", color: "text-orange-500" },
+                          { label: "Active Cycles", icon: Activity, link: "/collection-admin/collections", color: "text-emerald-600" },
+                          { label: "Member List", icon: Users, link: "/collection-admin/assigned-members", color: "text-[#1a3a6b]" },
+                        ].map(action => (
+                          <Link key={action.label} to={action.link} className="flex flex-col items-center gap-3 p-6 bg-slate-50/50 border border-[#e8edf5] rounded-sm hover:bg-white transition-all group/btn">
+                             <div className={cn("w-10 h-10 rounded-sm flex items-center justify-center border border-[#e8edf5] bg-white transition-all shadow-sm group-hover/btn:bg-[#1a3a6b] group-hover/btn:text-white", action.color)}>
+                                <action.icon className="w-5 h-5" />
+                             </div>
+                             <span className="text-[8px] font-black uppercase text-slate-400 tracking-widest text-center leading-none">{action.label}</span>
+                          </Link>
+                        ))}
                      </div>
-                     <div>
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-2">Full Identity</p>
-                        <p className="text-base font-black text-gray-900 dark:text-white">{data.wallet?.coordinatorId?.name}</p>
-                        <p className="text-[10px] font-mono text-gray-500 mt-0.5">{data.wallet?.coordinatorId?.sfaId}</p>
-                     </div>
-                  </div>
-                  
-                  <div className="flex items-start gap-4">
-                     <div className="p-3 bg-emerald-50 text-emerald-600 rounded-2xl">
-                        <Building2 className="w-5 h-5" />
-                     </div>
-                     <div>
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-2">Jurisdiction</p>
-                        <p className="text-base font-black text-gray-900 dark:text-white">{data.wallet?.hqId?.name}</p>
-                        <p className="text-[10px] font-bold text-gray-500 mt-0.5">{data.wallet?.coordinatorId?.division?.name || 'Main Division'}</p>
-                     </div>
-                  </div>
+                  </CardContent>
+               </Card>
 
-                  <div className="flex items-start gap-4">
-                     <div className="p-3 bg-amber-50 text-amber-600 rounded-2xl">
-                        <Contact className="w-5 h-5" />
-                     </div>
-                     <div>
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-2">Reachability</p>
-                        <p className="text-base font-black text-gray-900 dark:text-white">{data.wallet?.coordinatorId?.phone}</p>
-                        <p className="text-[10px] font-bold text-gray-500 mt-0.5">{data.wallet?.coordinatorId?.email}</p>
-                     </div>
+               {/* Member Count */}
+               <Card className="border border-[#e8edf5] shadow-sm rounded-sm bg-[#1a3a6b] text-white p-6 relative group overflow-hidden">
+                  <div className="space-y-4 relative z-10">
+                     <p className="text-[9px] font-black text-blue-100/40 uppercase tracking-widest leading-none">Total Members</p>
+                     <p className="text-5xl font-black text-white tracking-tight leading-none tabular-nums">{data.stats?.totalMembers || 0}</p>
+                     <div className="w-12 h-1.5 bg-orange-500 rounded-sm" />
                   </div>
-
-                  <div className="flex items-start gap-4">
-                     <div className="p-3 bg-purple-50 text-purple-600 rounded-2xl">
-                        <Calendar className="w-5 h-5" />
+                  <div className="flex items-center justify-between mt-10 relative z-10">
+                     <div className="w-12 h-12 bg-white/10 rounded-sm flex items-center justify-center border border-white/20">
+                        <Users className="w-6 h-6 text-orange-500" />
                      </div>
-                     <div>
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-2">Tenure</p>
-                        <p className="text-base font-black text-gray-900 dark:text-white">{fmtDate(data.wallet?.createdAt).split(',')[0]}</p>
-                        <p className="text-[10px] font-bold text-gray-500 mt-0.5">SFA Deployment</p>
-                     </div>
+                     <ArrowRightCircle className="w-8 h-8 text-white/10 group-hover:text-orange-500 transition-colors" />
                   </div>
-               </div>
-            </CardContent>
-         </Card>
+               </Card>
 
-        {/* Stats Grid */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {stats.map((stat, i) => (
-            stat.link ? (
-              <Link key={stat.title} to={stat.link}>
-                <Card className="group border-none shadow-sm hover:shadow-xl transition-all duration-500 rounded-[2rem] overflow-hidden bg-white dark:bg-gray-900" 
-                      style={{ animation: `slideUp 0.5s ease-out ${i * 0.1}s both` }}>
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                      {stat.title}
-                    </CardTitle>
-                    <div className={`p-3 rounded-2xl ${stat.bg} ${stat.color} group-hover:scale-110 transition-transform`}>
-                       <stat.icon className="h-5 w-5" />
+               {/* Announcements & Alerts */}
+               <Card className="border border-[#e8edf5] shadow-sm rounded-sm bg-white overflow-hidden group">
+                  <CardHeader className="p-6 border-b border-[#e8edf5] flex flex-row items-center justify-between bg-slate-50/30">
+                    <div className="flex items-center gap-3">
+                       <div className="w-8 h-8 bg-white rounded-sm flex items-center justify-center shadow-sm border border-[#e8edf5] text-[#1a3a6b]">
+                          <Bell className="w-4 h-4" />
+                       </div>
+                       <CardTitle className="text-xl font-black text-[#1a3a6b] uppercase tracking-tight leading-none">Notifications</CardTitle>
                     </div>
                   </CardHeader>
-                  <CardContent>
-                    <div className="text-3xl font-black text-gray-900 dark:text-white">{stat.value}</div>
-                    {stat.status && (
-                       <p className="text-xs font-bold text-blue-600 mt-1 truncate max-w-full italic">{stat.status}</p>
-                    )}
-                    <p className="text-xs text-gray-400 font-bold mt-2 uppercase tracking-tighter">
-                       {stat.description}
-                    </p>
+                  <CardContent className="p-6">
+                     <Button onClick={() => setIsBroadcastModalOpen(true)} className="w-full h-10 bg-orange-500 text-white rounded-sm font-black text-[9px] uppercase tracking-widest hover:bg-orange-600 border-none mb-6">
+                        Send Notification <ArrowRight className="ml-2 w-4 h-4" />
+                     </Button>
+                     <AnnouncementsPreview limit={3} variant="hardened" />
                   </CardContent>
-                </Card>
-              </Link>
-            ) : (
-              <Card key={stat.title} className="group border-none shadow-sm hover:shadow-xl transition-all duration-500 rounded-[2rem] overflow-hidden bg-white dark:bg-gray-900" 
-                    style={{ animation: `slideUp 0.5s ease-out ${i * 0.1}s both` }}>
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                    {stat.title}
-                  </CardTitle>
-                  <div className={`p-3 rounded-2xl ${stat.bg} ${stat.color} group-hover:scale-110 transition-transform`}>
-                     <stat.icon className="h-5 w-5" />
+                  <div className="px-6 py-4 bg-slate-50 border-t border-[#e8edf5]">
+                     <Button variant="ghost" asChild className="w-full text-slate-400 hover:text-[#1a3a6b] font-black text-[9px] uppercase tracking-widest h-8">
+                        <Link to="/collection-admin/all-announcements" className="flex items-center justify-center gap-2">View All Announcements <ChevronRight className="w-3 h-3" /></Link>
+                     </Button>
                   </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-black text-gray-900 dark:text-white">{stat.value}</div>
-                  <p className="text-xs text-gray-400 font-bold mt-2 uppercase tracking-tighter">
-                     {stat.description}
-                  </p>
-                </CardContent>
-              </Card>
-            )
-          ))}
-        </div>
-
-        <div className="grid gap-8 lg:grid-cols-3">
-          {/* Recent Activity */}
-          <Card className="lg:col-span-2 border-none shadow-sm rounded-[2.5rem] bg-white dark:bg-gray-900 overflow-hidden">
-            <CardHeader className="p-8 border-b border-gray-50 dark:border-gray-800/50 flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-lg font-black text-gray-900 dark:text-white">Recent Transactions</CardTitle>
-                <CardDescription className="text-xs font-bold uppercase tracking-widest text-gray-400 mt-1">Your latest financial activity</CardDescription>
-              </div>
-              <Button variant="ghost" size="sm" asChild className="rounded-xl text-blue-600">
-                <Link to="/collection-admin/coordinator-wallet?tab=overview">View All <ArrowRight className="ml-2 w-4 h-4" /></Link>
-              </Button>
-            </CardHeader>
-            <CardContent className="p-0">
-               <div className="divide-y divide-gray-50 max-h-[500px] overflow-y-auto">
-                  {data.recentTransactions.length === 0 ? (
-                    <div className="p-20 text-center text-gray-400 font-bold">No recent transactions</div>
-                  ) : (
-                    data.recentTransactions.map((tx, idx) => (
-                      <div key={tx._id} className="flex items-center justify-between p-6 hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors border-b border-gray-50 dark:border-gray-800/50 last:border-0">
-                         <div className="flex items-center gap-4">
-                            <div className={`p-3 rounded-2xl ${tx.direction === 'credit' ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400' : 'bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400'}`}>
-                               {tx.direction === 'credit' ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
-                            </div>
-                            <div>
-                               <p className="font-bold text-gray-900 dark:text-white capitalize">{tx.type.replace(/_/g, ' ')}</p>
-                               <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mt-0.5">{fmtDate(tx.createdAt)}</p>
-                            </div>
-                         </div>
-                         <div className="text-right">
-                            <p className={`text-lg font-black ${tx.direction === 'credit' ? 'text-emerald-600' : 'text-rose-600'}`}>
-                               {tx.direction === 'credit' ? '+' : '−'} {fmt(tx.amount)}
-                            </p>
-                         </div>
-                      </div>
-                    ))
-                  )}
-               </div>
-            </CardContent>
-          </Card>
-
-          {/* Quick Tasks / Alerts */}
-          <div className="space-y-8">
-             {/* Pending Verifications Banner */}
-             {data.pendingCount > 0 && (
-               <Link to="/collection-admin/coordinator-wallet?tab=pending" className="block p-8 bg-gradient-to-br from-amber-400 to-orange-500 rounded-[2.5rem] shadow-xl shadow-amber-100 hover:scale-[1.02] transition-all group">
-                  <div className="flex items-center justify-between mb-4">
-                     <div className="p-3 bg-white/20 rounded-2xl">
-                        <ShieldCheck className="w-6 h-6 text-white" />
-                     </div>
-                     <Badge className="bg-white/20 text-white border-none uppercase text-[10px] font-black">Attention Required</Badge>
-                  </div>
-                  <h3 className="text-2xl font-black text-white leading-tight">You have {data.pendingCount} payments to verify</h3>
-                  <p className="text-white/80 text-sm mt-2 font-medium">Click here to process member manual submissions.</p>
-               </Link>
-             )}
-
-             {/* Quick Actions */}
-             <Card className="border-none shadow-sm rounded-[2.5rem] bg-white dark:bg-gray-900 p-8">
-                <CardTitle className="text-lg font-black text-gray-900 dark:text-white mb-6">Quick Tools</CardTitle>
-                <div className="grid grid-cols-2 gap-4">
-                   {[
-                     { label: "Record Cash", icon: CreditCard, link: "/collection-admin/coordinator-wallet?tab=overview", color: "bg-emerald-500" },
-                     { label: "Audit Log", icon: ShieldCheck, link: "/collection-admin/coordinator-wallet?tab=history", color: "bg-blue-500" },
-                     { label: "Collections", icon: TrendingUp, link: "/collection-admin/collections", color: "bg-indigo-500" },
-                     { label: "Members", icon: Users, link: "/collection-admin/assigned-members", color: "bg-purple-500" },
-                   ].map(action => (
-                     <Link key={action.label} to={action.link} className="flex flex-col items-center gap-3 p-6 bg-gray-50/50 dark:bg-gray-800/50 rounded-3xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-all text-center">
-                        <div className={`p-3 rounded-2xl ${action.color} text-white shadow-lg shadow-gray-200 dark:shadow-none`}>
-                           <action.icon className="w-5 h-5" />
-                        </div>
-                        <span className="text-[10px] font-black uppercase text-gray-700 tracking-widest">{action.label}</span>
-                     </Link>
-                   ))}
-                </div>
-             </Card>
+               </Card>
+            </div>
           </div>
         </div>
+      </main>
 
-        {/* Member Balances */}
-        <Card className="border-none shadow-sm rounded-[2.5rem] bg-white dark:bg-gray-900 overflow-hidden">
-           <CardHeader className="p-8 border-b border-gray-50 dark:border-gray-800/50">
-              <CardTitle className="text-lg font-black text-gray-900 dark:text-white">Member Wallet Balances</CardTitle>
-              <CardDescription className="text-xs font-bold uppercase tracking-widest text-gray-400 mt-1">Real-time balances of your assigned pool</CardDescription>
-           </CardHeader>
-           <CardContent className="p-8">
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                 {data.memberWallets.slice(0, 12).map((member, idx) => (
-                   <div key={member._id} className="p-5 border border-gray-100 dark:border-gray-800 rounded-3xl hover:border-blue-200 dark:hover:border-blue-800 transition-all group">
-                      <div className="flex items-center gap-3 mb-4">
-                         <div className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-gray-800 flex items-center justify-center font-black text-xs text-gray-400 group-hover:bg-blue-600 group-hover:text-white transition-all">
-                            {member.memberId?.name?.slice(0, 2).toUpperCase()}
-                         </div>
-                         <div>
-                            <p className="text-sm font-bold text-gray-900 dark:text-white">{member.memberId?.name}</p>
-                            <p className="text-[10px] font-mono text-gray-400">{member.memberId?.sfaId}</p>
-                         </div>
-                      </div>
-                      <div className="flex items-end justify-between">
-                         <p className="text-xs text-gray-400 font-bold uppercase tracking-widest">Balance</p>
-                         <p className={`text-xl font-black ${member.balance < 500 ? 'text-rose-500' : 'text-gray-900 dark:text-white'}`}>
-                            {fmt(member.balance)}
-                         </p>
-                      </div>
-                   </div>
-                 ))}
-                 {data.memberWallets.length > 12 && (
-                   <Link to="/collection-admin/assigned-members" className="flex items-center justify-center p-5 border border-dashed border-gray-200 dark:border-gray-800 rounded-3xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-all font-black text-[10px] uppercase text-gray-400 tracking-widest">
-                      View all {data.memberWallets.length} members
-                   </Link>
-                 )}
-              </div>
-           </CardContent>
-        </Card>
-
-        <CoordinatorReportsModal 
-          open={reportsOpen} 
-          onOpenChange={setReportsOpen} 
-        />
-
-        <SendNotificationModal
-          open={notifOpen}
-          onOpenChange={setNotifOpen}
-          memberWallets={data.memberWallets}
-          activeCollection={data.stats?.activeCollection}
-        />
-      </div>
-    </main>
+      <SendNotificationModal 
+        open={isBroadcastModalOpen} 
+        onOpenChange={(open) => {
+          setIsBroadcastModalOpen(open);
+          if (!open && searchParams.get("action") === "broadcast") {
+            const newParams = new URLSearchParams(searchParams);
+            newParams.delete("action");
+            setSearchParams(newParams, { replace: true });
+          }
+        }}
+        memberWallets={data.memberWallets}
+        activeCollection={data.stats?.activeCollection}
+      />
+      <CoordinatorReportsModal 
+        open={isReportsModalOpen} 
+        onOpenChange={setIsReportsModalOpen} 
+      />
+    </>
   );
 }

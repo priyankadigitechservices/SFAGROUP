@@ -75,17 +75,17 @@ export default function ManageCollection() {
       {/* Header Section */}
       <div className="bg-slate-900 text-white p-10 md:p-14 rounded-b-[4rem] shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 rounded-full -mr-32 -mt-32 blur-3xl" />
-        <div className="max-w-7xl mx-auto relative z-10">
+        <div className="w-full relative z-10 px-4 md:px-10">
           <div className="flex items-center gap-4 mb-6">
              <div className="bg-blue-600 p-3 rounded-2xl shadow-lg shadow-blue-500/20">
                 <Wallet className="h-8 w-8 text-white" />
              </div>
              <div>
                 <h1 className="text-4xl md:text-5xl font-black mb-1 uppercase tracking-tight">
-                  Financial Control Hub
+                   Financial Control Hub
                 </h1>
                 <p className="text-slate-400 text-xs md:text-sm uppercase font-bold tracking-[0.2em] opacity-90">
-                  Asset distribution, collection cycles & scrutiny management
+                   Asset distribution, collection cycles & scrutiny management
                 </p>
              </div>
           </div>
@@ -93,7 +93,7 @@ export default function ManageCollection() {
       </div>
 
       {/* Statistics Cards */}
-      <div className="max-w-7xl mx-auto px-4 md:px-6 -mt-12 mb-12 relative z-20">
+      <div className="w-full px-4 md:px-10 -mt-12 mb-12 relative z-20">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Total Beneficiaries */}
           <Card className="bg-white dark:bg-gray-800 shadow-xl border-none rounded-[2.5rem] overflow-hidden group hover:scale-[1.02] transition-transform">
@@ -167,7 +167,7 @@ export default function ManageCollection() {
       </div>
 
       {/* Main Content with Tabs */}
-      <div className="max-w-7xl mx-auto px-4 md:px-6 pb-20">
+      <div className="w-full px-4 md:px-10 pb-20">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="flex w-fit gap-2 mb-8 bg-gray-200/50 dark:bg-gray-800 p-1.5 rounded-[1.5rem] border border-gray-100 shadow-inner">
             <TabsTrigger

@@ -82,8 +82,8 @@ export default function LobbiesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-24 px-4 md:px-12">
-      <div className="max-w-7xl mx-auto pt-12 space-y-10">
+    <div className="min-h-screen bg-[#F8FAFC] pb-24 px-4 md:px-12 w-full">
+      <div className="w-full pt-12 space-y-10">
         
         {/* Superior Header & Controls */}
         <div className="flex flex-col gap-8">

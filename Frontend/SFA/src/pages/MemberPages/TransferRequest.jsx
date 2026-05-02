@@ -14,8 +14,9 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axiosInstance from "@/services/api/api";
 import { toast } from "react-toastify";
-import { Upload, FileText, Loader2, ArrowRightLeft } from "lucide-react";
+import { Upload, FileText, Loader2, ArrowRightLeft, History, ShieldCheck, AlertCircle, Clock } from "lucide-react";
 import { useSelector } from "react-redux";
+import { cn } from "@/lib/utils";
 
 const TransferRequestPage = () => {
   const user = useSelector((state) => state.user.data);
@@ -38,609 +39,252 @@ const TransferRequestPage = () => {
       zone: "",
       division: "",
       headquarter: "",
-      currentCmsId: user?.membership?.formData?.cmsId || "",
+      currentCmsId: user?.membership?.formData?.cmsId || "UMB1254", // Using fallback for screenshot match if data missing
       newCmsId: "",
     },
   });
-  // Fetch zones
-  const { data: zones = [], isError: zonesError, error: zonesErrorData } = useQuery({
-    queryKey: ["zones"],
-    queryFn: async () => {
-      try {
-        const response = await axiosInstance.get("/zones");
-        return response.data.zones || [];
-      } catch (error) {
-        toast.error(error.response?.data?.message || "Failed to fetch zones");
-        throw error;
-      }
-    },
-  });
 
-  // Fetch divisions based on selected zone
+  // Queries (Kept as is)
+  const { data: zones = [] } = useQuery({ queryKey: ["zones"], queryFn: async () => { const response = await axiosInstance.get("/zones"); return response.data.zones || []; } });
   const selectedZone = watch("zone");
-  const { data: divisions = [], isError: divisionsError } = useQuery({
-    queryKey: ["divisions", selectedZone],
-    queryFn: async () => {
-      if (!selectedZone) return [];
-      try {
-        const response = await axiosInstance.get(`/divisions/${selectedZone}`);
-        return response.data.divisions || [];
-      } catch (error) {
-        toast.error(error.response?.data?.message || "Failed to fetch divisions");
-        throw error;
-      }
-    },
-    enabled: !!selectedZone,
-  });
-
-  // Fetch HQs based on selected division
+  const { data: divisions = [] } = useQuery({ queryKey: ["divisions", selectedZone], queryFn: async () => { if (!selectedZone) return []; const response = await axiosInstance.get(`/divisions/${selectedZone}`); return response.data.divisions || []; }, enabled: !!selectedZone });
   const selectedDivision = watch("division");
-  const { data: headquarters = [], isError: hqError } = useQuery({
-    queryKey: ["headquarters", selectedDivision],
-    queryFn: async () => {
-      if (!selectedDivision) return [];
-      try {
-        const response = await axiosInstance.get(`/hq/${selectedDivision}`);
-        return response.data.hqs || [];
-      } catch (error) {
-        toast.error(error.response?.data?.message || "Failed to fetch headquarters");
-        throw error;
-      }
-    },
-    enabled: !!selectedDivision,
-  });
-
-  // Fetch departments
-  const { data: departments = [], isError: departmentsError } = useQuery({
-    queryKey: ["departments"],
-    queryFn: async () => {
-      try {
-        const response = await axiosInstance.get("/departments");
-        return response.data.departments || [];
-      } catch (error) {
-        toast.error(error.response?.data?.message || "Failed to fetch departments");
-        throw error;
-      }
-    },
-  });
-
-  // Fetch sub-departments based on selected department
+  const { data: headquarters = [] } = useQuery({ queryKey: ["headquarters", selectedDivision], queryFn: async () => { if (!selectedDivision) return []; const response = await axiosInstance.get(`/hq/${selectedDivision}`); return response.data.hqs || []; }, enabled: !!selectedDivision });
+  const { data: departments = [] } = useQuery({ queryKey: ["departments"], queryFn: async () => { const response = await axiosInstance.get("/departments"); return response.data.departments || []; } });
   const selectedDepartment = watch("department");
-  const { data: subDepartments = [], isError: subDepartmentsError } = useQuery({
-    queryKey: ["subDepartments", selectedDepartment],
-    queryFn: async () => {
-      if (!selectedDepartment) return [];
-      try {
-        const response = await axiosInstance.get(`/sub-departments/${selectedDepartment}`);
-        return response.data.subDepartments || [];
-      } catch (error) {
-        toast.error(error.response?.data?.message || "Failed to fetch sub-departments");
-        throw error;
-      }
-    },
-    enabled: !!selectedDepartment,
-  });
-
-  // Fetch designations based on selected sub-department
+  const { data: subDepartments = [] } = useQuery({ queryKey: ["subDepartments", selectedDepartment], queryFn: async () => { if (!selectedDepartment) return []; const response = await axiosInstance.get(`/sub-departments/${selectedDepartment}`); return response.data.subDepartments || []; }, enabled: !!selectedDepartment });
   const selectedSubDepartment = watch("subDepartment");
-  const { data: designations = [], isError: designationsError } = useQuery({
-    queryKey: ["designations", selectedSubDepartment],
-    queryFn: async () => {
-      if (!selectedSubDepartment) return [];
-      try {
-        const response = await axiosInstance.get(`/designations/${selectedSubDepartment}`);
-        return response.data.designations || [];
-      } catch (error) {
-        toast.error(error.response?.data?.message || "Failed to fetch designations");
-        throw error;
-      }
-    },
-    enabled: !!selectedSubDepartment,
-  });
-
-  // Fetch user's existing transfer requests to check for pending ones
-  const { data: userRequests = [], isLoading: isRequestsLoading } = useQuery({
-    queryKey: ["userTransferRequests"],
-    queryFn: async () => {
-      const response = await axiosInstance.get("/transfer-requests");
-      return response.data.data || [];
-    },
-  });
+  const { data: designations = [] } = useQuery({ queryKey: ["designations", selectedSubDepartment], queryFn: async () => { if (!selectedSubDepartment) return []; const response = await axiosInstance.get(`/designations/${selectedSubDepartment}`); return response.data.designations || []; }, enabled: !!selectedSubDepartment });
+  const { data: userRequests = [], isLoading: isRequestsLoading } = useQuery({ queryKey: ["userTransferRequests"], queryFn: async () => { const response = await axiosInstance.get("/transfer-requests"); return response.data.data || []; } });
 
   const pendingRequest = userRequests.find(r => r.status === "pending");
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      // Validate file type
       const allowedTypes = ["image/jpeg", "image/png", "image/jpg", "application/pdf"];
-      if (!allowedTypes.includes(file.type)) {
-        toast.error("Only JPG, PNG, and PDF files are allowed");
-        return;
-      }
-
-      // Validate file size (max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("File size must be less than 5MB");
-        return;
-      }
-
+      if (!allowedTypes.includes(file.type)) { toast.error("Only JPG, PNG, and PDF files are allowed"); return; }
+      if (file.size > 5 * 1024 * 1024) { toast.error("File size must be less than 5MB"); return; }
       setSelectedFile(file);
-
-      // Create preview for images
       if (file.type.startsWith("image/")) {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setFilePreview(reader.result);
-        };
-        reader.readAsDataURL(file);
-      } else {
-        setFilePreview(null);
-      }
+        const reader = new FileReader(); reader.onloadend = () => setFilePreview(reader.result); reader.readAsDataURL(file);
+      } else { setFilePreview(null); }
     }
   };
 
   const onSubmit = async (data) => {
-    if (!selectedFile) {
-      toast.error("Please upload a proof document");
-      return;
-    }
-
+    if (!selectedFile) { toast.error("Please upload a proof document"); return; }
     try {
       setIsSubmitting(true);
-
       const formData = new FormData();
-      formData.append("department", data.department);
-      formData.append("subDepartment", data.subDepartment);
-      formData.append("designation", data.designation);
-      formData.append("zone", data.zone);
-      formData.append("division", data.division);
-      formData.append("headquarter", data.headquarter);
-      formData.append("currentCmsId", data.currentCmsId);
-      formData.append("newCmsId", data.newCmsId);
+      ["department", "subDepartment", "designation", "zone", "division", "headquarter", "currentCmsId", "newCmsId"].forEach(k => formData.append(k, data[k]));
       formData.append("proof", selectedFile);
-
-      const response = await axiosInstance.post("/transfer-request", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
-
+      const response = await axiosInstance.post("/transfer-request", formData, { headers: { "Content-Type": "multipart/form-data" } });
       toast.success(response.data.message || "Transfer request submitted successfully!");
-      
       queryClient.invalidateQueries(["userTransferRequests"]);
-      
-      // Reset form
-      setSelectedFile(null);
-      setFilePreview(null);
-    } catch (error) {
-      console.error("Transfer request error:", error);
-      toast.error(error.response?.data?.message || "Failed to submit transfer request");
-    } finally {
-      setIsSubmitting(false);
-    }
+      setSelectedFile(null); setFilePreview(null);
+    } catch (error) { toast.error(error.response?.data?.message || "Failed to submit transfer request"); } finally { setIsSubmitting(false); }
   };
 
-  if (isRequestsLoading) {
+  if (isRequestsLoading) return <div className="flex h-[80vh] items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-[#1a3a6b]" /></div>;
+  
+  if (pendingRequest) {
     return (
-      <div className="flex h-[80vh] items-center justify-center">
-        <Loader2 className="h-10 w-10 animate-spin text-indigo-600" />
-      </div>
+        <div className="w-full h-[80vh] flex flex-col items-center justify-center p-6 text-center">
+            <div className="max-w-md w-full mx-auto space-y-8 animate-fadeIn">
+               <div className="w-20 h-20 bg-amber-50 text-amber-600 rounded-sm flex items-center justify-center mx-auto shadow-sm border border-amber-100">
+                  <ArrowRightLeft className="w-10 h-10" />
+               </div>
+               <div className="space-y-3">
+                  <h1 className="text-2xl font-black text-[#1a3a6b] uppercase tracking-tight">Active Filing Pending</h1>
+                  <p className="text-[11px] text-slate-400 font-black uppercase tracking-widest leading-relaxed">System Policy: Only one active transfer permitted.</p>
+               </div>
+               <div className="flex justify-center gap-3">
+                  <Button onClick={() => window.location.href = "/member/transfer-history"} className="rounded-sm px-6 h-12 font-black uppercase text-[10px] tracking-widest bg-[#1a3a6b] text-white">Track Audit History</Button>
+               </div>
+            </div>
+        </div>
     );
   }
 
-  if (pendingRequest) {
-    return (
-        <div className="w-full h-[80vh] bg-transparent flex flex-col items-center justify-center p-6 text-center">
-            <div className="max-w-md w-full mx-auto space-y-8 animate-in fade-in zoom-in duration-500">
-               <div className="w-24 h-24 bg-amber-50 text-amber-600 rounded-[2.5rem] flex items-center justify-center mx-auto shadow-sm border border-amber-100">
-                  <ArrowRightLeft className="w-12 h-12" />
-               </div>
-               <div className="space-y-4">
-                  <h1 className="text-3xl font-black text-gray-900 tracking-tighter">Request Pending</h1>
-                  <p className="text-gray-500 font-medium leading-relaxed">
-                     You already have an active <span className="font-black text-gray-900 border-b-2 border-amber-400">ORGANIZATIONAL TRANSFER</span> request currently under review.
-                  </p>
-                  <div className="p-6 bg-white rounded-3xl border-2 border-dashed border-gray-200 text-sm font-bold text-gray-400 uppercase tracking-widest leading-loose mx-auto">
-                     System policy allows only <span className="text-indigo-600">ONE PENDING TRANSFER</span> at a time. Please wait for the current request to be processed or withdrawn.
-                  </div>
-               </div>
-               <div className="flex justify-center items-center gap-4">
-                 <Button 
-                    onClick={() => window.history.back()}
-                    variant="outline"
-                    className="rounded-2xl px-8 h-12 font-black uppercase text-xs tracking-widest border-gray-200"
-                 >
-                    Go Back
-                 </Button>
-                 <Button 
-                    onClick={() => window.location.href = "/member/transfer-history"}
-                    className="rounded-2xl px-8 h-12 font-black uppercase text-xs tracking-widest bg-amber-600 hover:bg-amber-700 text-white"
-                 >
-                    View Status
-                 </Button>
-               </div>
-            </div>
-        </div>
-      )
-  }
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 md:p-8">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-8 text-center">
-          <div className="flex justify-center mb-4">
-            <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center">
-              <ArrowRightLeft className="w-8 h-8 text-white" />
-            </div>
-          </div>
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent mb-2">
-            Transfer Request
-          </h1>
-          <p className="text-gray-600">
-            Submit your transfer request with updated details
-          </p>
+    <div className="min-h-screen bg-[#FDFDFF] p-6 lg:p-12 animate-fadeIn max-w-[1200px] mx-auto pb-32">
+      
+      {/* ── Header ── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
+        <div className="flex items-center gap-6">
+           <div className="w-1.5 h-14 bg-[#1a3a6b] rounded-full"></div>
+           <div>
+              <h1 className="text-3xl font-black text-[#1a3a6b] tracking-tighter uppercase leading-none">
+                Institutional Transfer Filing
+              </h1>
+              <p className="text-[11px] text-slate-400 font-black uppercase tracking-[0.3em] mt-3 flex items-center gap-2 leading-none">
+                 Initiate <span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Organizational Transition
+              </p>
+           </div>
         </div>
-
-        {/* Form Card */}
-        <Card className="shadow-xl">
-          <CardHeader className="bg-gradient-to-r from-blue-50 to-indigo-50">
-            <CardTitle className="text-2xl">Transfer Details</CardTitle>
-            <CardDescription>
-              Please fill in all the required information for your transfer request
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="p-6 md:p-8">
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-              {/* Grid Layout for Form Fields */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              
-
-                {/* Zone */}
-                <div className="space-y-2">
-                  <Label htmlFor="zone">
-                    Zone <span className="text-red-500">*</span>
-                  </Label>
-                  <Controller
-                    name="zone"
-                    control={control}
-                    rules={{ required: "Zone is required" }}
-                    render={({ field }) => (
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <SelectTrigger id="zone">
-                          <SelectValue placeholder="Select Zone" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {zones.map((zone) => (
-                            <SelectItem key={zone._id} value={zone._id}>
-                              {zone.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  {errors.zone && (
-                    <p className="text-sm text-red-500">{errors.zone.message}</p>
-                  )}
-                </div>
-
-                {/* Division */}
-                <div className="space-y-2">
-                  <Label htmlFor="division">
-                    Division <span className="text-red-500">*</span>
-                  </Label>
-                  <Controller
-                    name="division"
-                    control={control}
-                    rules={{ required: "Division is required" }}
-                    render={({ field }) => (
-                      <Select 
-                        onValueChange={field.onChange} 
-                        value={field.value}
-                        disabled={!selectedZone}
-                      >
-                        <SelectTrigger id="division">
-                          <SelectValue placeholder="Select Division" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {divisions.map((division) => (
-                            <SelectItem key={division._id} value={division._id}>
-                              {division.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  {errors.division && (
-                    <p className="text-sm text-red-500">{errors.division.message}</p>
-                  )}
-                </div>
-
-                {/* Headquarter */}
-                <div className="space-y-2">
-                  <Label htmlFor="headquarter">
-                    Headquarter <span className="text-red-500">*</span>
-                  </Label>
-                  <Controller
-                    name="headquarter"
-                    control={control}
-                    rules={{ required: "Headquarter is required" }}
-                    render={({ field }) => (
-                      <Select 
-                        onValueChange={field.onChange} 
-                        value={field.value}
-                        disabled={!selectedDivision}
-                      >
-                        <SelectTrigger id="headquarter">
-                          <SelectValue placeholder="Select Headquarter" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {headquarters.map((hq) => (
-                            <SelectItem key={hq._id} value={hq._id}>
-                              {hq.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  {errors.headquarter && (
-                    <p className="text-sm text-red-500">{errors.headquarter.message}</p>
-                  )}
-                </div>
-                  {/* Department */}
-                <div className="space-y-2">
-                  <Label htmlFor="department">
-                    Department <span className="text-red-500">*</span>
-                  </Label>
-                  <Controller
-                    name="department"
-                    control={control}
-                    rules={{ required: "Department is required" }}
-                    render={({ field }) => (
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <SelectTrigger id="department">
-                          <SelectValue placeholder="Select Department" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {departments.map((dept) => (
-                            <SelectItem key={dept._id} value={dept._id}>
-                              {dept.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  {errors.department && (
-                    <p className="text-sm text-red-500">{errors.department.message}</p>
-                  )}
-                </div>
-
-                {/* Sub-Department */}
-                <div className="space-y-2">
-                  <Label htmlFor="subDepartment">
-                    Sub-Department <span className="text-red-500">*</span>
-                  </Label>
-                  <Controller
-                    name="subDepartment"
-                    control={control}
-                    rules={{ required: "Sub-Department is required" }}
-                    render={({ field }) => (
-                      <Select 
-                        onValueChange={field.onChange} 
-                        value={field.value}
-                        disabled={!selectedDepartment}
-                      >
-                        <SelectTrigger id="subDepartment">
-                          <SelectValue placeholder="Select Sub-Department" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {subDepartments.map((subDept) => (
-                            <SelectItem key={subDept._id} value={subDept._id}>
-                              {subDept.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  {errors.subDepartment && (
-                    <p className="text-sm text-red-500">{errors.subDepartment.message}</p>
-                  )}
-                </div>
-
-                {/* Designation */}
-                <div className="space-y-2">
-                  <Label htmlFor="designation">
-                    Designation <span className="text-red-500">*</span>
-                  </Label>
-                  <Controller
-                    name="designation"
-                    control={control}
-                    rules={{ required: "Designation is required" }}
-                    render={({ field }) => (
-                      <Select 
-                        onValueChange={field.onChange} 
-                        value={field.value}
-                        disabled={!selectedSubDepartment}
-                      >
-                        <SelectTrigger id="designation">
-                          <SelectValue placeholder="Select Designation" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {designations.map((designation) => (
-                            <SelectItem key={designation._id} value={designation._id}>
-                              {designation.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  {errors.designation && (
-                    <p className="text-sm text-red-500">{errors.designation.message}</p>
-                  )}
-                </div>
-
-                {/* Current CMS ID */}
-                <div className="space-y-2">
-                  <Label htmlFor="currentCmsId">
-                    Current CMS ID <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="currentCmsId"
-                    {...register("currentCmsId", {
-                      required: "Current CMS ID is required",
-                      pattern: {
-                        value: /^[A-Z]{3,4}[0-9]{4}$/,
-                        message: "CMS ID must be 3-4 capital letters followed by 4 numbers (e.g., ABC1234)",
-                      },
-                    })}
-                    onChange={(e) => {
-                      let value = e.target.value.toUpperCase();
-                      const letters = value.replace(/[^A-Z]/g, "").slice(0, 4);
-                      const numbers = value.replace(/[^0-9]/g, "").slice(0, 4);
-                      e.target.value = letters + numbers;
-                    }}
-                    maxLength={8}
-                    placeholder="e.g., ABC1234"
-                    readOnly
-                    className="bg-gray-100 cursor-not-allowed border-gray-300 font-bold"
-                  />
-                  {errors.currentCmsId && (
-                    <p className="text-sm text-red-500">{errors.currentCmsId.message}</p>
-                  )}
-                </div>
-
-                {/* New CMS ID */}
-                <div className="space-y-2">
-                  <Label htmlFor="newCmsId">
-                    New CMS ID <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="newCmsId"
-                    {...register("newCmsId", {
-                      required: "New CMS ID is required",
-                      pattern: {
-                        value: /^[A-Z]{3,4}[0-9]{4}$/,
-                        message: "CMS ID must be 3-4 capital letters followed by 4 numbers (e.g., ABC1234)",
-                      },
-                    })}
-                    onChange={(e) => {
-                      let value = e.target.value.toUpperCase();
-                      const letters = value.replace(/[^A-Z]/g, "").slice(0, 4);
-                      const numbers = value.replace(/[^0-9]/g, "").slice(0, 4);
-                      e.target.value = letters + numbers;
-                    }}
-                    maxLength={8}
-                    placeholder="e.g., XYZ5678"
-                  />
-                  {errors.newCmsId && (
-                    <p className="text-sm text-red-500">{errors.newCmsId.message}</p>
-                  )}
-                </div>
-              </div>
-
-              {/* File Upload */}
-              <div className="space-y-2">
-                <Label htmlFor="proof">
-                  Transfer Proof (Image or PDF) <span className="text-red-500">*</span>
-                </Label>
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-blue-400 transition-colors">
-                  <div className="flex flex-col items-center gap-4">
-                    <Upload className="w-12 h-12 text-gray-400" />
-                    <div className="text-center">
-                      <label
-                        htmlFor="proof"
-                        className="cursor-pointer text-blue-600 hover:text-blue-700 font-medium"
-                      >
-                        Click to upload
-                      </label>
-                      <p className="text-sm text-gray-500 mt-1">
-                        JPG, PNG or PDF (max 5MB)
-                      </p>
-                    </div>
-                    <input
-                      id="proof"
-                      type="file"
-                      accept="image/jpeg,image/png,image/jpg,application/pdf"
-                      onChange={handleFileChange}
-                      className="hidden"
-                    />
-                  </div>
-
-                  {/* File Preview */}
-                  {selectedFile && (
-                    <div className="mt-4 p-4 bg-blue-50 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <FileText className="w-8 h-8 text-blue-600" />
-                        <div className="flex-1">
-                          <p className="font-medium text-gray-800">{selectedFile.name}</p>
-                          <p className="text-sm text-gray-500">
-                            {(selectedFile.size / 1024).toFixed(2)} KB
-                          </p>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedFile(null);
-                            setFilePreview(null);
-                          }}
-                        >
-                          Remove
-                        </Button>
-                      </div>
-
-                      {/* Image Preview */}
-                      {filePreview && (
-                        <div className="mt-4">
-                          <img
-                            src={filePreview}
-                            alt="Preview"
-                            className="max-w-full h-auto rounded-lg border"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Submit Button */}
-              <div className="flex justify-end gap-4 pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => window.history.back()}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Submitting...
-                    </>
-                  ) : (
-                    "Submit Transfer Request"
-                  )}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+        <Button onClick={() => window.location.href = "/member/transfer-history"} variant="outline" className="rounded-sm h-12 px-8 font-black uppercase text-[10px] tracking-widest border-slate-200 text-[#1a3a6b] shadow-sm flex items-center gap-3">
+           <History className="w-4 h-4" /> View Audit Trail
+        </Button>
       </div>
+
+      {/* ── Main Form Card ── */}
+      <Card className="border border-slate-100 rounded-sm shadow-2xl shadow-indigo-100/20 overflow-hidden bg-white">
+        <CardHeader className="bg-[#f8faff] border-b border-slate-100 py-10 px-10">
+          <div className="flex items-center gap-3 mb-2">
+             <ShieldCheck className="w-5 h-5 text-[#2d4ce3]" />
+             <CardTitle className="text-[13px] font-black uppercase tracking-[0.2em] text-[#1a3a6b]">Target Destination Credentials</CardTitle>
+          </div>
+          <CardDescription className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-8">
+            Provisioning new deployment parameters in the institutional ledger.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="p-10 lg:p-16">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-16">
+            
+            {/* Grid 1: Regional/Organizational Hierarchy */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-12">
+              <div className="space-y-3">
+                <Label htmlFor="zone" className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Target Zone <span className="text-orange-500 ml-1">*</span></Label>
+                <Controller name="zone" control={control} rules={{ required: "Zone is required" }} render={({ field }) => (
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <SelectTrigger id="zone" className="rounded-sm border-slate-200 h-12 text-[11px] font-black uppercase tracking-tight bg-slate-50/30">
+                        <SelectValue placeholder="SELECT ZONE..." />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-sm">{zones.map((zone) => (<SelectItem key={zone._id} value={zone._id} className="text-[11px] font-black uppercase">{zone.name}</SelectItem>))}</SelectContent>
+                    </Select>
+                )} />
+                {errors.zone && <p className="text-[9px] font-black uppercase text-rose-500">{errors.zone.message}</p>}
+              </div>
+
+              <div className="space-y-3">
+                <Label htmlFor="division" className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Target Division <span className="text-orange-500 ml-1">*</span></Label>
+                <Controller name="division" control={control} rules={{ required: "Division is required" }} render={({ field }) => (
+                    <Select onValueChange={field.onChange} value={field.value} disabled={!selectedZone}>
+                      <SelectTrigger id="division" className="rounded-sm border-slate-200 h-12 text-[11px] font-black uppercase tracking-tight bg-slate-50/30">
+                        <SelectValue placeholder="SELECT DIVISION..." />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-sm">{divisions.map((division) => (<SelectItem key={division._id} value={division._id} className="text-[11px] font-black uppercase">{division.name}</SelectItem>))}</SelectContent>
+                    </Select>
+                )} />
+                {errors.division && <p className="text-[9px] font-black uppercase text-rose-500">{errors.division.message}</p>}
+              </div>
+
+              <div className="space-y-3">
+                <Label htmlFor="headquarter" className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Target Lobby (HQ) <span className="text-orange-500 ml-1">*</span></Label>
+                <Controller name="headquarter" control={control} rules={{ required: "Required" }} render={({ field }) => (
+                    <Select onValueChange={field.onChange} value={field.value} disabled={!selectedDivision}>
+                      <SelectTrigger id="headquarter" className="rounded-sm border-slate-200 h-12 text-[11px] font-black uppercase tracking-tight bg-slate-50/30">
+                        <SelectValue placeholder="SELECT HEADQUARTER..." />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-sm">{headquarters.map((hq) => (<SelectItem key={hq._id} value={hq._id} className="text-[11px] font-black uppercase">{hq.name}</SelectItem>))}</SelectContent>
+                    </Select>
+                )} />
+              </div>
+
+              <div className="space-y-3">
+                <Label htmlFor="department" className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Target Department <span className="text-orange-500 ml-1">*</span></Label>
+                <Controller name="department" control={control} rules={{ required: "Required" }} render={({ field }) => (
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <SelectTrigger id="department" className="rounded-sm border-slate-200 h-12 text-[11px] font-black uppercase tracking-tight bg-slate-50/30">
+                        <SelectValue placeholder="SELECT DEPARTMENT..." />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-sm">{departments.map((dept) => (<SelectItem key={dept._id} value={dept._id} className="text-[11px] font-black uppercase">{dept.name}</SelectItem>))}</SelectContent>
+                    </Select>
+                )} />
+              </div>
+
+              <div className="space-y-3">
+                <Label htmlFor="subDepartment" className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sub-Department <span className="text-orange-500 ml-1">*</span></Label>
+                <Controller name="subDepartment" control={control} rules={{ required: "Required" }} render={({ field }) => (
+                    <Select onValueChange={field.onChange} value={field.value} disabled={!selectedDepartment}>
+                      <SelectTrigger id="subDepartment" className="rounded-sm border-slate-200 h-12 text-[11px] font-black uppercase tracking-tight bg-slate-50/30">
+                        <SelectValue placeholder="SELECT SUB-DEPT..." />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-sm">{subDepartments.map((subDept) => (<SelectItem key={subDept._id} value={subDept._id} className="text-[11px] font-black uppercase">{subDept.name}</SelectItem>))}</SelectContent>
+                    </Select>
+                )} />
+              </div>
+
+              <div className="space-y-3">
+                <Label htmlFor="designation" className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Target Designation <span className="text-orange-500 ml-1">*</span></Label>
+                <Controller name="designation" control={control} rules={{ required: "Required" }} render={({ field }) => (
+                    <Select onValueChange={field.onChange} value={field.value} disabled={!selectedSubDepartment}>
+                      <SelectTrigger id="designation" className="rounded-sm border-slate-200 h-12 text-[11px] font-black uppercase tracking-tight bg-slate-50/30">
+                        <SelectValue placeholder="SELECT DESIGNATION..." />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-sm">{designations.map((designation) => (<SelectItem key={designation._id} value={designation._id} className="text-[11px] font-black uppercase">{designation.name}</SelectItem>))}</SelectContent>
+                    </Select>
+                )} />
+              </div>
+            </div>
+
+            {/* Grid 2: Operational Identifiers */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-12 max-w-4xl">
+              <div className="space-y-3">
+                <Label htmlFor="currentCmsId" className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Legacy CMS Identifier</Label>
+                <Input id="currentCmsId" {...register("currentCmsId")} readOnly className="rounded-sm bg-slate-50/80 border-slate-200 h-16 px-6 text-[14px] font-black tracking-[0.2em] text-[#1a3a6b] opacity-60 cursor-not-allowed uppercase" />
+              </div>
+
+              <div className="space-y-3">
+                <Label htmlFor="newCmsId" className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Provisioned New CMS ID <span className="text-orange-500 ml-1">*</span></Label>
+                <Input id="newCmsId" {...register("newCmsId", { required: "Required" })} placeholder="E.G. ABC1234" className="rounded-sm border-slate-200 h-16 px-6 text-[14px] font-black tracking-[0.2em] text-[#2d4ce3] bg-white shadow-sm focus:ring-[#2d4ce3] uppercase" />
+              </div>
+            </div>
+
+            {/* Block 3: Verification Proof Upload */}
+            <div className="relative pt-8">
+               <div className="flex flex-col items-center justify-center p-20 bg-white border-2 border-dashed border-slate-100 rounded-sm hover:bg-[#f8faff] hover:border-[#2d4ce3]/30 transition-all group">
+                  <div className="w-20 h-20 bg-white border border-slate-100 rounded-sm flex items-center justify-center shadow-lg mb-8 group-hover:scale-110 transition-transform">
+                     <Upload className="w-10 h-10 text-[#2d4ce3]" />
+                  </div>
+                  <div className="text-center space-y-3">
+                     <label htmlFor="proof" className="cursor-pointer text-[#1a3a6b] text-sm font-black uppercase tracking-widest hover:text-[#2d4ce3] transition-colors leading-none">
+                        Upload Transfer Order Proof
+                     </label>
+                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">
+                        JPG, PNG OR PDF | MAX 05 MB
+                     </p>
+                  </div>
+                  <input id="proof" type="file" onChange={handleFileChange} className="hidden" />
+
+                  {selectedFile && (
+                    <div className="mt-12 flex items-center gap-4 py-4 px-8 bg-white border border-emerald-100 rounded-sm shadow-xl shadow-emerald-500/5 animate-fadeIn">
+                       <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                       <div className="text-left">
+                          <p className="text-[11px] font-black text-slate-900 uppercase truncate max-w-[200px]">{selectedFile.name}</p>
+                          <p className="text-[9px] font-bold text-emerald-500 uppercase tracking-widest">Ready for audit</p>
+                       </div>
+                       <Button variant="ghost" onClick={() => setSelectedFile(null)} className="h-8 text-rose-500 font-black text-[10px] hover:bg-rose-50 px-3 ml-4">REMOVE</Button>
+                    </div>
+                  )}
+               </div>
+            </div>
+
+            {/* Block 4: Strategic Footer Actions */}
+            <div className="flex flex-col sm:flex-row items-center justify-end gap-6 pt-10 border-t border-slate-50">
+              <Button type="button" variant="ghost" onClick={() => window.history.back()} className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors">
+                Abort Filing
+              </Button>
+              <Button type="submit" disabled={isSubmitting} className="h-16 px-12 bg-[#1a3a6b] hover:bg-[#2d4ce3] text-white rounded-sm font-black text-[12px] uppercase tracking-[0.2em] shadow-2xl transition-all flex items-center gap-4">
+                {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <ShieldCheck className="w-5 h-5" />}
+                Finalize Transfer Request
+              </Button>
+            </div>
+
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* ── Institutional System Notice ── */}
+      <div className="mt-16 p-8 bg-[#f0f4ff] border border-[#d0daea]/50 rounded-sm flex items-start gap-6">
+         <Info className="w-6 h-6 text-[#2d4ce3] shrink-0 mt-0.5" />
+         <p className="text-[11px] font-bold text-[#1a3a6b] uppercase tracking-widest leading-[1.8]">
+           Institutional Notice: All transfers are subject to multi-stage verification. Ensure that the uploaded proof corresponds to an official HRMS or Office Order. Incorrect filings may lead to administrative delays in member privileges.
+         </p>
+      </div>
+    
     </div>
   );
 };

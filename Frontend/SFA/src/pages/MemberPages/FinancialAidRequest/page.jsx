@@ -49,47 +49,51 @@ const AccordionSection = ({
   return (
     <div className={cn(
       "border-b border-slate-100 transition-all duration-500 overflow-hidden",
-      isOpen ? "bg-white" : "hover:bg-slate-50/50"
+      isOpen ? "bg-white" : "hover:bg-slate-50/30"
     )}>
       <button
         type="button"
         disabled={isDisabled}
         onClick={() => setActiveSection(isOpen ? null : id)}
         className={cn(
-          "w-full flex items-center justify-between p-6 md:p-8 text-left transition-all",
-          isDisabled && "opacity-40 grayscale cursor-not-allowed"
+          "w-full flex items-center justify-between p-6 md:px-10 md:py-8 text-left transition-all",
+          isDisabled && "opacity-40 grayscale-[0.5] cursor-not-allowed"
         )}
       >
         <div className="flex items-center gap-6">
            <div className={cn(
-             "w-12 h-12 rounded-2xl flex items-center justify-center transition-all shadow-sm",
-             isOpen ? "bg-indigo-600 text-white" : isCompleted ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-400"
+             "w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-500 shadow-sm",
+             isOpen 
+               ? "bg-[#2d4ce3] text-white shadow-lg shadow-indigo-200" 
+               : isCompleted 
+                 ? "bg-emerald-50 text-emerald-600" 
+                 : "bg-[#f8fafc] text-slate-300 border border-slate-100"
            )}>
               {isCompleted && !isOpen ? <CheckCircle2 className="w-6 h-6" /> : <Icon className="w-6 h-6" />}
            </div>
            <div>
               <div className="flex items-center gap-2">
                  <p className={cn(
-                   "text-[10px] font-black uppercase tracking-[0.2em]",
-                   isOpen ? "text-indigo-400" : isCompleted ? "text-emerald-500" : "text-slate-400"
+                   "text-[11px] font-black uppercase tracking-[0.2em] mb-0.5",
+                   isOpen ? "text-[#2d4ce3]" : isCompleted ? "text-emerald-500" : "text-slate-400"
                  )}>
                    {title}
                  </p>
-                 {isCompleted && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+                 {isCompleted && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mb-0.5" />}
               </div>
               <h3 className={cn(
-                "text-lg font-black tracking-tight",
-                isOpen ? "text-slate-900" : "text-slate-600"
+                "text-lg font-black tracking-tight leading-tight",
+                isOpen ? "text-slate-900" : "text-slate-400"
               )}>
                 {subtitle}
               </h3>
            </div>
         </div>
-        <div className="flex items-center gap-3">
-           {isDisabled && <Lock className="w-4 h-4 text-slate-300" />}
+        <div className="flex items-center gap-4">
+           {isDisabled && <Lock className="w-3.5 h-3.5 text-slate-300" />}
            <ChevronDown className={cn(
              "w-5 h-5 text-slate-300 transition-transform duration-500",
-             isOpen && "rotate-180 text-indigo-500"
+             isOpen && "rotate-180 text-[#2d4ce3]"
            )} />
         </div>
       </button>
@@ -102,7 +106,7 @@ const AccordionSection = ({
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.5, ease: [0.04, 0.62, 0.23, 0.98] }}
           >
-            <div className="px-6 md:px-12 pb-12 pt-4">
+            <div className="px-6 md:px-10 pb-12 pt-2">
                {children}
             </div>
           </motion.div>
@@ -120,10 +124,13 @@ export default function FinancialAidRequestPage() {
   // Form State
 
   const [briefDescription, setBriefDescription] = useState("");
-  const [paySlipFile, setPaySlipFile] = useState(null);
-  const [declarationAccepted, setDeclarationAccepted] = useState(false);
+  const [paySlips, setPaySlips] = useState([
+    { month: "", year: "", file: null },
+    { month: "", year: "", file: null },
+    { month: "", year: "", file: null },
+  ]);
 
-  // NEW: Case Type State
+  const [declarationAccepted, setDeclarationAccepted] = useState(false);
   const [caseType, setCaseType] = useState("");
   const [caseSpecificDocs, setCaseSpecificDocs] = useState({});
   const [commonDocs, setCommonDocs] = useState({});
@@ -237,15 +244,12 @@ export default function FinancialAidRequestPage() {
   };
 
   // ========== PAY SLIP HANDLER ==========
-  const handlePaySlipChange = (file, error) => {
-    if (error) { toast.error(error); setPaySlipFile(null); return; }
-    if (file && file.size > 5 * 1024 * 1024) { toast.error("File size must be less than 5MB"); setPaySlipFile(null); return; }
-    setPaySlipFile(file);
-    if (file && errors.paySlip) {
+  const handlePaySlipsChange = (updated) => {
+    setPaySlips(updated);
+    if (errors.paySlips) {
       setErrors(prev => {
-        const newErrors = { ...prev };
-        delete newErrors.paySlip;
-        return newErrors;
+        const { paySlips: _, ...rest } = prev;
+        return rest;
       });
     }
   };
@@ -289,7 +293,8 @@ export default function FinancialAidRequestPage() {
     });
     if (statusErrors.length > 0) newErrors.statusDetails = statusErrors;
 
-    if (!paySlipFile) newErrors.paySlip = "Pay slip document is required";
+    const paySlipErrors = paySlips.some(s => !s.file) ? "ALL 3 MONTHS PAY SLIPS ARE MANDATORY" : null;
+    if (paySlipErrors) newErrors.paySlips = paySlipErrors;
 
     const docErrors = [];
     additionalDocuments.forEach((doc, index) => {
@@ -433,24 +438,24 @@ export default function FinancialAidRequestPage() {
          </div>
       </header>
 
-      <div className="max-w-[1000px] mx-auto pt-8 px-6">
+      <div className="max-w-[1100px] mx-auto pt-8 px-6">
         {/* Title Mini */}
-        <div className="mb-10 text-center md:text-left flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="mb-10 text-center md:text-left flex flex-col md:flex-row md:items-end justify-between gap-6">
            <div>
-              <h2 className="text-3xl font-black text-slate-900 tracking-tight">Financial Eligibility Form</h2>
-              <p className="text-slate-500 font-medium text-sm mt-1">Provide the following logical audit blocks to initiate review.</p>
+              <h2 className="text-3xl font-black text-slate-900 tracking-tight leading-none mb-1.5">Financial Eligibility Form</h2>
+              <p className="text-slate-500 font-bold text-sm tracking-tight">Provide the following logical audit blocks to initiate review.</p>
            </div>
-           <div className="flex items-center gap-3 px-6 py-3 bg-indigo-900 text-white rounded-[1.5rem] shadow-xl shadow-indigo-100">
-              <Zap className="w-4 h-4 text-amber-500" />
-              <div className="text-left">
-                 <p className="text-[10px] font-black uppercase tracking-widest leading-none">Fast Audit</p>
-                 <p className="text-[12px] font-black">2-7 Working Days</p>
+           <div className="flex items-center gap-3 px-6 py-2.5 bg-[#1e235a] text-white rounded-[1rem] shadow-xl shadow-indigo-100 shrink-0">
+              <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
+              <div className="text-left py-0.5">
+                 <p className="text-[10px] font-black uppercase tracking-widest leading-none mb-0.5 opacity-80">Fast Audit</p>
+                 <p className="text-[13px] font-black tracking-tight leading-none uppercase">2-7 Working Days</p>
               </div>
            </div>
         </div>
 
         {/* Audit Accordion */}
-        <form onSubmit={handleSubmit} className="bg-white rounded-[3rem] shadow-2xl shadow-slate-200/50 border border-slate-100 overflow-hidden">
+        <form onSubmit={handleSubmit} className="bg-white rounded-[2rem] shadow-[0_32px_64px_-16px_rgba(30,35,90,0.08)] border border-slate-100 overflow-hidden">
           
           {/* Section 01: Case Definition */}
           <AccordionSection
@@ -470,7 +475,6 @@ export default function FinancialAidRequestPage() {
              />
           </AccordionSection>
 
-          {/* Section 02: Evidence & Documents */}
           <AccordionSection
             id="evidence"
             title="Block 02"
@@ -478,7 +482,7 @@ export default function FinancialAidRequestPage() {
             icon={FileText}
             activeSection={activeSection}
             setActiveSection={setActiveSection}
-            isCompleted={caseType && Object.keys(caseSpecificDocs).length > 0}
+            isCompleted={caseType && Object.keys(caseSpecificDocs).length > 0 && paySlips.every(s => s.file)}
             isDisabled={!caseType}
           >
               <div className="space-y-10">
@@ -491,6 +495,8 @@ export default function FinancialAidRequestPage() {
                     additionalFields={additionalCaseFields}
                     onAdditionalFieldChange={handleAdditionalFieldChange}
                     errors={errors.caseSpecific}
+                    paySlips={paySlips}
+                    onPaySlipChange={handlePaySlipsChange}
                     isCompact={true}
                  />
                  <div className="h-[1px] bg-slate-100" />
@@ -552,21 +558,14 @@ export default function FinancialAidRequestPage() {
           <AccordionSection
             id="ledger"
             title="Block 04"
-            subtitle="Mandatory Financial Proof"
+            subtitle="Additional Support Records"
             icon={Zap}
             activeSection={activeSection}
             setActiveSection={setActiveSection}
-            isCompleted={!!paySlipFile}
+            isCompleted={additionalDocuments.some(d => d.file)}
             isDisabled={!caseType}
           >
               <div className="space-y-10">
-                 <PaySlipSection
-                   paySlipFile={paySlipFile}
-                   onFileChange={handlePaySlipChange}
-                   error={errors.paySlip}
-                   isCompact={true}
-                 />
-                 <div className="h-[1px] bg-slate-100" />
                  <AdditionalDocumentsSection
                    documents={additionalDocuments}
                    onAdd={handleAddDocument}
@@ -613,8 +612,8 @@ export default function FinancialAidRequestPage() {
           </AccordionSection>
         </form>
 
-        <div className="mt-8 text-center">
-           <p className="text-[10px] font-black text-slate-300 uppercase tracking-[0.4em]">Integrated SFA-System Audit • Institutional Protocol 2026</p>
+        <div className="mt-12 text-center">
+           <p className="text-[11px] font-black text-slate-300 uppercase tracking-[0.4em] opacity-80">Integrated SFA-System Audit • Institutional Protocol 2026</p>
         </div>
       </div>
     </div>

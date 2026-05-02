@@ -22,7 +22,7 @@ const getAllDepartmentsIncludingInactive = async (req, res) => {
       .find({})
       .select("_id name code description isActive isVisibleToNewJoiner");
     
-    return res.status(200).json(departments);
+    return res.status(200).json({ success: true, data: departments });
   } catch (error) {
     console.error("Error fetching all departments:", error);
     return res.status(500).json({
@@ -48,7 +48,7 @@ const getAllDepartments = async (req, res) => {
       .find(query)
       .select("_id name code description isVisibleToNewJoiner");
     
-    return res.status(200).json(departments);
+    return res.status(200).json({ success: true, data: departments });
   } catch (error) {
     console.error("Error fetching departments:", error);
     return res.status(500).json({
@@ -301,7 +301,7 @@ const getSubDepartmentsByDept = async (req, res) => {
       .populate("departmentID", "name code")
       .select("_id name code departmentID isVisibleToNewJoiner");
     
-    return res.status(200).json(subDepartments);
+    return res.status(200).json({ success: true, data: subDepartments });
   } catch (error) {
     console.error("Error fetching subdepartments:", error);
     return res.status(500).json({
@@ -397,7 +397,7 @@ const getAllSubDepartments = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      subDepartments,
+      data: subDepartments,
     });
   } catch (error) {
     logger.error("Error fetching active subdepartments:", error);
@@ -418,7 +418,7 @@ const getAllSubDepartmentsManage = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      subDepartments,
+      data: subDepartments,
     });
   } catch (error) {
     logger.error("Error fetching all subdepartments:", error);

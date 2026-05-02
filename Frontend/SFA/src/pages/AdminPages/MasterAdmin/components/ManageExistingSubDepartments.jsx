@@ -81,7 +81,7 @@ export default function ManageExistingSubDepartments() {
     queryKey: ["allSubDepartmentsManage"],
     queryFn: async () => {
       const res = await axiosInstance.get("/master-admin/get-all-subdepartments");
-      return res.data.subDepartments || [];
+      return res.data.data || res.data.subDepartments || res.data || [];
     },
   });
 
